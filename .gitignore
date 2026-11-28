@@ -5,3 +5,7 @@ key.properties
 *.keystore
 *.p12
 *.pfx
+
+# Live status for the fix-github-issues-parallel skill (local only).
+ISSUES_STATUS.md
+.issues-watch/

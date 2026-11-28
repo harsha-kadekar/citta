@@ -99,11 +99,13 @@ verified, full suite + analyze green.
 
 **7b. `codex`, if available** — check with `command -v codex`. If present, run
 `codex review --uncommitted --title "issue #<N>: <title>"` (assuming `codex` is
-already authenticated) and document its findings by appending a new entry to
-`docs/codex-review` (create the file if it doesn't exist yet) in the same format as
-any existing entries — `## Review: issue #<N> — <title>`, then `## Findings`, then
-`## Verification`, separated from the prior entry by a `---` line — rather than
-pasting the raw CLI transcript. If `codex` isn't available, say so and skip 7b; don't
+already authenticated) and record its findings in this issue's own review file,
+`docs/codex-review/issue-<N>.md`. Don't paste the raw CLI transcript. If the file
+doesn't exist yet, create it with the heading `# Codex review — issue #<N>`. Then
+append an entry: `## Review: issue #<N> — <title>`, then `## Findings`, then
+`## Verification`. Put a `---` line between it and any earlier entry in the file.
+Only ever write to your own issue's file. One file per issue is what stops
+parallel PRs from conflicting on the review log (see `docs/codex-review/README.md`). If `codex` isn't available, say so and skip 7b; don't
 block on it. Work through its findings using the same process, again to completion
 before moving on.
 
@@ -129,9 +131,10 @@ issue**, do not pick a side yourself — stop and surface the conflict to the us
 `AskUserQuestion`, laying out both proposed fixes and their trade-offs, and proceed
 with whichever one they pick.
 
-If asked to "check for new findings" on a later pass, re-read `docs/codex-review` for
-content added *since your last pass* (compare line counts or timestamps) rather than
-reprocessing the whole file — these logs are append-only across rounds. Repeat 7a
+If asked to "check for new findings" on a later pass, re-read
+`docs/codex-review/issue-<N>.md` for content added *since your last pass* (compare
+line counts or timestamps). Don't reprocess the whole file. These files are
+append-only across rounds. Repeat 7a
 then 7b, still sequentially, until a fresh pass of both reports no findings, then
 stop; don't go looking for more once the review is clean.
 

@@ -36,9 +36,12 @@ Invoke `/code-review` and work through every finding before proceeding:
 Ask the user to run the Codex review:
 > "Please run the Codex review now (e.g. via your Codex CLI or UI) and let me know when it's done."
 
-Wait for the user to confirm completion, then read `docs/codex-review.md`:
+Wait for the user to confirm completion, then read the newest entry in this change's
+review file, `docs/codex-review/issue-<N>.md`, where `<N>` is the issue being
+shipped. If the change isn't tied to an issue, or you can't tell which file the
+review went into, ask the user.
 - If it reports findings, apply fixes and re-run `flutter analyze` and `flutter test`.
-- Repeat until `docs/codex-review.md` reports no findings.
+- Repeat until the newest entry in that file reports no findings.
 - Only move on when the file confirms a clean review.
 
 ## 6. Stage appropriate files
