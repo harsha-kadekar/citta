@@ -52,7 +52,11 @@ Use `git add` with specific file paths — never `git add -A` or `git add .`.
 - Format: `<type>(<scope>): <description>` where type is one of:
   `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `ci`, `style`, `perf`
 - Example: `feat(audio): pre-initialize player on app start`
-- Always append: `Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>`
+- Always append the `Co-Authored-By` trailer for the current model.
+- If the change is for a GitHub issue, the branch holds **exactly one commit**.
+  If the branch already has that issue's commit, `git commit --amend` it instead
+  of adding another, and push with `git push --force-with-lease` (never to
+  `master`).
 
 ## 8. Create a pull request
 Push the branch to remote and open a PR — never push directly to master:
