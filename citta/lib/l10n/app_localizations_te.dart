@@ -220,6 +220,42 @@ class AppLocalizationsTe extends AppLocalizations {
   String get settingsBellNone => 'లేదు';
 
   @override
+  String get settingsBellCustomFile => 'సొంత ఫైల్';
+
+  @override
+  String get bellSoundBellMeditation => 'ధ్యాన గంట';
+
+  @override
+  String get bellSoundBrightTibetanBell => 'ప్రకాశవంతమైన టిబెటన్ గంట';
+
+  @override
+  String get bellSoundFlatTibetanSingingBowl => 'చదునైన టిబెటన్ గాన పాత్ర';
+
+  @override
+  String get bellSoundIndianTempleBell => 'భారతీయ ఆలయ గంట';
+
+  @override
+  String get bellSoundSingingBell => 'గాన గంట';
+
+  @override
+  String get bellSoundTempleBells => 'ఆలయ గంటలు';
+
+  @override
+  String get bellSoundWindChime => 'గాలి గంటలు';
+
+  @override
+  String get bellSoundShivaBells => 'శివ గంటలు';
+
+  @override
+  String get bellSoundHinduTempleBells => 'హిందూ ఆలయ గంటలు';
+
+  @override
+  String get bellSoundGhanta => 'ఘంట (పూజ గంట)';
+
+  @override
+  String get bellSoundBrassBell => 'ఇత్తడి గంట';
+
+  @override
   String get settingsPickFromDevice => 'పరికరం నుండి ఎంచుకోండి...';
 
   @override

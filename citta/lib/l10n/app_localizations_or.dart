@@ -220,6 +220,42 @@ class AppLocalizationsOr extends AppLocalizations {
   String get settingsBellNone => 'None';
 
   @override
+  String get settingsBellCustomFile => 'ନିଜ ଫାଇଲ';
+
+  @override
+  String get bellSoundBellMeditation => 'ଧ୍ୟାନ ଘଣ୍ଟି';
+
+  @override
+  String get bellSoundBrightTibetanBell => 'ଉଜ୍ଜ୍ୱଳ ତିବ୍ବତୀ ଘଣ୍ଟି';
+
+  @override
+  String get bellSoundFlatTibetanSingingBowl => 'ଚେପ୍ଟା ତିବ୍ବତୀ ଗାୟନ ପାତ୍ର';
+
+  @override
+  String get bellSoundIndianTempleBell => 'ଭାରତୀୟ ମନ୍ଦିର ଘଣ୍ଟି';
+
+  @override
+  String get bellSoundSingingBell => 'ଗାୟନ ଘଣ୍ଟି';
+
+  @override
+  String get bellSoundTempleBells => 'ମନ୍ଦିର ଘଣ୍ଟି ସମୂହ';
+
+  @override
+  String get bellSoundWindChime => 'ପବନ ଘଣ୍ଟି';
+
+  @override
+  String get bellSoundShivaBells => 'ଶିବ ଘଣ୍ଟି';
+
+  @override
+  String get bellSoundHinduTempleBells => 'ହିନ୍ଦୁ ମନ୍ଦିର ଘଣ୍ଟି ସମୂହ';
+
+  @override
+  String get bellSoundGhanta => 'ଘଣ୍ଟା (ପୂଜା ଘଣ୍ଟି)';
+
+  @override
+  String get bellSoundBrassBell => 'ପିତଳ ଘଣ୍ଟି';
+
+  @override
   String get settingsPickFromDevice => 'Pick from device...';
 
   @override

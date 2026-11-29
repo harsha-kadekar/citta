@@ -221,6 +221,42 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsBellNone => 'Aucun';
 
   @override
+  String get settingsBellCustomFile => 'Fichier personnalisé';
+
+  @override
+  String get bellSoundBellMeditation => 'Cloche de méditation';
+
+  @override
+  String get bellSoundBrightTibetanBell => 'Cloche tibétaine claire';
+
+  @override
+  String get bellSoundFlatTibetanSingingBowl => 'Bol chantant tibétain plat';
+
+  @override
+  String get bellSoundIndianTempleBell => 'Cloche de temple indienne';
+
+  @override
+  String get bellSoundSingingBell => 'Cloche chantante';
+
+  @override
+  String get bellSoundTempleBells => 'Cloches de temple';
+
+  @override
+  String get bellSoundWindChime => 'Carillon éolien';
+
+  @override
+  String get bellSoundShivaBells => 'Cloches de Shiva';
+
+  @override
+  String get bellSoundHinduTempleBells => 'Cloches de temple hindou';
+
+  @override
+  String get bellSoundGhanta => 'Ghanta (cloche de puja)';
+
+  @override
+  String get bellSoundBrassBell => 'Cloche en laiton';
+
+  @override
   String get settingsPickFromDevice => 'Choisir depuis l\'appareil...';
 
   @override

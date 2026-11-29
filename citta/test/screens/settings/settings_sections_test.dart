@@ -10,6 +10,7 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:provider/provider.dart';
 
 import 'package:citta/l10n/app_localizations.dart';
+import 'package:citta/l10n/fallback_localizations_delegate.dart';
 import 'package:citta/models/app_language.dart';
 import 'package:citta/models/config_model.dart';
 import 'package:citta/models/timer_mode.dart';
@@ -125,6 +126,24 @@ Widget _wrap(AppState appState, Widget child) =>
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: ListView(children: [child])),
+      ),
+    );
+
+// Like `_wrap`, but forces [locale] and uses the same localization delegates
+// as the real app (main.dart), so every supported locale resolves.
+Widget _localeWrap(AppState appState, Widget child, Locale locale) =>
+    ChangeNotifierProvider<AppState>.value(
+      value: appState,
+      child: MaterialApp(
+        locale: locale,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          FallbackMaterialLocalizationsDelegate(),
+          GlobalWidgetsLocalizations.delegate,
+          FallbackCupertinoLocalizationsDelegate(),
         ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: ListView(children: [child])),
@@ -702,6 +721,87 @@ void main() {
           of: find.byType(SimpleDialog), matching: find.text('None')));
       expect(text.style?.color, DarkAppColors.primary);
       expect(text.style?.color, isNot(AppColors.primary));
+    });
+  });
+
+  group('BellsSection — localized bell names', () {
+    Directory? tmpDir;
+    late AppState appState;
+    final hi = lookupAppLocalizations(const Locale('hi'));
+    final en = lookupAppLocalizations(const Locale('en'));
+
+    Future<void> init(ConfigModel config) async {
+      final dir = tmpDir =
+          Directory.systemTemp.createTempSync('citta_settings_test_');
+      appState = await _makeAndInit(dir.path, initialConfig: config);
+    }
+
+    tearDown(() {
+      tmpDir?.deleteSync(recursive: true);
+      tmpDir = null;
+    });
+
+    group('bundled start bell', () {
+      setUp(() =>
+          init(ConfigModel(bellStart: const AudioSource.bundled('ghanta'))));
+
+      testWidgets('current-value subtitle shows the translated name',
+          (tester) async {
+        await tester.pumpWidget(_localeWrap(
+            appState, const BellsSection(), const Locale('hi')));
+        await tester.pump();
+        expect(find.text(hi.bellSoundGhanta), findsOneWidget);
+        expect(find.text('Ghanta (Puja Bell)'), findsNothing);
+      });
+
+      testWidgets('picker lists every bundled sound by its translated name',
+          (tester) async {
+        await tester.pumpWidget(_localeWrap(
+            appState, const BellsSection(), const Locale('hi')));
+        await tester.pump();
+        await tester.tap(find.byType(ListTile).first);
+        await tester.pump();
+        final dialog = find.byType(SimpleDialog);
+        for (final key in AudioService.bundledSounds.keys) {
+          expect(
+              find.descendant(
+                  of: dialog,
+                  matching: find.text(localizedBellSoundName(hi, key))),
+              findsOneWidget,
+              reason: key);
+          expect(
+              find.descendant(
+                  of: dialog,
+                  matching: find.text(localizedBellSoundName(en, key))),
+              findsNothing,
+              reason: key);
+        }
+      });
+    });
+
+    group('no start bell', () {
+      setUp(() => init(ConfigModel(bellStart: AudioSource.none)));
+
+      testWidgets('"None" subtitle is translated', (tester) async {
+        await tester.pumpWidget(_localeWrap(
+            appState, const BellsSection(), const Locale('hi')));
+        await tester.pump();
+        expect(find.text(hi.settingsBellNone), findsOneWidget);
+        expect(find.text('None'), findsNothing);
+      });
+    });
+
+    group('custom start bell', () {
+      setUp(() => init(ConfigModel(
+          bellStart: const AudioSource.custom('/tmp/my-bell.mp3'))));
+
+      testWidgets('"Custom file" subtitle is translated', (tester) async {
+        await tester.pumpWidget(_localeWrap(
+            appState, const BellsSection(), const Locale('hi')));
+        await tester.pump();
+        expect(find.text(hi.settingsBellCustomFile), findsOneWidget);
+        expect(find.text('Custom file'), findsNothing);
+      });
     });
   });
 

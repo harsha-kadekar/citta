@@ -211,6 +211,42 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsBellNone => '无';
 
   @override
+  String get settingsBellCustomFile => '自定义文件';
+
+  @override
+  String get bellSoundBellMeditation => '冥想铃';
+
+  @override
+  String get bellSoundBrightTibetanBell => '明亮藏铃';
+
+  @override
+  String get bellSoundFlatTibetanSingingBowl => '扁平藏式颂钵';
+
+  @override
+  String get bellSoundIndianTempleBell => '印度寺庙铃';
+
+  @override
+  String get bellSoundSingingBell => '颂铃';
+
+  @override
+  String get bellSoundTempleBells => '寺庙钟声';
+
+  @override
+  String get bellSoundWindChime => '风铃';
+
+  @override
+  String get bellSoundShivaBells => '湿婆铃';
+
+  @override
+  String get bellSoundHinduTempleBells => '印度教寺庙钟声';
+
+  @override
+  String get bellSoundGhanta => '甘塔（礼拜铃）';
+
+  @override
+  String get bellSoundBrassBell => '黄铜铃';
+
+  @override
   String get settingsPickFromDevice => '从设备中选择...';
 
   @override

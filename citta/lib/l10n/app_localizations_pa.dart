@@ -219,6 +219,42 @@ class AppLocalizationsPa extends AppLocalizations {
   String get settingsBellNone => 'None';
 
   @override
+  String get settingsBellCustomFile => 'ਆਪਣੀ ਫ਼ਾਈਲ';
+
+  @override
+  String get bellSoundBellMeditation => 'ਧਿਆਨ ਘੰਟੀ';
+
+  @override
+  String get bellSoundBrightTibetanBell => 'ਚਮਕਦਾਰ ਤਿੱਬਤੀ ਘੰਟੀ';
+
+  @override
+  String get bellSoundFlatTibetanSingingBowl => 'ਚਪਟਾ ਤਿੱਬਤੀ ਗਾਇਨ ਕਟੋਰਾ';
+
+  @override
+  String get bellSoundIndianTempleBell => 'ਭਾਰਤੀ ਮੰਦਰ ਦੀ ਘੰਟੀ';
+
+  @override
+  String get bellSoundSingingBell => 'ਗਾਇਨ ਘੰਟੀ';
+
+  @override
+  String get bellSoundTempleBells => 'ਮੰਦਰ ਦੀਆਂ ਘੰਟੀਆਂ';
+
+  @override
+  String get bellSoundWindChime => 'ਹਵਾ ਦੀ ਘੰਟੀ';
+
+  @override
+  String get bellSoundShivaBells => 'ਸ਼ਿਵ ਘੰਟੀਆਂ';
+
+  @override
+  String get bellSoundHinduTempleBells => 'ਹਿੰਦੂ ਮੰਦਰ ਦੀਆਂ ਘੰਟੀਆਂ';
+
+  @override
+  String get bellSoundGhanta => 'ਘੰਟਾ (ਪੂਜਾ ਦੀ ਘੰਟੀ)';
+
+  @override
+  String get bellSoundBrassBell => 'ਪਿੱਤਲ ਦੀ ਘੰਟੀ';
+
+  @override
   String get settingsPickFromDevice => 'Pick from device...';
 
   @override

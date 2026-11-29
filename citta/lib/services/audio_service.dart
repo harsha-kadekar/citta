@@ -147,20 +147,6 @@ class AudioService {
     'brass_bell': 'assets/sounds/brass-bell.mp3',
   };
 
-  static const Map<String, String> soundDisplayNames = {
-    'bell_meditation': 'Bell Meditation',
-    'bright_tibetan_bell': 'Bright Tibetan Bell',
-    'flat_tibetan_singing_bowl': 'Flat Tibetan Singing Bowl',
-    'indian_temple_bell': 'Indian Temple Bell',
-    'singing_bell': 'Singing Bell',
-    'temple_bells': 'Temple Bells',
-    'wind_chime': 'Wind Chime',
-    'shiva_bells': 'Shiva Bells',
-    'hindu_temple_bells': 'Hindu Temple Bells',
-    'ghanta': 'Ghanta (Puja Bell)',
-    'brass_bell': 'Brass Bell',
-  };
-
   /// Configures the audio session and subscribes to interruption events.
   /// Must be called once at app startup, before any session begins. Safe to
   /// call again — the previous subscription is cancelled first.

@@ -218,6 +218,42 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsBellNone => 'None';
 
   @override
+  String get settingsBellCustomFile => 'ملف مخصص';
+
+  @override
+  String get bellSoundBellMeditation => 'جرس التأمل';
+
+  @override
+  String get bellSoundBrightTibetanBell => 'جرس تبتي ساطع';
+
+  @override
+  String get bellSoundFlatTibetanSingingBowl => 'وعاء غناء تبتي مسطح';
+
+  @override
+  String get bellSoundIndianTempleBell => 'جرس معبد هندي';
+
+  @override
+  String get bellSoundSingingBell => 'جرس غنائي';
+
+  @override
+  String get bellSoundTempleBells => 'أجراس المعبد';
+
+  @override
+  String get bellSoundWindChime => 'أجراس الرياح';
+
+  @override
+  String get bellSoundShivaBells => 'أجراس شيفا';
+
+  @override
+  String get bellSoundHinduTempleBells => 'أجراس معبد هندوسي';
+
+  @override
+  String get bellSoundGhanta => 'غانتا (جرس البوجا)';
+
+  @override
+  String get bellSoundBrassBell => 'جرس نحاسي';
+
+  @override
   String get settingsPickFromDevice => 'Pick from device...';
 
   @override

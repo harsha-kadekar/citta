@@ -220,6 +220,42 @@ class AppLocalizationsUr extends AppLocalizations {
   String get settingsBellNone => 'None';
 
   @override
+  String get settingsBellCustomFile => 'اپنی فائل';
+
+  @override
+  String get bellSoundBellMeditation => 'مراقبے کی گھنٹی';
+
+  @override
+  String get bellSoundBrightTibetanBell => 'روشن تبتی گھنٹی';
+
+  @override
+  String get bellSoundFlatTibetanSingingBowl => 'چپٹا تبتی گانے والا پیالہ';
+
+  @override
+  String get bellSoundIndianTempleBell => 'ہندوستانی مندر کی گھنٹی';
+
+  @override
+  String get bellSoundSingingBell => 'گاتی گھنٹی';
+
+  @override
+  String get bellSoundTempleBells => 'مندر کی گھنٹیاں';
+
+  @override
+  String get bellSoundWindChime => 'ہوا کی گھنٹیاں';
+
+  @override
+  String get bellSoundShivaBells => 'شیو کی گھنٹیاں';
+
+  @override
+  String get bellSoundHinduTempleBells => 'ہندو مندر کی گھنٹیاں';
+
+  @override
+  String get bellSoundGhanta => 'گھنٹا (پوجا کی گھنٹی)';
+
+  @override
+  String get bellSoundBrassBell => 'پیتل کی گھنٹی';
+
+  @override
   String get settingsPickFromDevice => 'Pick from device...';
 
   @override

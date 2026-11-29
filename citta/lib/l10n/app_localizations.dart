@@ -532,6 +532,78 @@ abstract class AppLocalizations {
   /// **'None'**
   String get settingsBellNone;
 
+  /// Shown as the selected bell when the user picked their own audio file from the device
+  ///
+  /// In en, this message translates to:
+  /// **'Custom file'**
+  String get settingsBellCustomFile;
+
+  /// Display name of a bundled bell sound in the bell picker
+  ///
+  /// In en, this message translates to:
+  /// **'Bell Meditation'**
+  String get bellSoundBellMeditation;
+
+  /// Display name of a bundled bell sound in the bell picker
+  ///
+  /// In en, this message translates to:
+  /// **'Bright Tibetan Bell'**
+  String get bellSoundBrightTibetanBell;
+
+  /// Display name of a bundled bell sound in the bell picker
+  ///
+  /// In en, this message translates to:
+  /// **'Flat Tibetan Singing Bowl'**
+  String get bellSoundFlatTibetanSingingBowl;
+
+  /// Display name of a bundled bell sound in the bell picker
+  ///
+  /// In en, this message translates to:
+  /// **'Indian Temple Bell'**
+  String get bellSoundIndianTempleBell;
+
+  /// Display name of a bundled bell sound in the bell picker
+  ///
+  /// In en, this message translates to:
+  /// **'Singing Bell'**
+  String get bellSoundSingingBell;
+
+  /// Display name of a bundled bell sound in the bell picker
+  ///
+  /// In en, this message translates to:
+  /// **'Temple Bells'**
+  String get bellSoundTempleBells;
+
+  /// Display name of a bundled bell sound in the bell picker
+  ///
+  /// In en, this message translates to:
+  /// **'Wind Chime'**
+  String get bellSoundWindChime;
+
+  /// Display name of a bundled bell sound in the bell picker
+  ///
+  /// In en, this message translates to:
+  /// **'Shiva Bells'**
+  String get bellSoundShivaBells;
+
+  /// Display name of a bundled bell sound in the bell picker
+  ///
+  /// In en, this message translates to:
+  /// **'Hindu Temple Bells'**
+  String get bellSoundHinduTempleBells;
+
+  /// Display name of a bundled bell sound in the bell picker
+  ///
+  /// In en, this message translates to:
+  /// **'Ghanta (Puja Bell)'**
+  String get bellSoundGhanta;
+
+  /// Display name of a bundled bell sound in the bell picker
+  ///
+  /// In en, this message translates to:
+  /// **'Brass Bell'**
+  String get bellSoundBrassBell;
+
   /// No description provided for @settingsPickFromDevice.
   ///
   /// In en, this message translates to:

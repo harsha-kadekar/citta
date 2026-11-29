@@ -221,6 +221,43 @@ class AppLocalizationsTa extends AppLocalizations {
   String get settingsBellNone => 'இல்லை';
 
   @override
+  String get settingsBellCustomFile => 'சொந்தக் கோப்பு';
+
+  @override
+  String get bellSoundBellMeditation => 'தியான மணி';
+
+  @override
+  String get bellSoundBrightTibetanBell => 'ஒளிரும் திபெத்திய மணி';
+
+  @override
+  String get bellSoundFlatTibetanSingingBowl =>
+      'தட்டையான திபெத்திய பாடும் கிண்ணம்';
+
+  @override
+  String get bellSoundIndianTempleBell => 'இந்தியக் கோயில் மணி';
+
+  @override
+  String get bellSoundSingingBell => 'பாடும் மணி';
+
+  @override
+  String get bellSoundTempleBells => 'கோயில் மணிகள்';
+
+  @override
+  String get bellSoundWindChime => 'காற்று மணி';
+
+  @override
+  String get bellSoundShivaBells => 'சிவ மணிகள்';
+
+  @override
+  String get bellSoundHinduTempleBells => 'இந்துக் கோயில் மணிகள்';
+
+  @override
+  String get bellSoundGhanta => 'கண்டா (பூஜை மணி)';
+
+  @override
+  String get bellSoundBrassBell => 'பித்தளை மணி';
+
+  @override
   String get settingsPickFromDevice => 'சாதனத்திலிருந்து தேர்ந்தெடு...';
 
   @override

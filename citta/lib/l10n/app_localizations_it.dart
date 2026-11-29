@@ -220,6 +220,42 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsBellNone => 'None';
 
   @override
+  String get settingsBellCustomFile => 'File personalizzato';
+
+  @override
+  String get bellSoundBellMeditation => 'Campana di meditazione';
+
+  @override
+  String get bellSoundBrightTibetanBell => 'Campana tibetana brillante';
+
+  @override
+  String get bellSoundFlatTibetanSingingBowl => 'Ciotola tibetana piatta';
+
+  @override
+  String get bellSoundIndianTempleBell => 'Campana del tempio indiano';
+
+  @override
+  String get bellSoundSingingBell => 'Campana cantante';
+
+  @override
+  String get bellSoundTempleBells => 'Campane del tempio';
+
+  @override
+  String get bellSoundWindChime => 'Campane a vento';
+
+  @override
+  String get bellSoundShivaBells => 'Campane di Shiva';
+
+  @override
+  String get bellSoundHinduTempleBells => 'Campane del tempio indù';
+
+  @override
+  String get bellSoundGhanta => 'Ghanta (campana della puja)';
+
+  @override
+  String get bellSoundBrassBell => 'Campana d\'ottone';
+
+  @override
   String get settingsPickFromDevice => 'Pick from device...';
 
   @override

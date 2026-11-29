@@ -212,6 +212,42 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsBellNone => 'なし';
 
   @override
+  String get settingsBellCustomFile => 'カスタムファイル';
+
+  @override
+  String get bellSoundBellMeditation => '瞑想ベル';
+
+  @override
+  String get bellSoundBrightTibetanBell => '明るいチベタンベル';
+
+  @override
+  String get bellSoundFlatTibetanSingingBowl => '平たいチベタンシンギングボウル';
+
+  @override
+  String get bellSoundIndianTempleBell => 'インド寺院の鐘';
+
+  @override
+  String get bellSoundSingingBell => 'シンギングベル';
+
+  @override
+  String get bellSoundTempleBells => '寺院の鐘';
+
+  @override
+  String get bellSoundWindChime => 'ウィンドチャイム';
+
+  @override
+  String get bellSoundShivaBells => 'シヴァの鐘';
+
+  @override
+  String get bellSoundHinduTempleBells => 'ヒンドゥー寺院の鐘';
+
+  @override
+  String get bellSoundGhanta => 'ガンター（プージャ用の鈴）';
+
+  @override
+  String get bellSoundBrassBell => '真鍮のベル';
+
+  @override
   String get settingsPickFromDevice => 'デバイスから選択...';
 
   @override
