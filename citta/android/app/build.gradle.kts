@@ -42,6 +42,13 @@ android {
         jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
+    // Keep AGP's dependency-metadata blob (encrypted with a Google key) out of
+    // the APK signing block and the AAB. F-Droid flags it as non-free (issue #108).
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
     signingConfigs {
         if (keyPropertiesFile.exists()) {
             create("release") {
