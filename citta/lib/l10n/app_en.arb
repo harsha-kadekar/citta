@@ -213,6 +213,66 @@
   "settingsBellNone": "None",
   "@settingsBellNone": {},
 
+  "settingsBellCustomFile": "Custom file",
+  "@settingsBellCustomFile": {
+    "description": "Shown as the selected bell when the user picked their own audio file from the device"
+  },
+
+  "bellSoundBellMeditation": "Bell Meditation",
+  "@bellSoundBellMeditation": {
+    "description": "Display name of a bundled bell sound in the bell picker"
+  },
+
+  "bellSoundBrightTibetanBell": "Bright Tibetan Bell",
+  "@bellSoundBrightTibetanBell": {
+    "description": "Display name of a bundled bell sound in the bell picker"
+  },
+
+  "bellSoundFlatTibetanSingingBowl": "Flat Tibetan Singing Bowl",
+  "@bellSoundFlatTibetanSingingBowl": {
+    "description": "Display name of a bundled bell sound in the bell picker"
+  },
+
+  "bellSoundIndianTempleBell": "Indian Temple Bell",
+  "@bellSoundIndianTempleBell": {
+    "description": "Display name of a bundled bell sound in the bell picker"
+  },
+
+  "bellSoundSingingBell": "Singing Bell",
+  "@bellSoundSingingBell": {
+    "description": "Display name of a bundled bell sound in the bell picker"
+  },
+
+  "bellSoundTempleBells": "Temple Bells",
+  "@bellSoundTempleBells": {
+    "description": "Display name of a bundled bell sound in the bell picker"
+  },
+
+  "bellSoundWindChime": "Wind Chime",
+  "@bellSoundWindChime": {
+    "description": "Display name of a bundled bell sound in the bell picker"
+  },
+
+  "bellSoundShivaBells": "Shiva Bells",
+  "@bellSoundShivaBells": {
+    "description": "Display name of a bundled bell sound in the bell picker"
+  },
+
+  "bellSoundHinduTempleBells": "Hindu Temple Bells",
+  "@bellSoundHinduTempleBells": {
+    "description": "Display name of a bundled bell sound in the bell picker"
+  },
+
+  "bellSoundGhanta": "Ghanta (Puja Bell)",
+  "@bellSoundGhanta": {
+    "description": "Display name of a bundled bell sound in the bell picker"
+  },
+
+  "bellSoundBrassBell": "Brass Bell",
+  "@bellSoundBrassBell": {
+    "description": "Display name of a bundled bell sound in the bell picker"
+  },
+
   "settingsPickFromDevice": "Pick from device...",
   "@settingsPickFromDevice": {},
 

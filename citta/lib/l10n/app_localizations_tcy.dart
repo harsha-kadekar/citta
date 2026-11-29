@@ -220,6 +220,43 @@ class AppLocalizationsTcy extends AppLocalizations {
   String get settingsBellNone => 'None';
 
   @override
+  String get settingsBellCustomFile => 'ಸ್ವಂತ ಫೈಲ್';
+
+  @override
+  String get bellSoundBellMeditation => 'ಧ್ಯಾನದ ಗಂಟೆ';
+
+  @override
+  String get bellSoundBrightTibetanBell => 'ಪೊರ್ಲುದ ಟಿಬೆಟಿಯನ್ ಗಂಟೆ';
+
+  @override
+  String get bellSoundFlatTibetanSingingBowl =>
+      'ಸಪಾಟ್ ಟಿಬೆಟಿಯನ್ ಪದ ಪಾಡುನ ಬಟ್ಟಲ್';
+
+  @override
+  String get bellSoundIndianTempleBell => 'ಭಾರತೊದ ದೇವಸ್ಥಾನದ ಗಂಟೆ';
+
+  @override
+  String get bellSoundSingingBell => 'ಪದ ಪಾಡುನ ಗಂಟೆ';
+
+  @override
+  String get bellSoundTempleBells => 'ದೇವಸ್ಥಾನದ ಗಂಟೆಲು';
+
+  @override
+  String get bellSoundWindChime => 'ಗಾಳಿದ ಗಂಟೆ';
+
+  @override
+  String get bellSoundShivaBells => 'ಶಿವನ ಗಂಟೆಲು';
+
+  @override
+  String get bellSoundHinduTempleBells => 'ಹಿಂದೂ ದೇವಸ್ಥಾನದ ಗಂಟೆಲು';
+
+  @override
+  String get bellSoundGhanta => 'ಘಂಟೆ (ಪೂಜೆದ ಗಂಟೆ)';
+
+  @override
+  String get bellSoundBrassBell => 'ಪಿತ್ತಳೆದ ಗಂಟೆ';
+
+  @override
   String get settingsPickFromDevice => 'Pick from device...';
 
   @override

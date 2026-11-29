@@ -220,6 +220,42 @@ class AppLocalizationsKok extends AppLocalizations {
   String get settingsBellNone => 'None';
 
   @override
+  String get settingsBellCustomFile => 'आपली फायल';
+
+  @override
+  String get bellSoundBellMeditation => 'ध्यान घांट';
+
+  @override
+  String get bellSoundBrightTibetanBell => 'उजळ तिबेटी घांट';
+
+  @override
+  String get bellSoundFlatTibetanSingingBowl => 'चपटी तिबेटी गायन वाटी';
+
+  @override
+  String get bellSoundIndianTempleBell => 'भारतीय देवळाची घांट';
+
+  @override
+  String get bellSoundSingingBell => 'गायन घांट';
+
+  @override
+  String get bellSoundTempleBells => 'देवळाच्यो घांटी';
+
+  @override
+  String get bellSoundWindChime => 'वाऱ्याची घांट';
+
+  @override
+  String get bellSoundShivaBells => 'शिवाच्यो घांटी';
+
+  @override
+  String get bellSoundHinduTempleBells => 'हिंदू देवळाच्यो घांटी';
+
+  @override
+  String get bellSoundGhanta => 'घंटा (पुजेची घांट)';
+
+  @override
+  String get bellSoundBrassBell => 'पितळेची घांट';
+
+  @override
   String get settingsPickFromDevice => 'Pick from device...';
 
   @override

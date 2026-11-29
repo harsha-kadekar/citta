@@ -220,6 +220,42 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsBellNone => 'None';
 
   @override
+  String get settingsBellCustomFile => 'Arquivo personalizado';
+
+  @override
+  String get bellSoundBellMeditation => 'Sino de meditação';
+
+  @override
+  String get bellSoundBrightTibetanBell => 'Sino tibetano brilhante';
+
+  @override
+  String get bellSoundFlatTibetanSingingBowl => 'Taça tibetana plana';
+
+  @override
+  String get bellSoundIndianTempleBell => 'Sino de templo indiano';
+
+  @override
+  String get bellSoundSingingBell => 'Sino cantante';
+
+  @override
+  String get bellSoundTempleBells => 'Sinos de templo';
+
+  @override
+  String get bellSoundWindChime => 'Sino dos ventos';
+
+  @override
+  String get bellSoundShivaBells => 'Sinos de Shiva';
+
+  @override
+  String get bellSoundHinduTempleBells => 'Sinos de templo hindu';
+
+  @override
+  String get bellSoundGhanta => 'Ghanta (sino de puja)';
+
+  @override
+  String get bellSoundBrassBell => 'Sino de latão';
+
+  @override
   String get settingsPickFromDevice => 'Pick from device...';
 
   @override

@@ -220,6 +220,42 @@ class AppLocalizationsGu extends AppLocalizations {
   String get settingsBellNone => 'None';
 
   @override
+  String get settingsBellCustomFile => 'પોતાની ફાઇલ';
+
+  @override
+  String get bellSoundBellMeditation => 'ધ્યાન ઘંટડી';
+
+  @override
+  String get bellSoundBrightTibetanBell => 'તેજસ્વી તિબેટીયન ઘંટડી';
+
+  @override
+  String get bellSoundFlatTibetanSingingBowl => 'ચપટું તિબેટીયન ગાયન પાત્ર';
+
+  @override
+  String get bellSoundIndianTempleBell => 'ભારતીય મંદિરની ઘંટડી';
+
+  @override
+  String get bellSoundSingingBell => 'ગાયન ઘંટડી';
+
+  @override
+  String get bellSoundTempleBells => 'મંદિરની ઘંટડીઓ';
+
+  @override
+  String get bellSoundWindChime => 'પવન ઘંટડી';
+
+  @override
+  String get bellSoundShivaBells => 'શિવ ઘંટડીઓ';
+
+  @override
+  String get bellSoundHinduTempleBells => 'હિંદુ મંદિરની ઘંટડીઓ';
+
+  @override
+  String get bellSoundGhanta => 'ઘંટ (પૂજાની ઘંટડી)';
+
+  @override
+  String get bellSoundBrassBell => 'પિત્તળની ઘંટડી';
+
+  @override
   String get settingsPickFromDevice => 'Pick from device...';
 
   @override

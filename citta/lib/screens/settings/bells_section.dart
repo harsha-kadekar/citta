@@ -7,13 +7,31 @@ import '../../models/audio_source.dart';
 import 'audio_picker.dart';
 import 'settings_widgets.dart';
 
-String bellDisplayName(AudioSource bellId) {
-  if (bellId.isNone) return 'None';
+/// The localized display name of the bundled sound [key] (a key of
+/// [AudioService.bundledSounds]), or [key] itself if it isn't a known sound.
+String localizedBellSoundName(AppLocalizations l10n, String key) {
+  return switch (key) {
+    'bell_meditation' => l10n.bellSoundBellMeditation,
+    'bright_tibetan_bell' => l10n.bellSoundBrightTibetanBell,
+    'flat_tibetan_singing_bowl' => l10n.bellSoundFlatTibetanSingingBowl,
+    'indian_temple_bell' => l10n.bellSoundIndianTempleBell,
+    'singing_bell' => l10n.bellSoundSingingBell,
+    'temple_bells' => l10n.bellSoundTempleBells,
+    'wind_chime' => l10n.bellSoundWindChime,
+    'shiva_bells' => l10n.bellSoundShivaBells,
+    'hindu_temple_bells' => l10n.bellSoundHinduTempleBells,
+    'ghanta' => l10n.bellSoundGhanta,
+    'brass_bell' => l10n.bellSoundBrassBell,
+    _ => key,
+  };
+}
+
+String bellDisplayName(AudioSource bellId, AppLocalizations l10n) {
+  if (bellId.isNone) return l10n.settingsBellNone;
   if (bellId.isBundled) {
-    final name = bellId.bundledName!;
-    return AudioService.soundDisplayNames[name] ?? name;
+    return localizedBellSoundName(l10n, bellId.bundledName!);
   }
-  return 'Custom file';
+  return l10n.settingsBellCustomFile;
 }
 
 class BellsSection extends StatelessWidget {
@@ -29,7 +47,7 @@ class BellsSection extends StatelessWidget {
       children: [
         SettingsTile(
           title: l10n.settingsStartBell,
-          subtitle: bellDisplayName(config.bellStart),
+          subtitle: bellDisplayName(config.bellStart, l10n),
           trailing: config.bellStart.isNone
               ? null
               : IconButton(
@@ -45,7 +63,7 @@ class BellsSection extends StatelessWidget {
         ),
         SettingsTile(
           title: l10n.settingsEndBell,
-          subtitle: bellDisplayName(config.bellEnd),
+          subtitle: bellDisplayName(config.bellEnd, l10n),
           trailing: config.bellEnd.isNone
               ? null
               : IconButton(
@@ -78,7 +96,7 @@ class BellsSection extends StatelessWidget {
           ),
           SettingsTile(
             title: l10n.settingsIntervalSound,
-            subtitle: bellDisplayName(config.bellInterval),
+            subtitle: bellDisplayName(config.bellInterval, l10n),
             trailing: config.bellInterval.isNone
                 ? null
                 : IconButton(
@@ -139,7 +157,7 @@ class BellsSection extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      AudioService.soundDisplayNames[entry.key] ?? entry.key,
+                      localizedBellSoundName(l10n, entry.key),
                       style: TextStyle(
                         fontWeight: currentValue == bellId
                             ? FontWeight.w600

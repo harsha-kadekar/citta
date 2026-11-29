@@ -220,6 +220,42 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settingsBellNone => 'कोई नहीं';
 
   @override
+  String get settingsBellCustomFile => 'अपनी फ़ाइल';
+
+  @override
+  String get bellSoundBellMeditation => 'ध्यान घंटी';
+
+  @override
+  String get bellSoundBrightTibetanBell => 'उज्ज्वल तिब्बती घंटी';
+
+  @override
+  String get bellSoundFlatTibetanSingingBowl => 'चपटा तिब्बती गायन कटोरा';
+
+  @override
+  String get bellSoundIndianTempleBell => 'भारतीय मंदिर की घंटी';
+
+  @override
+  String get bellSoundSingingBell => 'गायन घंटी';
+
+  @override
+  String get bellSoundTempleBells => 'मंदिर की घंटियाँ';
+
+  @override
+  String get bellSoundWindChime => 'पवन घंटी';
+
+  @override
+  String get bellSoundShivaBells => 'शिव घंटियाँ';
+
+  @override
+  String get bellSoundHinduTempleBells => 'हिंदू मंदिर की घंटियाँ';
+
+  @override
+  String get bellSoundGhanta => 'घंटा (पूजा की घंटी)';
+
+  @override
+  String get bellSoundBrassBell => 'पीतल की घंटी';
+
+  @override
   String get settingsPickFromDevice => 'डिवाइस से चुनें...';
 
   @override

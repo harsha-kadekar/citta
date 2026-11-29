@@ -220,6 +220,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsBellNone => 'None';
 
   @override
+  String get settingsBellCustomFile => 'Custom file';
+
+  @override
+  String get bellSoundBellMeditation => 'Bell Meditation';
+
+  @override
+  String get bellSoundBrightTibetanBell => 'Bright Tibetan Bell';
+
+  @override
+  String get bellSoundFlatTibetanSingingBowl => 'Flat Tibetan Singing Bowl';
+
+  @override
+  String get bellSoundIndianTempleBell => 'Indian Temple Bell';
+
+  @override
+  String get bellSoundSingingBell => 'Singing Bell';
+
+  @override
+  String get bellSoundTempleBells => 'Temple Bells';
+
+  @override
+  String get bellSoundWindChime => 'Wind Chime';
+
+  @override
+  String get bellSoundShivaBells => 'Shiva Bells';
+
+  @override
+  String get bellSoundHinduTempleBells => 'Hindu Temple Bells';
+
+  @override
+  String get bellSoundGhanta => 'Ghanta (Puja Bell)';
+
+  @override
+  String get bellSoundBrassBell => 'Brass Bell';
+
+  @override
   String get settingsPickFromDevice => 'Pick from device...';
 
   @override

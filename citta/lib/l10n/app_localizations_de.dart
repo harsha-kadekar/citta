@@ -220,6 +220,42 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsBellNone => 'Keine';
 
   @override
+  String get settingsBellCustomFile => 'Eigene Datei';
+
+  @override
+  String get bellSoundBellMeditation => 'Meditationsglocke';
+
+  @override
+  String get bellSoundBrightTibetanBell => 'Helle tibetische Glocke';
+
+  @override
+  String get bellSoundFlatTibetanSingingBowl => 'Flache tibetische Klangschale';
+
+  @override
+  String get bellSoundIndianTempleBell => 'Indische Tempelglocke';
+
+  @override
+  String get bellSoundSingingBell => 'Singende Glocke';
+
+  @override
+  String get bellSoundTempleBells => 'Tempelglocken';
+
+  @override
+  String get bellSoundWindChime => 'Windspiel';
+
+  @override
+  String get bellSoundShivaBells => 'Shiva-Glocken';
+
+  @override
+  String get bellSoundHinduTempleBells => 'Hinduistische Tempelglocken';
+
+  @override
+  String get bellSoundGhanta => 'Ghanta (Puja-Glocke)';
+
+  @override
+  String get bellSoundBrassBell => 'Messingglocke';
+
+  @override
   String get settingsPickFromDevice => 'Vom Gerät auswählen...';
 
   @override

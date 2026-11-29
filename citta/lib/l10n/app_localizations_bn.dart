@@ -218,6 +218,42 @@ class AppLocalizationsBn extends AppLocalizations {
   String get settingsBellNone => 'None';
 
   @override
+  String get settingsBellCustomFile => 'নিজস্ব ফাইল';
+
+  @override
+  String get bellSoundBellMeditation => 'ধ্যানের ঘণ্টা';
+
+  @override
+  String get bellSoundBrightTibetanBell => 'উজ্জ্বল তিব্বতি ঘণ্টা';
+
+  @override
+  String get bellSoundFlatTibetanSingingBowl => 'চ্যাপ্টা তিব্বতি গায়ন বাটি';
+
+  @override
+  String get bellSoundIndianTempleBell => 'ভারতীয় মন্দিরের ঘণ্টা';
+
+  @override
+  String get bellSoundSingingBell => 'গায়ন ঘণ্টা';
+
+  @override
+  String get bellSoundTempleBells => 'মন্দিরের ঘণ্টাগুলি';
+
+  @override
+  String get bellSoundWindChime => 'হাওয়ার ঘণ্টি';
+
+  @override
+  String get bellSoundShivaBells => 'শিবের ঘণ্টাগুলি';
+
+  @override
+  String get bellSoundHinduTempleBells => 'হিন্দু মন্দিরের ঘণ্টাগুলি';
+
+  @override
+  String get bellSoundGhanta => 'ঘণ্টা (পূজার ঘণ্টা)';
+
+  @override
+  String get bellSoundBrassBell => 'পিতলের ঘণ্টা';
+
+  @override
   String get settingsPickFromDevice => 'Pick from device...';
 
   @override

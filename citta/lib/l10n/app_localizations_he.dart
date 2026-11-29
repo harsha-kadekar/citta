@@ -220,6 +220,42 @@ class AppLocalizationsHe extends AppLocalizations {
   String get settingsBellNone => 'ללא';
 
   @override
+  String get settingsBellCustomFile => 'קובץ מותאם אישית';
+
+  @override
+  String get bellSoundBellMeditation => 'פעמון מדיטציה';
+
+  @override
+  String get bellSoundBrightTibetanBell => 'פעמון טיבטי בהיר';
+
+  @override
+  String get bellSoundFlatTibetanSingingBowl => 'קערה טיבטית מזמרת שטוחה';
+
+  @override
+  String get bellSoundIndianTempleBell => 'פעמון מקדש הודי';
+
+  @override
+  String get bellSoundSingingBell => 'פעמון מזמר';
+
+  @override
+  String get bellSoundTempleBells => 'פעמוני מקדש';
+
+  @override
+  String get bellSoundWindChime => 'פעמוני רוח';
+
+  @override
+  String get bellSoundShivaBells => 'פעמוני שיווה';
+
+  @override
+  String get bellSoundHinduTempleBells => 'פעמוני מקדש הינדי';
+
+  @override
+  String get bellSoundGhanta => 'גאנטה (פעמון פוג\'ה)';
+
+  @override
+  String get bellSoundBrassBell => 'פעמון פליז';
+
+  @override
   String get settingsPickFromDevice => 'בחר מהמכשיר...';
 
   @override

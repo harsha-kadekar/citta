@@ -220,6 +220,42 @@ class AppLocalizationsMl extends AppLocalizations {
   String get settingsBellNone => 'ഒന്നുമില്ല';
 
   @override
+  String get settingsBellCustomFile => 'സ്വന്തം ഫയൽ';
+
+  @override
+  String get bellSoundBellMeditation => 'ധ്യാന മണി';
+
+  @override
+  String get bellSoundBrightTibetanBell => 'തിളക്കമുള്ള ടിബറ്റൻ മണി';
+
+  @override
+  String get bellSoundFlatTibetanSingingBowl => 'പരന്ന ടിബറ്റൻ പാടുന്ന പാത്രം';
+
+  @override
+  String get bellSoundIndianTempleBell => 'ഇന്ത്യൻ ക്ഷേത്ര മണി';
+
+  @override
+  String get bellSoundSingingBell => 'പാടുന്ന മണി';
+
+  @override
+  String get bellSoundTempleBells => 'ക്ഷേത്ര മണികൾ';
+
+  @override
+  String get bellSoundWindChime => 'കാറ്റാടി മണി';
+
+  @override
+  String get bellSoundShivaBells => 'ശിവ മണികൾ';
+
+  @override
+  String get bellSoundHinduTempleBells => 'ഹിന്ദു ക്ഷേത്ര മണികൾ';
+
+  @override
+  String get bellSoundGhanta => 'ഘണ്ട (പൂജാ മണി)';
+
+  @override
+  String get bellSoundBrassBell => 'പിച്ചള മണി';
+
+  @override
   String get settingsPickFromDevice => 'ഉപകരണത്തിൽ നിന്ന് തിരഞ്ഞെടുക്കുക...';
 
   @override

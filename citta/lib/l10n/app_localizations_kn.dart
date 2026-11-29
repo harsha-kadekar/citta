@@ -220,6 +220,42 @@ class AppLocalizationsKn extends AppLocalizations {
   String get settingsBellNone => 'ಇಲ್ಲ';
 
   @override
+  String get settingsBellCustomFile => 'ಸ್ವಂತ ಫೈಲ್';
+
+  @override
+  String get bellSoundBellMeditation => 'ಧ್ಯಾನ ಗಂಟೆ';
+
+  @override
+  String get bellSoundBrightTibetanBell => 'ಪ್ರಕಾಶಮಾನ ಟಿಬೆಟಿಯನ್ ಗಂಟೆ';
+
+  @override
+  String get bellSoundFlatTibetanSingingBowl => 'ಚಪ್ಪಟೆ ಟಿಬೆಟಿಯನ್ ಗಾಯನ ಬಟ್ಟಲು';
+
+  @override
+  String get bellSoundIndianTempleBell => 'ಭಾರತೀಯ ದೇವಾಲಯದ ಗಂಟೆ';
+
+  @override
+  String get bellSoundSingingBell => 'ಗಾಯನ ಗಂಟೆ';
+
+  @override
+  String get bellSoundTempleBells => 'ದೇವಾಲಯದ ಗಂಟೆಗಳು';
+
+  @override
+  String get bellSoundWindChime => 'ಗಾಳಿ ಗಂಟೆ';
+
+  @override
+  String get bellSoundShivaBells => 'ಶಿವ ಗಂಟೆಗಳು';
+
+  @override
+  String get bellSoundHinduTempleBells => 'ಹಿಂದೂ ದೇವಾಲಯದ ಗಂಟೆಗಳು';
+
+  @override
+  String get bellSoundGhanta => 'ಘಂಟೆ (ಪೂಜೆಯ ಗಂಟೆ)';
+
+  @override
+  String get bellSoundBrassBell => 'ಹಿತ್ತಾಳೆ ಗಂಟೆ';
+
+  @override
   String get settingsPickFromDevice => 'ಸಾಧನದಿಂದ ಆಯ್ಕೆ ಮಾಡಿ...';
 
   @override

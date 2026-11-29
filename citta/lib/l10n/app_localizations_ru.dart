@@ -220,6 +220,42 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsBellNone => 'None';
 
   @override
+  String get settingsBellCustomFile => 'Свой файл';
+
+  @override
+  String get bellSoundBellMeditation => 'Колокол для медитации';
+
+  @override
+  String get bellSoundBrightTibetanBell => 'Звонкий тибетский колокол';
+
+  @override
+  String get bellSoundFlatTibetanSingingBowl => 'Плоская тибетская поющая чаша';
+
+  @override
+  String get bellSoundIndianTempleBell => 'Индийский храмовый колокол';
+
+  @override
+  String get bellSoundSingingBell => 'Поющий колокол';
+
+  @override
+  String get bellSoundTempleBells => 'Храмовые колокола';
+
+  @override
+  String get bellSoundWindChime => 'Музыка ветра';
+
+  @override
+  String get bellSoundShivaBells => 'Колокола Шивы';
+
+  @override
+  String get bellSoundHinduTempleBells => 'Колокола индуистского храма';
+
+  @override
+  String get bellSoundGhanta => 'Гханта (колокольчик для пуджи)';
+
+  @override
+  String get bellSoundBrassBell => 'Латунный колокол';
+
+  @override
   String get settingsPickFromDevice => 'Pick from device...';
 
   @override
