@@ -120,6 +120,41 @@ the date in the Backups table once it passes.
 - If F-Droid signs with its own key instead, F-Droid users get a different
   signature and can't upgrade to or from GitHub release APKs without
   reinstalling.
+- F-Droid's build server has no keystore, so it builds an **unsigned**
+  release APK and then compares it with the developer-signed APK, or signs it
+  itself. By default `citta/android/app/build.gradle.kts` fails any release
+  build that has no `android/key.properties`, so the recipe must turn on the
+  unsigned-release bypass (issue #112). The recipe should set the
+  environment variable:
+
+  ```yaml
+  build:
+    - export CITTA_ALLOW_UNSIGNED=1
+    - flutter build apk --release
+  ```
+
+  The Gradle property does the same:
+  `flutter build apk --release -PallowUnsignedRelease=true` (Flutter passes
+  `-P` through to Gradle), `./gradlew assembleRelease -PallowUnsignedRelease`,
+  or `ORG_GRADLE_PROJECT_allowUnsignedRelease=true`. Only `1` or `true` (or
+  the bare `-P` flag) turn the bypass on, so `CITTA_ALLOW_UNSIGNED=0` and
+  `-PallowUnsignedRelease=false` keep the guard. Never put
+  `allowUnsignedRelease` in a `gradle.properties` file, either the project's
+  or `~/.gradle/`. That would turn the guard off for every build on that
+  machine.
+- When `key.properties` exists, the build signs with it whether or not the
+  bypass is set. Without the bypass, a release build with no `key.properties`
+  still fails with the "Release signing requires android/key.properties"
+  error.
+- An unsigned build still lands at
+  `build/app/outputs/flutter-apk/app-release.apk`, under the same name as a
+  signed one. The only sign is a `WARNING: ... UNSIGNED release artifact`
+  line in the Gradle output. That APK can't be installed and must never be
+  published. The release CI job's `scripts/verify-release-key.sh` step
+  refuses it.
+  The same goes for `flutter build appbundle --release`: with the bypass
+  set it writes an unsigned `build/app/outputs/bundle/release/app-release.aab`
+  that must never be uploaded to Google Play.
 
 ### Google Play
 
