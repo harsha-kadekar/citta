@@ -68,7 +68,7 @@
   "settingsTimer": "Minuterie",
   "settingsDefaultMode": "Mode par défaut",
   "settingsDefaultDuration": "Durée par défaut",
-  "settingsDurationMinutes": "{count} minutes",
+  "settingsDurationMinutes": "{count, plural, one{{count} minute} other{{count} minutes}}",
   "@settingsDurationMinutes": {
     "placeholders": { "count": { "type": "int" } }
   },
