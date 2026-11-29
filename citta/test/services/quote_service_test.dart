@@ -7,6 +7,8 @@ import 'package:citta/models/session_model.dart';
 import 'package:citta/services/storage_service.dart';
 import 'package:citta/services/quote_service.dart';
 
+import '../support/fake_quotes_bundle.dart';
+
 // ---------------------------------------------------------------------------
 // Fake StorageService
 // ---------------------------------------------------------------------------
@@ -45,7 +47,7 @@ class FakeStorageService extends StorageService {
 // Helpers
 // ---------------------------------------------------------------------------
 
-QuoteModel _makeQuote(String id, {String source = 'yoga_sutra'}) => QuoteModel(
+QuoteModel _makeQuote(String id, {String source = 'personal'}) => QuoteModel(
       id: id,
       source: source,
       reference: '1.1',
@@ -53,6 +55,17 @@ QuoteModel _makeQuote(String id, {String source = 'yoga_sutra'}) => QuoteModel(
       translation: 'translation',
       userAdded: true,
     );
+
+/// Collects the source of every quote selected across [picks] refreshes,
+/// including the initial selection.
+Set<String> _selectedSources(QuoteService service, {int picks = 60}) {
+  final sources = <String>{service.todayQuote!.source};
+  for (var i = 0; i < picks; i++) {
+    service.refreshQuote();
+    sources.add(service.todayQuote!.source);
+  }
+  return sources;
+}
 
 List<QuoteModel> _makeQuotes(int count) =>
     List.generate(count, (i) => _makeQuote('q${i + 1}'));
@@ -199,6 +212,187 @@ void main() {
       // the same quote would repeat only from the fallback. With the cap,
       // repeats are guaranteed well within 30 picks.
       expect(ids.toSet().length, lessThan(ids.length));
+    });
+  });
+
+
+  // -------------------------------------------------------------------------
+  // Source filtering (issue #139)
+  // -------------------------------------------------------------------------
+
+  group('quote source filtering', () {
+    late QuoteService bundledService;
+
+    setUp(() {
+      bundledService =
+          QuoteService(storage, bundle: FakeQuotesBundle.allDefaultSources());
+    });
+
+    test('with the default sources, quotes from every bundled source are eligible',
+        () async {
+      await bundledService.initialize();
+
+      expect(bundledService.eligibleQuotes.length, defaultSourcesPool().length);
+      expect(_selectedSources(bundledService, picks: 200),
+          ConfigModel.defaultQuoteSources.toSet());
+    });
+
+    test('only bundled quotes from enabled sources are selected', () async {
+      await bundledService
+          .initialize(enabledSources: ['ramayana', 'yoga_sutras']);
+
+      expect(bundledService.eligibleQuotes.map((q) => q.source).toSet(),
+          {'ramayana', 'yoga_sutras'});
+      expect(_selectedSources(bundledService), {'ramayana', 'yoga_sutras'});
+    });
+
+    test('user-added quotes are always eligible, whatever their source',
+        () async {
+      storage.seedQuotes([_makeQuote('mine', source: 'personal')]);
+
+      await bundledService.initialize(enabledSources: ['ramayana']);
+
+      expect(bundledService.eligibleQuotes.map((q) => q.id),
+          containsAll(['mine', 'ramayana-0', 'ramayana-1']));
+      expect(bundledService.eligibleQuotes.length, 3);
+      expect(_selectedSources(bundledService), {'ramayana', 'personal'});
+    });
+
+    test('user-added quotes stay eligible when no sources are enabled',
+        () async {
+      storage.seedQuotes([_makeQuote('mine', source: 'personal')]);
+
+      await bundledService.initialize(enabledSources: []);
+
+      expect(bundledService.eligibleQuotes.map((q) => q.id), ['mine']);
+      expect(_selectedSources(bundledService), {'personal'});
+    });
+
+    test('falls back to all quotes when the filter leaves nothing', () async {
+      await bundledService.initialize(enabledSources: ['not_a_source']);
+
+      expect(bundledService.todayQuote, isNotNull,
+          reason: 'an empty filtered pool must not blank the quote card');
+      expect(bundledService.eligibleQuotes.length, defaultSourcesPool().length);
+    });
+
+    test('todayQuote stays null when there are no quotes at all', () async {
+      await service.initialize(enabledSources: ['ramayana']);
+
+      expect(service.todayQuote, isNull);
+    });
+
+    test('setEnabledSources reselects when the current quote is disabled',
+        () async {
+      await bundledService.initialize(enabledSources: ['ramayana']);
+      expect(bundledService.todayQuote!.source, 'ramayana');
+
+      bundledService.setEnabledSources(['mahabharata']);
+
+      expect(bundledService.enabledSources, ['mahabharata']);
+      expect(bundledService.todayQuote!.source, 'mahabharata');
+      expect(_selectedSources(bundledService), {'mahabharata'});
+    });
+
+    test('setEnabledSources keeps the current quote when it is still eligible',
+        () async {
+      await bundledService.initialize(enabledSources: ['ramayana']);
+      final current = bundledService.todayQuote;
+
+      bundledService.setEnabledSources(['ramayana', 'mahabharata']);
+
+      expect(bundledService.todayQuote, same(current));
+    });
+
+    test('reloadUserQuotes reselects when the shown user quote was removed',
+        () async {
+      storage.seedQuotes([_makeQuote('mine', source: 'personal')]);
+      await service.initialize();
+      expect(service.todayQuote!.id, 'mine');
+
+      storage.seedQuotes([_makeQuote('replacement', source: 'personal')]);
+      await service.reloadUserQuotes();
+
+      expect(service.todayQuote!.id, 'replacement',
+          reason: 'todayQuote must not keep pointing at a quote that no '
+              'longer exists after a reload');
+    });
+
+    test('reloadUserQuotes keeps the current quote when it is still eligible',
+        () async {
+      await bundledService.initialize(enabledSources: ['ramayana']);
+      final current = bundledService.todayQuote;
+
+      storage.seedQuotes([_makeQuote('new', source: 'personal')]);
+      await bundledService.reloadUserQuotes();
+
+      expect(bundledService.todayQuote, same(current));
+    });
+
+    test('refresh never repeats the shown quote once a small pool is exhausted',
+        () async {
+      // Two eligible quotes and a 10-entry history: after two picks every
+      // candidate is "recent", which used to fall back to the whole pool
+      // (current quote included) and repeat half the time.
+      await bundledService.initialize(enabledSources: ['ramayana']);
+
+      for (var i = 0; i < 50; i++) {
+        final before = bundledService.todayQuote!.id;
+        bundledService.refreshQuote();
+        expect(bundledService.todayQuote!.id, isNot(before),
+            reason: 'refresh #$i must show a different quote');
+      }
+    });
+
+    test('a single eligible quote is still shown on every refresh', () async {
+      storage.seedQuotes([_makeQuote('only')]);
+      await service.initialize();
+
+      for (var i = 0; i < 5; i++) {
+        service.refreshQuote();
+        expect(service.todayQuote!.id, 'only');
+      }
+    });
+
+    test('removing the shown user quote picks another quote', () async {
+      storage.seedQuotes([_makeQuote('a'), _makeQuote('b')]);
+      await service.initialize();
+      final shown = service.todayQuote!.id;
+
+      await service.removeUserQuote(shown);
+
+      expect(service.todayQuote, isNotNull);
+      expect(service.todayQuote!.id, isNot(shown));
+    });
+
+    test('adding a user quote while the empty-filter fallback is active '
+        'switches to the now-eligible user quote', () async {
+      await bundledService.initialize(enabledSources: []);
+      expect(bundledService.todayQuote!.userAdded, isFalse,
+          reason: 'fallback shows a bundled quote');
+
+      await bundledService.addUserQuote(_makeQuote('mine'));
+
+      expect(bundledService.todayQuote!.id, 'mine');
+    });
+
+    test('reloadUserQuotes(enabledSources:) applies the sources and reloads '
+        'in one step', () async {
+      storage.seedQuotes([_makeQuote('mine')]);
+      await bundledService.initialize(enabledSources: []);
+      expect(bundledService.todayQuote!.id, 'mine');
+
+      storage.seedQuotes([]);
+      await bundledService.reloadUserQuotes(enabledSources: ['mahabharata']);
+
+      expect(bundledService.enabledSources, ['mahabharata']);
+      expect(bundledService.todayQuote!.source, 'mahabharata');
+    });
+
+    test('allQuotes is not filtered by source', () async {
+      await bundledService.initialize(enabledSources: ['ramayana']);
+
+      expect(bundledService.allQuotes.length, defaultSourcesPool().length);
     });
   });
 

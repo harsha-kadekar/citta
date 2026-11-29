@@ -35,14 +35,35 @@ class ConfigModel {
   // a palette is the UI's job (see issue #19).
   static const String defaultColorPalette = 'sage';
   static const List<String> defaultTags = ['calm', 'restless', 'deep', 'distracted'];
+  // Ids of the bundled quote sources enabled for selection. Each must equal
+  // a `source` value in assets/data/quotes.json (enforced by
+  // test/assets/quotes_data_test.dart) — QuoteService filters bundled
+  // quotes by exact match, so a mismatched id hides that whole source.
   static const List<String> defaultQuoteSources = [
     'subhashita',
-    'yoga_sutra',
+    'yoga_sutras',
     'bhagavad_gita',
-    'upanishad',
+    'upanishads',
     'ramayana',
     'mahabharata',
   ];
+
+  // Quote source ids used by configs saved before issue #139, mapped to the
+  // ids quotes.json actually uses. Applied by fromJson so existing
+  // config.json files and older exports keep every source they had enabled.
+  static const Map<String, String> legacyQuoteSourceIds = {
+    'yoga_sutra': 'yoga_sutras',
+    'upanishad': 'upanishads',
+  };
+
+  /// Rewrites legacy ids in a decoded `quoteSources` list to their current
+  /// form, dropping any duplicates this creates while keeping first-seen
+  /// order. Returns null (meaning "use the defaults") when [sources] is null.
+  static List<String>? _migrateQuoteSources(List<dynamic>? sources) => sources
+      ?.map((e) => e as String)
+      .map((id) => legacyQuoteSourceIds[id] ?? id)
+      .toSet()
+      .toList();
 
   final TimerMode timerMode;
   final int countdownDuration; // seconds
@@ -141,7 +162,8 @@ class ConfigModel {
       hasCompletedFirstTimeSetup:
           json['hasCompletedFirstTimeSetup'] as bool? ?? true,
       tags: (json['tags'] as List<dynamic>?)?.map((e) => e as String).toList(),
-      quoteSources: (json['quoteSources'] as List<dynamic>?)?.map((e) => e as String).toList(),
+      quoteSources:
+          _migrateQuoteSources(json['quoteSources'] as List<dynamic>?),
     );
   }
 

@@ -12,6 +12,8 @@ import 'package:citta/services/quote_service.dart';
 import 'package:citta/services/stats_service.dart';
 import 'package:citta/services/storage_service.dart';
 
+import '../support/fake_quotes_bundle.dart';
+
 String _importJson({
   ConfigModel? config,
   List<SessionModel> sessions = const [],
@@ -33,6 +35,7 @@ void main() {
     late ConfigController configController;
     late SessionRepository sessionRepository;
     late ImportCoordinator coordinator;
+    late QuoteService quoteService;
 
     setUp(() {
       tmpDir = Directory.systemTemp.createTempSync('citta_import_coordinator_test_');
@@ -42,9 +45,11 @@ void main() {
           ConfigController(storageService: storage, importActivity: importActivity);
       sessionRepository =
           SessionRepository(storageService: storage, statsService: const StatsService());
+      quoteService =
+          QuoteService(storage, bundle: FakeQuotesBundle.allDefaultSources());
       coordinator = ImportCoordinator(
         storageService: storage,
-        quoteService: QuoteService(storage),
+        quoteService: quoteService,
         configController: configController,
         sessionRepository: sessionRepository,
         importActivity: importActivity,
@@ -75,6 +80,24 @@ void main() {
       expect(configController.config.userName, 'imported');
       expect(sessionRepository.sessions.map((s) => s.id), ['imp1']);
       expect(importActivity.isActive, isFalse);
+    });
+
+    test('a successful import applies the imported quote sources to the quote service',
+        () async {
+      configController.seed(ConfigModel());
+      sessionRepository.seed(const []);
+      await quoteService.initialize(enabledSources: ['ramayana']);
+      expect(quoteService.todayQuote!.source, 'ramayana');
+      final content =
+          _importJson(config: ConfigModel(quoteSources: ['mahabharata']));
+
+      final ok = await coordinator.importData(content);
+
+      expect(ok, isTrue);
+      expect(quoteService.enabledSources, ['mahabharata']);
+      expect(quoteService.todayQuote!.source, 'mahabharata',
+          reason: 'the quote shown before the import is from a source the '
+              'import disabled, so a new one must be picked');
     });
 
     test('a failed import still resyncs state from disk and returns false', () async {

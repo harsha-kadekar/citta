@@ -13,6 +13,8 @@ import 'package:citta/services/secure_key_cache.dart';
 import 'package:citta/services/storage_service.dart';
 import 'package:just_audio/just_audio.dart';
 
+import '../support/fake_quotes_bundle.dart';
+
 class _FakeAudioPlayer implements AudioPlayerBase {
   @override Future<void> setAsset(String path) async {}
   @override Future<void> setFilePath(String path) async {}
@@ -90,6 +92,28 @@ void main() {
 
       expect(result.config.userName, 'harsha');
       expect(result.sessions.map((s) => s.id), ['s1']);
+    });
+
+    test('initializes the quote service with the loaded config\'s quote sources',
+        () async {
+      await storage.saveConfig(ConfigModel(quoteSources: ['ramayana']));
+      final quoteService =
+          QuoteService(storage, bundle: FakeQuotesBundle.allDefaultSources());
+      const bootstrapper =
+          AppBootstrapper(sessionRecoveryService: SessionRecoveryService());
+
+      await bootstrapper.run(
+        storageService: storage,
+        quoteService: quoteService,
+        audioService: _fakeAudioService(),
+      );
+
+      expect(quoteService.enabledSources, ['ramayana']);
+      expect(quoteService.todayQuote?.source, 'ramayana');
+      for (var i = 0; i < 20; i++) {
+        quoteService.refreshQuote();
+        expect(quoteService.todayQuote?.source, 'ramayana');
+      }
     });
 
     test('delegates recovery to the session recovery service with the loaded sessions',

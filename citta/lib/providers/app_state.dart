@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import '../models/config_model.dart';
 import '../models/session_model.dart';
+import '../models/quote_model.dart';
 import '../models/timer_mode.dart';
 import '../models/app_language.dart';
 import '../services/storage_service.dart';
@@ -156,18 +157,42 @@ class AppState extends ChangeNotifier {
   // --- Config ---
 
   Future<void> updateConfig(ConfigModel config) async {
-    await _configController.updateConfig(config);
-    notifyListeners();
+    try {
+      await _configController.updateConfig(config);
+    } finally {
+      // ConfigController adopts [config] in memory before saving, so apply
+      // it even when the save throws, keeping the quote filter (and the
+      // screen) consistent with [config] as callers will read it.
+      _onConfigChanged();
+    }
   }
 
   Future<void> mutateConfig(
     ConfigModel Function(ConfigModel current) transform,
   ) async {
-    if (await _configController.mutateConfig(transform)) notifyListeners();
+    if (await _configController.mutateConfig(transform)) _onConfigChanged();
   }
 
   Future<void> setLanguage(AppLanguage language) async {
-    if (await _configController.setLanguage(language)) notifyListeners();
+    if (await _configController.setLanguage(language)) _onConfigChanged();
+  }
+
+  // Every config write goes through here. ConfigController.mutateConfig
+  // reloads the config from disk, so even a change to an unrelated field
+  // can change quoteSources; keep QuoteService's filter in step (issue
+  // #139). Startup and import set the filter themselves.
+  void _onConfigChanged() {
+    quoteService.setEnabledSources(config.quoteSources);
+    notifyListeners();
+  }
+
+  // --- Quotes ---
+
+  /// Adds a user quote and notifies listeners, since adding one can change
+  /// [QuoteService.todayQuote] (e.g. the first quote when none existed).
+  Future<void> addUserQuote(QuoteModel quote) async {
+    await quoteService.addUserQuote(quote);
+    notifyListeners();
   }
 
   // --- Sessions ---
@@ -191,11 +216,11 @@ class AppState extends ChangeNotifier {
   // --- Tags ---
 
   Future<void> addTag(String tag) async {
-    if (await _configController.addTag(tag)) notifyListeners();
+    if (await _configController.addTag(tag)) _onConfigChanged();
   }
 
   Future<void> removeTag(String tag) async {
-    if (await _configController.removeTag(tag)) notifyListeners();
+    if (await _configController.removeTag(tag)) _onConfigChanged();
   }
 
   // --- Import ---

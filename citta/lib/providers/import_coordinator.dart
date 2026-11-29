@@ -46,10 +46,12 @@ class ImportCoordinator {
       // therefore observes) any concurrent config/session/quote save that
       // was made while the import was in flight, instead of racing it.
       await storageService.runExclusive(() async {
-        configController.resync(await storageService.loadConfig());
+        final config = await storageService.loadConfig();
+        configController.resync(config);
         sessionRepository.resync(
             List.unmodifiable(await storageService.loadSessions()));
-        await quoteService.reloadUserQuotes();
+        await quoteService.reloadUserQuotes(
+            enabledSources: config.quoteSources);
       });
       return success;
     } finally {

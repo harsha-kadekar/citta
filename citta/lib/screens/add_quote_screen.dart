@@ -41,7 +41,7 @@ class _AddQuoteScreenState extends State<AddQuoteScreen> {
       userAdded: true,
     );
 
-    await appState.quoteService.addUserQuote(quote);
+    await appState.addUserQuote(quote);
     if (mounted) {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(

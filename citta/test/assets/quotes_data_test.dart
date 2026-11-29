@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:citta/models/config_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Guards the accuracy of the bundled scripture quotes (issue #102 follow-up).
@@ -24,6 +25,17 @@ void main() {
   test('no verse is bundled twice', () {
     final texts = _quotes().map((q) => q['originalText']).toList();
     expect(texts.toSet().length, texts.length);
+  });
+
+  test('ConfigModel.defaultQuoteSources matches the bundled source ids exactly',
+      () {
+    // Issue #139: QuoteService filters bundled quotes by config.quoteSources,
+    // so an id that doesn't match a quotes.json `source` would silently hide
+    // every quote from that source.
+    final bundledSources = _quotes().map((q) => q['source'] as String).toSet();
+    expect(ConfigModel.defaultQuoteSources.toSet(), bundledSources);
+    expect(ConfigModel.defaultQuoteSources.length, bundledSources.length,
+        reason: 'defaultQuoteSources must not contain duplicates');
   });
 
   test('every source keeps at least 10 verses', () {
