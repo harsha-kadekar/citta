@@ -52,7 +52,7 @@ class AppBootstrapper {
       sessions = await loadUnlockedSessions(storageService);
     }
 
-    await quoteService.initialize();
+    await quoteService.initialize(enabledSources: config.quoteSources);
     await audioService.init();
     audioService.warmUp(config.bellEnd); // fire-and-forget — completes well before first session
 

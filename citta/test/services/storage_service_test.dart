@@ -403,6 +403,37 @@ void main() {
     });
   });
 
+  group('quoteSources legacy id migration (issue #139)', () {
+    test('a config.json saved with legacy quote source ids loads with current ids',
+        () async {
+      final legacy = ConfigModel().toJson()
+        ..['quoteSources'] = ['subhashita', 'yoga_sutra', 'upanishad'];
+      await File('${tempDir.path}/config.json')
+          .writeAsString(jsonEncode(legacy));
+
+      final config = await service.loadConfig();
+
+      expect(config.quoteSources, ['subhashita', 'yoga_sutras', 'upanishads']);
+    });
+
+    test('a v1 export with legacy quote source ids still imports, migrated',
+        () async {
+      final legacyConfig = ConfigModel().toJson()
+        ..['quoteSources'] = ['yoga_sutra', 'upanishad'];
+      final content = jsonEncode({
+        'version': 1,
+        'config': legacyConfig,
+        'sessions': [],
+      });
+
+      final ok = await service.importValidated(content, replaceAll: true);
+
+      expect(ok, isTrue);
+      expect((await service.loadConfig()).quoteSources,
+          ['yoga_sutras', 'upanishads']);
+    });
+  });
+
   group('saveConfig / loadConfig roundtrip', () {
     test('persists and restores all fields', () async {
       final original = ConfigModel(
@@ -417,7 +448,7 @@ void main() {
         userName: 'Harsha',
         themeMode: AppThemeMode.light,
         tags: ['calm', 'focused'],
-        quoteSources: ['yoga_sutra', 'upanishad'],
+        quoteSources: ['yoga_sutras', 'upanishads'],
       );
 
       await service.saveConfig(original);
@@ -434,7 +465,7 @@ void main() {
       expect(restored.userName, 'Harsha');
       expect(restored.themeMode, AppThemeMode.light);
       expect(restored.tags, ['calm', 'focused']);
-      expect(restored.quoteSources, ['yoga_sutra', 'upanishad']);
+      expect(restored.quoteSources, ['yoga_sutras', 'upanishads']);
     });
 
     test('persists null optional fields', () async {
@@ -2960,7 +2991,7 @@ void main() {
         userName: 'Test User',
         themeMode: AppThemeMode.light,
         tags: ['focused', 'restless'],
-        quoteSources: ['yoga_sutra'],
+        quoteSources: ['yoga_sutras'],
       );
       final restored = ConfigModel.fromJson(original.toJson());
       expect(restored.timerMode, original.timerMode);

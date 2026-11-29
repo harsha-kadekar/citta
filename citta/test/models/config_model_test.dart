@@ -155,7 +155,7 @@ void main() {
 
     test('configs differing only in quoteSources content are not ==', () {
       final a = ConfigModel(quoteSources: ['subhashita']);
-      final b = ConfigModel(quoteSources: ['subhashita', 'yoga_sutra']);
+      final b = ConfigModel(quoteSources: ['subhashita', 'yoga_sutras']);
       expect(a == b, isFalse);
     });
 
@@ -520,6 +520,54 @@ void main() {
       expect(config.themeMode, equals(AppThemeMode.system));
       expect(config.language, equals(AppLanguage.system));
       expect(config.bellStart, equals(ConfigModel.defaultBellStart));
+    });
+  });
+
+  group('ConfigModel quoteSources ids (issue #139)', () {
+    test('defaults use the source ids from assets/data/quotes.json', () {
+      expect(ConfigModel.defaultQuoteSources, contains('yoga_sutras'));
+      expect(ConfigModel.defaultQuoteSources, contains('upanishads'));
+      expect(ConfigModel.defaultQuoteSources, isNot(contains('yoga_sutra')));
+      expect(ConfigModel.defaultQuoteSources, isNot(contains('upanishad')));
+    });
+
+    test('fromJson migrates legacy yoga_sutra/upanishad ids, keeping order', () {
+      final config = ConfigModel.fromJson({
+        'quoteSources': ['subhashita', 'yoga_sutra', 'upanishad', 'ramayana'],
+      });
+      expect(config.quoteSources,
+          ['subhashita', 'yoga_sutras', 'upanishads', 'ramayana']);
+    });
+
+    test('fromJson drops duplicates when legacy and current ids are both present',
+        () {
+      final config = ConfigModel.fromJson({
+        'quoteSources': ['yoga_sutras', 'yoga_sutra', 'upanishad', 'upanishads'],
+      });
+      expect(config.quoteSources, ['yoga_sutras', 'upanishads']);
+    });
+
+    test('a saved config with the old default list loads as the new default list',
+        () {
+      final config = ConfigModel.fromJson({
+        'quoteSources': [
+          'subhashita',
+          'yoga_sutra',
+          'bhagavad_gita',
+          'upanishad',
+          'ramayana',
+          'mahabharata',
+        ],
+      });
+      expect(config.quoteSources, ConfigModel.defaultQuoteSources);
+    });
+
+    test('a migrated config round-trips through toJson/fromJson unchanged', () {
+      final migrated =
+          ConfigModel.fromJson({'quoteSources': ['yoga_sutra', 'upanishad']});
+      final restored = ConfigModel.fromJson(migrated.toJson());
+      expect(restored, migrated);
+      expect(restored.toJson()['quoteSources'], ['yoga_sutras', 'upanishads']);
     });
   });
 }
