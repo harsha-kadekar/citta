@@ -189,7 +189,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String settingsDurationMinutes(int count) {
-    return '$count minutes';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes',
+      one: '$count minute',
+    );
+    return '$_temp0';
   }
 
   @override

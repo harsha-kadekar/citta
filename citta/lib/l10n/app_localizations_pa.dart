@@ -46,7 +46,7 @@ class AppLocalizationsPa extends AppLocalizations {
 
   @override
   String splashGreetingWithName(String name) {
-    return 'Namaskara, $name';
+    return 'ਨਮਸਕਾਰ, $name';
   }
 
   @override
@@ -89,7 +89,7 @@ class AppLocalizationsPa extends AppLocalizations {
 
   @override
   String historySelected(int count) {
-    return '$count selected';
+    return '$count ਚੁਣੇ ਗਏ';
   }
 
   @override
@@ -97,7 +97,7 @@ class AppLocalizationsPa extends AppLocalizations {
 
   @override
   String historyDeleteConfirm(int count) {
-    return 'Delete $count sessions? This cannot be undone.';
+    return 'ਕੀ $count ਸੈਸ਼ਨ ਮਿਟਾਉਣੇ ਹਨ? ਇਸਨੂੰ ਵਾਪਸ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਦਾ।';
   }
 
   @override
@@ -113,7 +113,7 @@ class AppLocalizationsPa extends AppLocalizations {
   String get statsTitle => 'ਅੰਕੜੇ';
 
   @override
-  String get statsToggleCalendar => 'Toggle calendar view';
+  String get statsToggleCalendar => 'ਕੈਲੰਡਰ ਦ੍ਰਿਸ਼ ਬਦਲੋ';
 
   @override
   String get statsCurrentStreak => 'ਮੌਜੂਦਾ ਲੜੀ';
@@ -181,42 +181,42 @@ class AppLocalizationsPa extends AppLocalizations {
   String get settingsTimer => 'ਟਾਈਮਰ';
 
   @override
-  String get settingsDefaultMode => 'Default Mode';
+  String get settingsDefaultMode => 'ਡਿਫ਼ਾਲਟ ਮੋਡ';
 
   @override
-  String get settingsDefaultDuration => 'Default Duration';
+  String get settingsDefaultDuration => 'ਡਿਫ਼ਾਲਟ ਮਿਆਦ';
 
   @override
   String settingsDurationMinutes(int count) {
-    return '$count minutes';
+    return '$count ਮਿੰਟ';
   }
 
   @override
   String get settingsCountdown => 'ਉਲਟੀ ਗਿਣਤੀ';
 
   @override
-  String get settingsCountdownDesc => 'Set a duration, timer counts down';
+  String get settingsCountdownDesc => 'ਮਿਆਦ ਤੈਅ ਕਰੋ, ਟਾਈਮਰ ਉਲਟੀ ਗਿਣਤੀ ਕਰੇਗਾ';
 
   @override
   String get settingsStopwatch => 'ਸਟਾਪਵਾਚ';
 
   @override
-  String get settingsStopwatchDesc => 'Open-ended, stop manually';
+  String get settingsStopwatchDesc => 'ਬਿਨਾਂ ਸਮਾਂ-ਸੀਮਾ ਦੇ, ਹੱਥੀਂ ਰੋਕੋ';
 
   @override
   String get settingsBellSounds => 'ਘੰਟੀ ਆਵਾਜ਼ਾਂ';
 
   @override
-  String get settingsStartBell => 'Start Bell';
+  String get settingsStartBell => 'ਸ਼ੁਰੂਆਤੀ ਘੰਟੀ';
 
   @override
-  String get settingsEndBell => 'End Bell';
+  String get settingsEndBell => 'ਸਮਾਪਤੀ ਘੰਟੀ';
 
   @override
-  String get settingsIntervalBell => 'Interval Bell';
+  String get settingsIntervalBell => 'ਅੰਤਰਾਲ ਘੰਟੀ';
 
   @override
-  String get settingsBellNone => 'None';
+  String get settingsBellNone => 'ਕੋਈ ਨਹੀਂ';
 
   @override
   String get settingsBellCustomFile => 'ਆਪਣੀ ਫ਼ਾਈਲ';
@@ -255,61 +255,61 @@ class AppLocalizationsPa extends AppLocalizations {
   String get bellSoundBrassBell => 'ਪਿੱਤਲ ਦੀ ਘੰਟੀ';
 
   @override
-  String get settingsPickFromDevice => 'Pick from device...';
+  String get settingsPickFromDevice => 'ਡਿਵਾਈਸ ਤੋਂ ਚੁਣੋ...';
 
   @override
-  String get settingsEnableInterval => 'Enable Interval Bell';
+  String get settingsEnableInterval => 'ਅੰਤਰਾਲ ਘੰਟੀ ਚਾਲੂ ਕਰੋ';
 
   @override
   String settingsIntervalEvery(int count) {
-    return 'Every $count min';
+    return 'ਹਰ $count ਮਿੰਟ';
   }
 
   @override
   String get settingsOff => 'ਬੰਦ';
 
   @override
-  String get settingsIntervalDuration => 'Interval Duration';
+  String get settingsIntervalDuration => 'ਅੰਤਰਾਲ ਮਿਆਦ';
 
   @override
-  String get settingsIntervalSound => 'Interval Sound';
+  String get settingsIntervalSound => 'ਅੰਤਰਾਲ ਆਵਾਜ਼';
 
   @override
-  String get settingsBgMusic => 'Background Music';
+  String get settingsBgMusic => 'ਪਿਛੋਕੜ ਸੰਗੀਤ';
 
   @override
-  String get settingsMusicFile => 'Music File';
+  String get settingsMusicFile => 'ਸੰਗੀਤ ਫ਼ਾਈਲ';
 
   @override
-  String get settingsMusicSelected => 'Selected';
+  String get settingsMusicSelected => 'ਚੁਣਿਆ ਗਿਆ';
 
   @override
-  String get settingsMusicNone => 'None';
+  String get settingsMusicNone => 'ਕੋਈ ਨਹੀਂ';
 
   @override
-  String get settingsRemoveMusic => 'Remove Background Music';
+  String get settingsRemoveMusic => 'ਪਿਛੋਕੜ ਸੰਗੀਤ ਹਟਾਓ';
 
   @override
-  String get settingsTags => 'Tags';
+  String get settingsTags => 'ਟੈਗ';
 
   @override
-  String get settingsAddTag => '+ Add';
+  String get settingsAddTag => '+ ਜੋੜੋ';
 
   @override
-  String get settingsAddTagTitle => 'Add Tag';
+  String get settingsAddTagTitle => 'ਟੈਗ ਜੋੜੋ';
 
   @override
-  String get settingsAddTagHint => 'e.g., focused';
+  String get settingsAddTagHint => 'ਜਿਵੇਂ, ਇਕਾਗਰ';
 
   @override
-  String get settingsQuotes => 'Quotes';
+  String get settingsQuotes => 'ਹਵਾਲੇ';
 
   @override
-  String get settingsAddCustomQuote => 'Add Custom Quote';
+  String get settingsAddCustomQuote => 'ਆਪਣਾ ਹਵਾਲਾ ਜੋੜੋ';
 
   @override
   String settingsUserQuotes(int count) {
-    return '$count user quotes';
+    return '$count ਆਪਣੇ ਹਵਾਲੇ';
   }
 
   @override
@@ -319,17 +319,18 @@ class AppLocalizationsPa extends AppLocalizations {
   String get settingsExport => 'ਡੇਟਾ ਨਿਰਯਾਤ';
 
   @override
-  String get settingsExportDesc => 'Share your sessions & config as JSON';
+  String get settingsExportDesc =>
+      'ਆਪਣੇ ਸੈਸ਼ਨ ਅਤੇ ਸੈਟਿੰਗਾਂ JSON ਵਜੋਂ ਸਾਂਝੀਆਂ ਕਰੋ';
 
   @override
   String get settingsImport => 'ਡੇਟਾ ਆਯਾਤ';
 
   @override
-  String get settingsImportDesc => 'Load from a Citta JSON export file';
+  String get settingsImportDesc => 'Citta JSON ਨਿਰਯਾਤ ਫ਼ਾਈਲ ਤੋਂ ਲੋਡ ਕਰੋ';
 
   @override
   String get settingsImportReplaceMsg =>
-      'Replace all existing data, or merge with current data?';
+      'ਕੀ ਸਾਰਾ ਮੌਜੂਦਾ ਡੇਟਾ ਬਦਲਣਾ ਹੈ, ਜਾਂ ਮੌਜੂਦਾ ਡੇਟਾ ਨਾਲ ਮਿਲਾਉਣਾ ਹੈ?';
 
   @override
   String get settingsMerge => 'ਮਿਲਾਓ';
@@ -345,7 +346,7 @@ class AppLocalizationsPa extends AppLocalizations {
 
   @override
   String settingsExportFailed(String error) {
-    return 'Export failed: $error';
+    return 'ਨਿਰਯਾਤ ਅਸਫਲ: $error';
   }
 
   @override
@@ -393,11 +394,11 @@ class AppLocalizationsPa extends AppLocalizations {
 
   @override
   String notesWordCount(int count) {
-    return '$count / 500 words';
+    return '$count / 500 ਸ਼ਬਦ';
   }
 
   @override
-  String get notesTags => 'Tags';
+  String get notesTags => 'ਟੈਗ';
 
   @override
   String get sessionComplete => 'ਸੈਸ਼ਨ ਪੂਰਾ';
@@ -411,10 +412,10 @@ class AppLocalizationsPa extends AppLocalizations {
   }
 
   @override
-  String get sessionCountdown => 'Countdown';
+  String get sessionCountdown => 'ਉਲਟੀ ਗਿਣਤੀ';
 
   @override
-  String get sessionStopwatch => 'Stopwatch';
+  String get sessionStopwatch => 'ਸਟਾਪਵਾਚ';
 
   @override
   String get sessionCompleted => 'ਪੂਰਾ';
@@ -429,37 +430,37 @@ class AppLocalizationsPa extends AppLocalizations {
   String get addQuoteTitle => 'ਹਵਾਲਾ ਜੋੜੋ';
 
   @override
-  String get addQuoteOriginalText => 'Original Text *';
+  String get addQuoteOriginalText => 'ਮੂਲ ਲਿਖਤ *';
 
   @override
-  String get addQuoteOriginalHint => 'Enter the quote in original script...';
+  String get addQuoteOriginalHint => 'ਹਵਾਲਾ ਮੂਲ ਲਿਪੀ ਵਿੱਚ ਦਰਜ ਕਰੋ...';
 
   @override
   String get addQuoteLanguage => 'ਭਾਸ਼ਾ';
 
   @override
-  String get addQuoteTranslation => 'English Translation *';
+  String get addQuoteTranslation => 'ਅੰਗਰੇਜ਼ੀ ਅਨੁਵਾਦ *';
 
   @override
-  String get addQuoteTranslationHint => 'Enter the English translation...';
+  String get addQuoteTranslationHint => 'ਅੰਗਰੇਜ਼ੀ ਅਨੁਵਾਦ ਦਰਜ ਕਰੋ...';
 
   @override
-  String get addQuoteSource => 'Source';
+  String get addQuoteSource => 'ਸਰੋਤ';
 
   @override
-  String get addQuoteSourceHint => 'e.g., Bhagavad Gita';
+  String get addQuoteSourceHint => 'ਜਿਵੇਂ, ਭਗਵਦ ਗੀਤਾ';
 
   @override
-  String get addQuoteReference => 'Reference';
+  String get addQuoteReference => 'ਸੰਦਰਭ';
 
   @override
-  String get addQuoteReferenceHint => 'e.g., Chapter 2, Verse 47';
+  String get addQuoteReferenceHint => 'ਜਿਵੇਂ, ਅਧਿਆਇ 2, ਸ਼ਲੋਕ 47';
 
   @override
-  String get addQuoteSave => 'Save Quote';
+  String get addQuoteSave => 'ਹਵਾਲਾ ਸੰਭਾਲੋ';
 
   @override
-  String get addQuoteAdded => 'Quote added';
+  String get addQuoteAdded => 'ਹਵਾਲਾ ਜੋੜਿਆ ਗਿਆ';
 
   @override
   String get langEnglish => 'ਅੰਗਰੇਜ਼ੀ';

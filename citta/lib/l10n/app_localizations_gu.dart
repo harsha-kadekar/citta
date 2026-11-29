@@ -46,7 +46,7 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String splashGreetingWithName(String name) {
-    return 'Namaskara, $name';
+    return 'નમસ્કાર, $name';
   }
 
   @override
@@ -89,7 +89,7 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String historySelected(int count) {
-    return '$count selected';
+    return '$count પસંદ કર્યા';
   }
 
   @override
@@ -97,7 +97,14 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String historyDeleteConfirm(int count) {
-    return 'Delete $count sessions? This cannot be undone.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count સત્રો કાઢી નાખવા છે? આ પૂર્વવત્ કરી શકાશે નહીં.',
+      one: '$count સત્ર કાઢી નાખવું છે? આ પૂર્વવત્ કરી શકાશે નહીં.',
+      zero: '$count સત્રો કાઢી નાખવા છે? આ પૂર્વવત્ કરી શકાશે નહીં.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -182,42 +189,43 @@ class AppLocalizationsGu extends AppLocalizations {
   String get settingsTimer => 'ટાઇમર';
 
   @override
-  String get settingsDefaultMode => 'Default Mode';
+  String get settingsDefaultMode => 'ડિફૉલ્ટ મોડ';
 
   @override
-  String get settingsDefaultDuration => 'Default Duration';
+  String get settingsDefaultDuration => 'ડિફૉલ્ટ સમયગાળો';
 
   @override
   String settingsDurationMinutes(int count) {
-    return '$count minutes';
+    return '$count મિનિટ';
   }
 
   @override
   String get settingsCountdown => 'કાઉન્ટડાઉન';
 
   @override
-  String get settingsCountdownDesc => 'Set a duration, timer counts down';
+  String get settingsCountdownDesc =>
+      'સમયગાળો નક્કી કરો, ટાઇમર ઊલટી ગણતરી કરશે';
 
   @override
   String get settingsStopwatch => 'સ્ટૉપવૉચ';
 
   @override
-  String get settingsStopwatchDesc => 'Open-ended, stop manually';
+  String get settingsStopwatchDesc => 'સમય મર્યાદા વિના, જાતે બંધ કરો';
 
   @override
   String get settingsBellSounds => 'ઘંટ અવાજ';
 
   @override
-  String get settingsStartBell => 'Start Bell';
+  String get settingsStartBell => 'શરૂઆતની ઘંટડી';
 
   @override
-  String get settingsEndBell => 'End Bell';
+  String get settingsEndBell => 'અંતની ઘંટડી';
 
   @override
-  String get settingsIntervalBell => 'Interval Bell';
+  String get settingsIntervalBell => 'અંતરાલ ઘંટડી';
 
   @override
-  String get settingsBellNone => 'None';
+  String get settingsBellNone => 'કોઈ નહીં';
 
   @override
   String get settingsBellCustomFile => 'પોતાની ફાઇલ';
@@ -256,61 +264,68 @@ class AppLocalizationsGu extends AppLocalizations {
   String get bellSoundBrassBell => 'પિત્તળની ઘંટડી';
 
   @override
-  String get settingsPickFromDevice => 'Pick from device...';
+  String get settingsPickFromDevice => 'ડિવાઇસમાંથી પસંદ કરો...';
 
   @override
-  String get settingsEnableInterval => 'Enable Interval Bell';
+  String get settingsEnableInterval => 'અંતરાલ ઘંટડી ચાલુ કરો';
 
   @override
   String settingsIntervalEvery(int count) {
-    return 'Every $count min';
+    return 'દર $count મિનિટે';
   }
 
   @override
   String get settingsOff => 'બંધ';
 
   @override
-  String get settingsIntervalDuration => 'Interval Duration';
+  String get settingsIntervalDuration => 'અંતરાલ સમયગાળો';
 
   @override
-  String get settingsIntervalSound => 'Interval Sound';
+  String get settingsIntervalSound => 'અંતરાલ અવાજ';
 
   @override
-  String get settingsBgMusic => 'Background Music';
+  String get settingsBgMusic => 'પૃષ્ઠભૂમિ સંગીત';
 
   @override
-  String get settingsMusicFile => 'Music File';
+  String get settingsMusicFile => 'સંગીત ફાઇલ';
 
   @override
-  String get settingsMusicSelected => 'Selected';
+  String get settingsMusicSelected => 'પસંદ કરેલ';
 
   @override
-  String get settingsMusicNone => 'None';
+  String get settingsMusicNone => 'કોઈ નહીં';
 
   @override
-  String get settingsRemoveMusic => 'Remove Background Music';
+  String get settingsRemoveMusic => 'પૃષ્ઠભૂમિ સંગીત દૂર કરો';
 
   @override
-  String get settingsTags => 'Tags';
+  String get settingsTags => 'ટૅગ્સ';
 
   @override
-  String get settingsAddTag => '+ Add';
+  String get settingsAddTag => '+ ઉમેરો';
 
   @override
-  String get settingsAddTagTitle => 'Add Tag';
+  String get settingsAddTagTitle => 'ટૅગ ઉમેરો';
 
   @override
-  String get settingsAddTagHint => 'e.g., focused';
+  String get settingsAddTagHint => 'દા.ત., એકાગ્ર';
 
   @override
-  String get settingsQuotes => 'Quotes';
+  String get settingsQuotes => 'અવતરણો';
 
   @override
-  String get settingsAddCustomQuote => 'Add Custom Quote';
+  String get settingsAddCustomQuote => 'પોતાનું અવતરણ ઉમેરો';
 
   @override
   String settingsUserQuotes(int count) {
-    return '$count user quotes';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count પોતાના અવતરણો',
+      one: '$count પોતાનું અવતરણ',
+      zero: '$count પોતાના અવતરણો',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -320,17 +335,18 @@ class AppLocalizationsGu extends AppLocalizations {
   String get settingsExport => 'ડેટા નિકાસ';
 
   @override
-  String get settingsExportDesc => 'Share your sessions & config as JSON';
+  String get settingsExportDesc =>
+      'તમારા સત્રો અને સેટિંગ્સ JSON તરીકે શેર કરો';
 
   @override
   String get settingsImport => 'ડેટા આયાત';
 
   @override
-  String get settingsImportDesc => 'Load from a Citta JSON export file';
+  String get settingsImportDesc => 'Citta JSON નિકાસ ફાઇલમાંથી લોડ કરો';
 
   @override
   String get settingsImportReplaceMsg =>
-      'Replace all existing data, or merge with current data?';
+      'બધો હાલનો ડેટા બદલવો છે, કે વર્તમાન ડેટા સાથે જોડવો છે?';
 
   @override
   String get settingsMerge => 'ભેળવો';
@@ -346,7 +362,7 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String settingsExportFailed(String error) {
-    return 'Export failed: $error';
+    return 'નિકાસ નિષ્ફળ: $error';
   }
 
   @override
@@ -394,11 +410,11 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String notesWordCount(int count) {
-    return '$count / 500 words';
+    return '$count / 500 શબ્દો';
   }
 
   @override
-  String get notesTags => 'Tags';
+  String get notesTags => 'ટૅગ્સ';
 
   @override
   String get sessionComplete => 'સત્ર પૂર્ણ';
@@ -412,10 +428,10 @@ class AppLocalizationsGu extends AppLocalizations {
   }
 
   @override
-  String get sessionCountdown => 'Countdown';
+  String get sessionCountdown => 'કાઉન્ટડાઉન';
 
   @override
-  String get sessionStopwatch => 'Stopwatch';
+  String get sessionStopwatch => 'સ્ટૉપવૉચ';
 
   @override
   String get sessionCompleted => 'પૂર્ણ';
@@ -430,37 +446,37 @@ class AppLocalizationsGu extends AppLocalizations {
   String get addQuoteTitle => 'અવતરણ ઉમેરો';
 
   @override
-  String get addQuoteOriginalText => 'Original Text *';
+  String get addQuoteOriginalText => 'મૂળ લખાણ *';
 
   @override
-  String get addQuoteOriginalHint => 'Enter the quote in original script...';
+  String get addQuoteOriginalHint => 'અવતરણ મૂળ લિપિમાં લખો...';
 
   @override
   String get addQuoteLanguage => 'ભાષા';
 
   @override
-  String get addQuoteTranslation => 'English Translation *';
+  String get addQuoteTranslation => 'અંગ્રેજી અનુવાદ *';
 
   @override
-  String get addQuoteTranslationHint => 'Enter the English translation...';
+  String get addQuoteTranslationHint => 'અંગ્રેજી અનુવાદ લખો...';
 
   @override
-  String get addQuoteSource => 'Source';
+  String get addQuoteSource => 'સ્રોત';
 
   @override
-  String get addQuoteSourceHint => 'e.g., Bhagavad Gita';
+  String get addQuoteSourceHint => 'દા.ત., ભગવદ્ ગીતા';
 
   @override
-  String get addQuoteReference => 'Reference';
+  String get addQuoteReference => 'સંદર્ભ';
 
   @override
-  String get addQuoteReferenceHint => 'e.g., Chapter 2, Verse 47';
+  String get addQuoteReferenceHint => 'દા.ત., અધ્યાય 2, શ્લોક 47';
 
   @override
-  String get addQuoteSave => 'Save Quote';
+  String get addQuoteSave => 'અવતરણ સાચવો';
 
   @override
-  String get addQuoteAdded => 'Quote added';
+  String get addQuoteAdded => 'અવતરણ ઉમેરાયું';
 
   @override
   String get langEnglish => 'અંગ્રેજી';

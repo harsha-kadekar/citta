@@ -89,7 +89,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String historySelected(int count) {
-    return '$count selected';
+    return 'Selezionate: $count';
   }
 
   @override
@@ -97,7 +97,14 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String historyDeleteConfirm(int count) {
-    return 'Delete $count sessions? This cannot be undone.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Eliminare $count sessioni? L\'operazione non può essere annullata.',
+      one: 'Eliminare $count sessione? L\'operazione non può essere annullata.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -182,42 +189,49 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsTimer => 'Timer';
 
   @override
-  String get settingsDefaultMode => 'Default Mode';
+  String get settingsDefaultMode => 'Modalità predefinita';
 
   @override
-  String get settingsDefaultDuration => 'Default Duration';
+  String get settingsDefaultDuration => 'Durata predefinita';
 
   @override
   String settingsDurationMinutes(int count) {
-    return '$count minutes';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minuti',
+      one: '$count minuto',
+    );
+    return '$_temp0';
   }
 
   @override
   String get settingsCountdown => 'Conto alla rovescia';
 
   @override
-  String get settingsCountdownDesc => 'Set a duration, timer counts down';
+  String get settingsCountdownDesc =>
+      'Imposta una durata, il timer fa il conto alla rovescia';
 
   @override
   String get settingsStopwatch => 'Cronometro';
 
   @override
-  String get settingsStopwatchDesc => 'Open-ended, stop manually';
+  String get settingsStopwatchDesc => 'Senza limite, fermalo manualmente';
 
   @override
   String get settingsBellSounds => 'Suoni campana';
 
   @override
-  String get settingsStartBell => 'Start Bell';
+  String get settingsStartBell => 'Campana di inizio';
 
   @override
-  String get settingsEndBell => 'End Bell';
+  String get settingsEndBell => 'Campana di fine';
 
   @override
-  String get settingsIntervalBell => 'Interval Bell';
+  String get settingsIntervalBell => 'Campana a intervalli';
 
   @override
-  String get settingsBellNone => 'None';
+  String get settingsBellNone => 'Nessuna';
 
   @override
   String get settingsBellCustomFile => 'File personalizzato';
@@ -256,61 +270,67 @@ class AppLocalizationsIt extends AppLocalizations {
   String get bellSoundBrassBell => 'Campana d\'ottone';
 
   @override
-  String get settingsPickFromDevice => 'Pick from device...';
+  String get settingsPickFromDevice => 'Scegli dal dispositivo...';
 
   @override
-  String get settingsEnableInterval => 'Enable Interval Bell';
+  String get settingsEnableInterval => 'Attiva campana a intervalli';
 
   @override
   String settingsIntervalEvery(int count) {
-    return 'Every $count min';
+    return 'Ogni $count min';
   }
 
   @override
   String get settingsOff => 'Spento';
 
   @override
-  String get settingsIntervalDuration => 'Interval Duration';
+  String get settingsIntervalDuration => 'Durata dell\'intervallo';
 
   @override
-  String get settingsIntervalSound => 'Interval Sound';
+  String get settingsIntervalSound => 'Suono dell\'intervallo';
 
   @override
-  String get settingsBgMusic => 'Background Music';
+  String get settingsBgMusic => 'Musica di sottofondo';
 
   @override
-  String get settingsMusicFile => 'Music File';
+  String get settingsMusicFile => 'File musicale';
 
   @override
-  String get settingsMusicSelected => 'Selected';
+  String get settingsMusicSelected => 'Selezionato';
 
   @override
-  String get settingsMusicNone => 'None';
+  String get settingsMusicNone => 'Nessuno';
 
   @override
-  String get settingsRemoveMusic => 'Remove Background Music';
+  String get settingsRemoveMusic => 'Rimuovi musica di sottofondo';
 
   @override
-  String get settingsTags => 'Tags';
+  String get settingsTags => 'Etichette';
 
   @override
-  String get settingsAddTag => '+ Add';
+  String get settingsAddTag => '+ Aggiungi';
 
   @override
-  String get settingsAddTagTitle => 'Add Tag';
+  String get settingsAddTagTitle => 'Aggiungi etichetta';
 
   @override
-  String get settingsAddTagHint => 'e.g., focused';
+  String get settingsAddTagHint => 'es. concentrato';
 
   @override
-  String get settingsQuotes => 'Quotes';
+  String get settingsQuotes => 'Citazioni';
 
   @override
-  String get settingsAddCustomQuote => 'Add Custom Quote';
+  String get settingsAddCustomQuote => 'Aggiungi citazione personalizzata';
 
   @override
   String settingsUserQuotes(int count) {
-    return '$count user quotes';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count citazioni personali',
+      one: '$count citazione personale',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -320,17 +340,19 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsExport => 'Esporta dati';
 
   @override
-  String get settingsExportDesc => 'Share your sessions & config as JSON';
+  String get settingsExportDesc =>
+      'Condividi sessioni e configurazione in formato JSON';
 
   @override
   String get settingsImport => 'Importa dati';
 
   @override
-  String get settingsImportDesc => 'Load from a Citta JSON export file';
+  String get settingsImportDesc =>
+      'Carica da un file di esportazione JSON di Citta';
 
   @override
   String get settingsImportReplaceMsg =>
-      'Replace all existing data, or merge with current data?';
+      'Sostituire tutti i dati esistenti o unirli a quelli attuali?';
 
   @override
   String get settingsMerge => 'Unisci';
@@ -346,7 +368,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String settingsExportFailed(String error) {
-    return 'Export failed: $error';
+    return 'Esportazione non riuscita: $error';
   }
 
   @override
@@ -395,11 +417,11 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String notesWordCount(int count) {
-    return '$count / 500 words';
+    return '$count / 500 parole';
   }
 
   @override
-  String get notesTags => 'Tags';
+  String get notesTags => 'Etichette';
 
   @override
   String get sessionComplete => 'Sessione completata';
@@ -413,10 +435,10 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get sessionCountdown => 'Countdown';
+  String get sessionCountdown => 'Conto alla rovescia';
 
   @override
-  String get sessionStopwatch => 'Stopwatch';
+  String get sessionStopwatch => 'Cronometro';
 
   @override
   String get sessionCompleted => 'Completato';
@@ -431,37 +453,38 @@ class AppLocalizationsIt extends AppLocalizations {
   String get addQuoteTitle => 'Aggiungi citazione';
 
   @override
-  String get addQuoteOriginalText => 'Original Text *';
+  String get addQuoteOriginalText => 'Testo originale *';
 
   @override
-  String get addQuoteOriginalHint => 'Enter the quote in original script...';
+  String get addQuoteOriginalHint =>
+      'Inserisci la citazione nella scrittura originale...';
 
   @override
   String get addQuoteLanguage => 'Lingua';
 
   @override
-  String get addQuoteTranslation => 'English Translation *';
+  String get addQuoteTranslation => 'Traduzione inglese *';
 
   @override
-  String get addQuoteTranslationHint => 'Enter the English translation...';
+  String get addQuoteTranslationHint => 'Inserisci la traduzione inglese...';
 
   @override
-  String get addQuoteSource => 'Source';
+  String get addQuoteSource => 'Fonte';
 
   @override
-  String get addQuoteSourceHint => 'e.g., Bhagavad Gita';
+  String get addQuoteSourceHint => 'es. Bhagavad Gita';
 
   @override
-  String get addQuoteReference => 'Reference';
+  String get addQuoteReference => 'Riferimento';
 
   @override
-  String get addQuoteReferenceHint => 'e.g., Chapter 2, Verse 47';
+  String get addQuoteReferenceHint => 'es. Capitolo 2, Verso 47';
 
   @override
-  String get addQuoteSave => 'Save Quote';
+  String get addQuoteSave => 'Salva citazione';
 
   @override
-  String get addQuoteAdded => 'Quote added';
+  String get addQuoteAdded => 'Citazione aggiunta';
 
   @override
   String get langEnglish => 'Inglese';

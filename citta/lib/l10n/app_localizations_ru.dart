@@ -46,7 +46,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String splashGreetingWithName(String name) {
-    return 'Namaskara, $name';
+    return 'Намаскара, $name';
   }
 
   @override
@@ -89,7 +89,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String historySelected(int count) {
-    return '$count selected';
+    return 'Выбрано: $count';
   }
 
   @override
@@ -97,7 +97,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String historyDeleteConfirm(int count) {
-    return 'Delete $count sessions? This cannot be undone.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Удалить $count сессии? Это действие нельзя отменить.',
+      many: 'Удалить $count сессий? Это действие нельзя отменить.',
+      few: 'Удалить $count сессии? Это действие нельзя отменить.',
+      one: 'Удалить $count сессию? Это действие нельзя отменить.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -182,42 +190,43 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsTimer => 'Таймер';
 
   @override
-  String get settingsDefaultMode => 'Default Mode';
+  String get settingsDefaultMode => 'Режим по умолчанию';
 
   @override
-  String get settingsDefaultDuration => 'Default Duration';
+  String get settingsDefaultDuration => 'Длительность по умолчанию';
 
   @override
   String settingsDurationMinutes(int count) {
-    return '$count minutes';
+    return '$count мин';
   }
 
   @override
   String get settingsCountdown => 'Обратный отсчёт';
 
   @override
-  String get settingsCountdownDesc => 'Set a duration, timer counts down';
+  String get settingsCountdownDesc =>
+      'Задайте длительность, таймер ведёт обратный отсчёт';
 
   @override
   String get settingsStopwatch => 'Секундомер';
 
   @override
-  String get settingsStopwatchDesc => 'Open-ended, stop manually';
+  String get settingsStopwatchDesc => 'Без ограничения, остановка вручную';
 
   @override
   String get settingsBellSounds => 'Звуки колокола';
 
   @override
-  String get settingsStartBell => 'Start Bell';
+  String get settingsStartBell => 'Колокол начала';
 
   @override
-  String get settingsEndBell => 'End Bell';
+  String get settingsEndBell => 'Колокол окончания';
 
   @override
-  String get settingsIntervalBell => 'Interval Bell';
+  String get settingsIntervalBell => 'Интервальный колокол';
 
   @override
-  String get settingsBellNone => 'None';
+  String get settingsBellNone => 'Нет';
 
   @override
   String get settingsBellCustomFile => 'Свой файл';
@@ -256,61 +265,67 @@ class AppLocalizationsRu extends AppLocalizations {
   String get bellSoundBrassBell => 'Латунный колокол';
 
   @override
-  String get settingsPickFromDevice => 'Pick from device...';
+  String get settingsPickFromDevice => 'Выбрать на устройстве...';
 
   @override
-  String get settingsEnableInterval => 'Enable Interval Bell';
+  String get settingsEnableInterval => 'Включить интервальный колокол';
 
   @override
   String settingsIntervalEvery(int count) {
-    return 'Every $count min';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Каждые $count мин',
+      one: 'Каждую $count мин',
+    );
+    return '$_temp0';
   }
 
   @override
   String get settingsOff => 'Выкл';
 
   @override
-  String get settingsIntervalDuration => 'Interval Duration';
+  String get settingsIntervalDuration => 'Длительность интервала';
 
   @override
-  String get settingsIntervalSound => 'Interval Sound';
+  String get settingsIntervalSound => 'Звук интервала';
 
   @override
-  String get settingsBgMusic => 'Background Music';
+  String get settingsBgMusic => 'Фоновая музыка';
 
   @override
-  String get settingsMusicFile => 'Music File';
+  String get settingsMusicFile => 'Музыкальный файл';
 
   @override
-  String get settingsMusicSelected => 'Selected';
+  String get settingsMusicSelected => 'Выбрано';
 
   @override
-  String get settingsMusicNone => 'None';
+  String get settingsMusicNone => 'Нет';
 
   @override
-  String get settingsRemoveMusic => 'Remove Background Music';
+  String get settingsRemoveMusic => 'Удалить фоновую музыку';
 
   @override
-  String get settingsTags => 'Tags';
+  String get settingsTags => 'Теги';
 
   @override
-  String get settingsAddTag => '+ Add';
+  String get settingsAddTag => '+ Добавить';
 
   @override
-  String get settingsAddTagTitle => 'Add Tag';
+  String get settingsAddTagTitle => 'Добавить тег';
 
   @override
-  String get settingsAddTagHint => 'e.g., focused';
+  String get settingsAddTagHint => 'например, сосредоточенность';
 
   @override
-  String get settingsQuotes => 'Quotes';
+  String get settingsQuotes => 'Цитаты';
 
   @override
-  String get settingsAddCustomQuote => 'Add Custom Quote';
+  String get settingsAddCustomQuote => 'Добавить свою цитату';
 
   @override
   String settingsUserQuotes(int count) {
-    return '$count user quotes';
+    return 'Своих цитат: $count';
   }
 
   @override
@@ -320,17 +335,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsExport => 'Экспорт данных';
 
   @override
-  String get settingsExportDesc => 'Share your sessions & config as JSON';
+  String get settingsExportDesc =>
+      'Поделиться сессиями и настройками в формате JSON';
 
   @override
   String get settingsImport => 'Импорт данных';
 
   @override
-  String get settingsImportDesc => 'Load from a Citta JSON export file';
+  String get settingsImportDesc =>
+      'Загрузить из файла экспорта Citta в формате JSON';
 
   @override
   String get settingsImportReplaceMsg =>
-      'Replace all existing data, or merge with current data?';
+      'Заменить все существующие данные или объединить их с текущими?';
 
   @override
   String get settingsMerge => 'Объединить';
@@ -346,7 +363,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String settingsExportFailed(String error) {
-    return 'Export failed: $error';
+    return 'Ошибка экспорта: $error';
   }
 
   @override
@@ -395,11 +412,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String notesWordCount(int count) {
-    return '$count / 500 words';
+    return '$count / 500 слов';
   }
 
   @override
-  String get notesTags => 'Tags';
+  String get notesTags => 'Теги';
 
   @override
   String get sessionComplete => 'Сессия завершена';
@@ -413,10 +430,10 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get sessionCountdown => 'Countdown';
+  String get sessionCountdown => 'Обратный отсчёт';
 
   @override
-  String get sessionStopwatch => 'Stopwatch';
+  String get sessionStopwatch => 'Секундомер';
 
   @override
   String get sessionCompleted => 'Завершено';
@@ -431,37 +448,37 @@ class AppLocalizationsRu extends AppLocalizations {
   String get addQuoteTitle => 'Добавить цитату';
 
   @override
-  String get addQuoteOriginalText => 'Original Text *';
+  String get addQuoteOriginalText => 'Оригинальный текст *';
 
   @override
-  String get addQuoteOriginalHint => 'Enter the quote in original script...';
+  String get addQuoteOriginalHint => 'Введите цитату на языке оригинала...';
 
   @override
   String get addQuoteLanguage => 'Язык';
 
   @override
-  String get addQuoteTranslation => 'English Translation *';
+  String get addQuoteTranslation => 'Перевод на английский *';
 
   @override
-  String get addQuoteTranslationHint => 'Enter the English translation...';
+  String get addQuoteTranslationHint => 'Введите перевод на английский...';
 
   @override
-  String get addQuoteSource => 'Source';
+  String get addQuoteSource => 'Источник';
 
   @override
-  String get addQuoteSourceHint => 'e.g., Bhagavad Gita';
+  String get addQuoteSourceHint => 'например, Бхагавад-гита';
 
   @override
-  String get addQuoteReference => 'Reference';
+  String get addQuoteReference => 'Ссылка';
 
   @override
-  String get addQuoteReferenceHint => 'e.g., Chapter 2, Verse 47';
+  String get addQuoteReferenceHint => 'например, глава 2, стих 47';
 
   @override
-  String get addQuoteSave => 'Save Quote';
+  String get addQuoteSave => 'Сохранить цитату';
 
   @override
-  String get addQuoteAdded => 'Quote added';
+  String get addQuoteAdded => 'Цитата добавлена';
 
   @override
   String get langEnglish => 'Английский';

@@ -46,7 +46,7 @@ class AppLocalizationsKok extends AppLocalizations {
 
   @override
   String splashGreetingWithName(String name) {
-    return 'Namaskara, $name';
+    return 'नमस्कार, $name';
   }
 
   @override
@@ -73,23 +73,23 @@ class AppLocalizationsKok extends AppLocalizations {
   String get firstTimeSetupContinueButton => 'सुरू करात';
 
   @override
-  String get homeBegin => 'Begin';
+  String get homeBegin => 'सुरू करात';
 
   @override
-  String get homeCountdown => 'Countdown';
+  String get homeCountdown => 'काउंटडाउन';
 
   @override
-  String get homeStopwatch => 'Stopwatch';
+  String get homeStopwatch => 'स्टॉपवॉच';
 
   @override
-  String get homeMin => 'min';
+  String get homeMin => 'मिन';
 
   @override
-  String get historyTitle => 'History';
+  String get historyTitle => 'इतिहास';
 
   @override
   String historySelected(int count) {
-    return '$count selected';
+    return '$count वेंचल्यात';
   }
 
   @override
@@ -97,7 +97,7 @@ class AppLocalizationsKok extends AppLocalizations {
 
   @override
   String historyDeleteConfirm(int count) {
-    return 'Delete $count sessions? This cannot be undone.';
+    return '$count सेशन काडूंक जाय? हें परत फाटीं घेवंक जायना.';
   }
 
   @override
@@ -108,13 +108,13 @@ class AppLocalizationsKok extends AppLocalizations {
 
   @override
   String get historyEmptyHint =>
-      'Complete your first dhyana session\nto see it here';
+      'तुमचें पयलें ध्यान सेशन पुराय करात\nतें हांगा दिसतलें';
 
   @override
-  String get statsTitle => 'Stats';
+  String get statsTitle => 'आंकडे';
 
   @override
-  String get statsToggleCalendar => 'Toggle calendar view';
+  String get statsToggleCalendar => 'कॅलेंडर दृश्य बदलात';
 
   @override
   String get statsCurrentStreak => 'हालींची मालिका';
@@ -140,84 +140,84 @@ class AppLocalizationsKok extends AppLocalizations {
   }
 
   @override
-  String get settingsTitle => 'Settings';
+  String get settingsTitle => 'सेटिंग्ज';
 
   @override
-  String get settingsProfile => 'Profile';
+  String get settingsProfile => 'प्रोफायल';
 
   @override
-  String get settingsName => 'Name';
+  String get settingsName => 'नांव';
 
   @override
-  String get settingsNameNotSet => 'Not set';
+  String get settingsNameNotSet => 'सेट केलां ना';
 
   @override
-  String get settingsEditName => 'Edit Name';
+  String get settingsEditName => 'नांव बदलात';
 
   @override
-  String get settingsAppearance => 'Appearance';
+  String get settingsAppearance => 'रूप';
 
   @override
-  String get settingsTheme => 'Theme';
+  String get settingsTheme => 'थीम';
 
   @override
-  String get settingsThemeDark => 'Dark';
+  String get settingsThemeDark => 'काळें';
 
   @override
-  String get settingsThemeLight => 'Light';
+  String get settingsThemeLight => 'उजवाड';
 
   @override
-  String get settingsThemeSystem => 'System';
+  String get settingsThemeSystem => 'सिस्टम';
 
   @override
-  String get settingsLanguage => 'Language';
+  String get settingsLanguage => 'भास';
 
   @override
   String get settingsColorPalette => 'रंग पॅलेट';
 
   @override
-  String get settingsLanguageSystem => 'System Default';
+  String get settingsLanguageSystem => 'सिस्टम डिफॉल्ट';
 
   @override
-  String get settingsTimer => 'Timer';
+  String get settingsTimer => 'टायमर';
 
   @override
-  String get settingsDefaultMode => 'Default Mode';
+  String get settingsDefaultMode => 'डिफॉल्ट मोड';
 
   @override
-  String get settingsDefaultDuration => 'Default Duration';
+  String get settingsDefaultDuration => 'डिफॉल्ट वेळ';
 
   @override
   String settingsDurationMinutes(int count) {
-    return '$count minutes';
+    return '$count मिनटां';
   }
 
   @override
-  String get settingsCountdown => 'Countdown';
+  String get settingsCountdown => 'काउंटडाउन';
 
   @override
-  String get settingsCountdownDesc => 'Set a duration, timer counts down';
+  String get settingsCountdownDesc => 'वेळ थारायात, टायमर उलटी मेजणी करतलो';
 
   @override
-  String get settingsStopwatch => 'Stopwatch';
+  String get settingsStopwatch => 'स्टॉपवॉच';
 
   @override
-  String get settingsStopwatchDesc => 'Open-ended, stop manually';
+  String get settingsStopwatchDesc => 'वेळेची मर्यादा ना, हातान थांबयात';
 
   @override
-  String get settingsBellSounds => 'Bell Sounds';
+  String get settingsBellSounds => 'घांटेचे आवाज';
 
   @override
-  String get settingsStartBell => 'Start Bell';
+  String get settingsStartBell => 'सुरवातीची घांट';
 
   @override
-  String get settingsEndBell => 'End Bell';
+  String get settingsEndBell => 'अखेरची घांट';
 
   @override
-  String get settingsIntervalBell => 'Interval Bell';
+  String get settingsIntervalBell => 'अंतराल घांट';
 
   @override
-  String get settingsBellNone => 'None';
+  String get settingsBellNone => 'कांयच ना';
 
   @override
   String get settingsBellCustomFile => 'आपली फायल';
@@ -256,97 +256,98 @@ class AppLocalizationsKok extends AppLocalizations {
   String get bellSoundBrassBell => 'पितळेची घांट';
 
   @override
-  String get settingsPickFromDevice => 'Pick from device...';
+  String get settingsPickFromDevice => 'उपकरणांतल्यान वेंचात...';
 
   @override
-  String get settingsEnableInterval => 'Enable Interval Bell';
+  String get settingsEnableInterval => 'अंतराल घांट सुरू करात';
 
   @override
   String settingsIntervalEvery(int count) {
-    return 'Every $count min';
+    return 'दर $count मिनटांनी';
   }
 
   @override
-  String get settingsOff => 'Off';
+  String get settingsOff => 'बंद';
 
   @override
-  String get settingsIntervalDuration => 'Interval Duration';
+  String get settingsIntervalDuration => 'अंतराल वेळ';
 
   @override
-  String get settingsIntervalSound => 'Interval Sound';
+  String get settingsIntervalSound => 'अंतराल आवाज';
 
   @override
-  String get settingsBgMusic => 'Background Music';
+  String get settingsBgMusic => 'पार्श्वसंगीत';
 
   @override
-  String get settingsMusicFile => 'Music File';
+  String get settingsMusicFile => 'संगीत फायल';
 
   @override
-  String get settingsMusicSelected => 'Selected';
+  String get settingsMusicSelected => 'वेंचलां';
 
   @override
-  String get settingsMusicNone => 'None';
+  String get settingsMusicNone => 'कांयच ना';
 
   @override
-  String get settingsRemoveMusic => 'Remove Background Music';
+  String get settingsRemoveMusic => 'पार्श्वसंगीत काडात';
 
   @override
-  String get settingsTags => 'Tags';
+  String get settingsTags => 'टॅग';
 
   @override
-  String get settingsAddTag => '+ Add';
+  String get settingsAddTag => '+ घालात';
 
   @override
-  String get settingsAddTagTitle => 'Add Tag';
+  String get settingsAddTagTitle => 'टॅग घालात';
 
   @override
-  String get settingsAddTagHint => 'e.g., focused';
+  String get settingsAddTagHint => 'देखीक, एकाग्र';
 
   @override
-  String get settingsQuotes => 'Quotes';
+  String get settingsQuotes => 'उद्धरणां';
 
   @override
-  String get settingsAddCustomQuote => 'Add Custom Quote';
+  String get settingsAddCustomQuote => 'आपलें उद्धरण घालात';
 
   @override
   String settingsUserQuotes(int count) {
-    return '$count user quotes';
+    return '$count आपलीं उद्धरणां';
   }
 
   @override
-  String get settingsData => 'Data';
+  String get settingsData => 'डेटा';
 
   @override
-  String get settingsExport => 'Export Data';
+  String get settingsExport => 'डेटा एक्सपोर्ट करात';
 
   @override
-  String get settingsExportDesc => 'Share your sessions & config as JSON';
+  String get settingsExportDesc =>
+      'तुमचीं सेशन आनी सेटिंग्ज JSON म्हूण शेअर करात';
 
   @override
-  String get settingsImport => 'Import Data';
+  String get settingsImport => 'डेटा इंपोर्ट करात';
 
   @override
-  String get settingsImportDesc => 'Load from a Citta JSON export file';
+  String get settingsImportDesc => 'Citta JSON एक्सपोर्ट फायलींतल्यान लोड करात';
 
   @override
   String get settingsImportReplaceMsg =>
-      'Replace all existing data, or merge with current data?';
+      'सगळो आसपी डेटा बदलचो, वा सद्याच्या डेटा वांगडा एकठांय करचो?';
 
   @override
-  String get settingsMerge => 'Merge';
+  String get settingsMerge => 'एकठांय करात';
 
   @override
-  String get settingsReplaceAll => 'Replace All';
+  String get settingsReplaceAll => 'सगळें बदलात';
 
   @override
-  String get settingsImportSuccess => 'Data imported successfully';
+  String get settingsImportSuccess => 'डेटा यशस्वीपणान इंपोर्ट जालो';
 
   @override
-  String get settingsImportError => 'Invalid import file';
+  String get settingsImportError => 'चुकीची इंपोर्ट फायल';
 
   @override
   String settingsExportFailed(String error) {
-    return 'Export failed: $error';
+    return 'एक्सपोर्ट अपेशी: $error';
   }
 
   @override
@@ -384,21 +385,22 @@ class AppLocalizationsKok extends AppLocalizations {
       'चुकीचो पासवर्ड वा रिकव्हरी की. उपरांत परत यत्न करात.';
 
   @override
-  String get notesTitle => 'Session Notes';
+  String get notesTitle => 'सेशन टिपणां';
 
   @override
-  String get notesPrompt => 'How was your practice?';
+  String get notesPrompt => 'तुमचो अभ्यास कसो जालो?';
 
   @override
-  String get notesHint => 'Write about your experience...';
+  String get notesHint =>
+      'तुमच्या अणभवा विशीं बरयात... (सादो मजकूर वा Markdown)';
 
   @override
   String notesWordCount(int count) {
-    return '$count / 500 words';
+    return '$count / 500 उतरां';
   }
 
   @override
-  String get notesTags => 'Tags';
+  String get notesTags => 'टॅग';
 
   @override
   String get sessionComplete => 'सेशन पूर्ण';
@@ -412,55 +414,55 @@ class AppLocalizationsKok extends AppLocalizations {
   }
 
   @override
-  String get sessionCountdown => 'Countdown';
+  String get sessionCountdown => 'काउंटडाउन';
 
   @override
-  String get sessionStopwatch => 'Stopwatch';
+  String get sessionStopwatch => 'स्टॉपवॉच';
 
   @override
   String get sessionCompleted => 'पूर्ण';
 
   @override
-  String get sessionNotes => 'Notes';
+  String get sessionNotes => 'टिपणां';
 
   @override
-  String get sessionNoNotes => 'No notes for this session';
+  String get sessionNoNotes => 'ह्या सेशनाखातीर टिपणां नात';
 
   @override
-  String get addQuoteTitle => 'Add Quote';
+  String get addQuoteTitle => 'उद्धरण घालात';
 
   @override
-  String get addQuoteOriginalText => 'Original Text *';
+  String get addQuoteOriginalText => 'मूळ मजकूर *';
 
   @override
-  String get addQuoteOriginalHint => 'Enter the quote in original script...';
+  String get addQuoteOriginalHint => 'उद्धरण मूळ लिपींत बरयात...';
 
   @override
-  String get addQuoteLanguage => 'Language';
+  String get addQuoteLanguage => 'भास';
 
   @override
-  String get addQuoteTranslation => 'English Translation *';
+  String get addQuoteTranslation => 'इंग्लीश अणकार *';
 
   @override
-  String get addQuoteTranslationHint => 'Enter the English translation...';
+  String get addQuoteTranslationHint => 'इंग्लीश अणकार बरयात...';
 
   @override
-  String get addQuoteSource => 'Source';
+  String get addQuoteSource => 'स्रोत';
 
   @override
-  String get addQuoteSourceHint => 'e.g., Bhagavad Gita';
+  String get addQuoteSourceHint => 'देखीक, भगवद्गीता';
 
   @override
-  String get addQuoteReference => 'Reference';
+  String get addQuoteReference => 'संदर्भ';
 
   @override
-  String get addQuoteReferenceHint => 'e.g., Chapter 2, Verse 47';
+  String get addQuoteReferenceHint => 'देखीक, अध्याय 2, श्लोक 47';
 
   @override
-  String get addQuoteSave => 'Save Quote';
+  String get addQuoteSave => 'उद्धरण सांभाळात';
 
   @override
-  String get addQuoteAdded => 'Quote added';
+  String get addQuoteAdded => 'उद्धरण घालें';
 
   @override
   String get langEnglish => 'इंग्लिश';
