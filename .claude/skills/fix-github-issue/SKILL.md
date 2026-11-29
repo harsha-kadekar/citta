@@ -148,6 +148,18 @@ user explicitly asks to commit and/or open a PR:
   ...).
 - Stage only the files relevant to this issue by name — never `git add -A`.
 - Commit with a Conventional Commits message and the `Co-Authored-By` trailer.
+- **One issue, one commit.** The branch holds exactly one commit for the issue.
+  Every later change (review fixes, CI fixes, conflict resolution, PR review
+  comments) goes into that same commit with `git commit --amend`, updating the
+  message if the scope changed, and is pushed with `git push --force-with-lease`.
+  Never stack extra commits. If a branch already has several, squash them onto
+  the point where the branch left `master`:
+  `git reset --soft $(git merge-base HEAD origin/master)`, then one commit. Don't
+  reset to `origin/master` itself: if `master` has moved on, that would fold a
+  reversal of the newer `master` commits into yours. Check with
+  `git diff <old-head> HEAD` that the tree didn't change, then rebase onto
+  `origin/master` if needed. Force-push only this
+  issue's branch, always with `--force-with-lease`, never `master`.
 - Push and `gh pr create` with a summary and a test plan checklist; return the PR URL.
 
 ## 9. Watch PR checks until green
@@ -159,7 +171,8 @@ its checks through to a result:
   don't sit there re-polling manually).
 - If any check fails, inspect its log (`gh run view <run-id> --log-failed` or the
   PR's checks output) to find the actual cause, fix it locally, re-run
-  `flutter-test`/`flutter-analyze` as appropriate, commit, and push to the same
-  branch.
+  `flutter-test`/`flutter-analyze` as appropriate, then amend the issue's single
+  commit (`git commit --amend`) and `git push --force-with-lease` to the same
+  branch (see step 8).
 - After pushing a fix, go back to watching — repeat until every check is green.
 - Only report the PR as done once `gh pr checks` shows all checks passing.
