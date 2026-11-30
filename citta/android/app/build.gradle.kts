@@ -13,6 +13,24 @@ val keyProperties = Properties().apply {
     if (keyPropertiesFile.exists()) load(FileInputStream(keyPropertiesFile))
 }
 
+// The release-signing fields android/key.properties must set (issue #157).
+val requiredKeyProperties = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+
+// Returns the signing fields from android/key.properties. Fails with one
+// error naming every missing field, so a typo or an incomplete copy of
+// key.properties.example isn't reported as a raw Kotlin cast error. An empty
+// or whitespace-only value counts as missing. Values are returned as written.
+fun requireKeyProperties(): Map<String, String> {
+    val missing = requiredKeyProperties.filter { keyProperties.getProperty(it).isNullOrBlank() }
+    if (missing.isNotEmpty()) {
+        throw GradleException(
+            "\nandroid/key.properties is missing: ${missing.joinToString(", ")}\n" +
+            "See android/key.properties.example and, at the repo root, docs/android-signing-key.md."
+        )
+    }
+    return requiredKeyProperties.associateWith { keyProperties.getProperty(it) }
+}
+
 // Opt-in bypass for the release-signing guard below, for builders that sign
 // (or verify) the APK themselves, such as F-Droid's build server (issue #112).
 // Set CITTA_ALLOW_UNSIGNED=1 in the environment, or pass the Gradle property
@@ -51,11 +69,12 @@ android {
 
     signingConfigs {
         if (keyPropertiesFile.exists()) {
+            val signing = requireKeyProperties()
             create("release") {
-                keyAlias = keyProperties["keyAlias"] as String
-                keyPassword = keyProperties["keyPassword"] as String
-                storeFile = file(keyProperties["storeFile"] as String)
-                storePassword = keyProperties["storePassword"] as String
+                keyAlias = signing.getValue("keyAlias")
+                keyPassword = signing.getValue("keyPassword")
+                storeFile = file(signing.getValue("storeFile"))
+                storePassword = signing.getValue("storePassword")
             }
         }
     }

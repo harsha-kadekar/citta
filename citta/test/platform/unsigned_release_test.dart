@@ -19,8 +19,17 @@ const _envVar = 'CITTA_ALLOW_UNSIGNED';
 void main() {
   group('release signing guard in build.gradle.kts', () {
     late String gradle;
+    // The release-task guard, from `tasks.configureEach` to the end. The
+    // key.properties field check (issue #157) throws its own GradleException
+    // earlier in the script, so the guard checks below are scoped to this.
+    late String guard;
 
-    setUpAll(() => gradle = File(_gradlePath).readAsStringSync());
+    setUpAll(() {
+      gradle = File(_gradlePath).readAsStringSync();
+      final start = RegExp(r'^tasks\.configureEach\s*\{', multiLine: true)
+          .firstMatch(gradle);
+      guard = start == null ? '' : gradle.substring(start.start);
+    });
 
     test('reads the allowUnsignedRelease Gradle property', () {
       expect(gradle, contains('findProperty("$_gradleProperty")'));
@@ -41,19 +50,21 @@ void main() {
     test('throws only inside the bypass-aware check', () {
       // The throw must sit directly inside the guarded `if`, so moving it
       // out (always failing) or dropping the bypass breaks this test.
+      expect(guard, isNotEmpty, reason: 'tasks.configureEach not found');
       expect(
-        gradle,
+        guard,
         matches(RegExp(
             r'if \(!keyPropertiesFile\.exists\(\) && !allowUnsignedRelease\) \{'
             r'\s*throw GradleException\(')),
       );
-      expect('throw GradleException('.allMatches(gradle).length, 1);
+      expect('throw GradleException('.allMatches(guard).length, 1);
     });
 
     test('still fails loudly, naming key.properties and the bypass', () {
       // The message ends at the call's closing paren on its own line.
-      final match = RegExp(r'throw GradleException\(([\s\S]*?)\n\s*\)')
-          .firstMatch(gradle);
+      expect(guard, isNotEmpty, reason: 'tasks.configureEach not found');
+      final match =
+          RegExp(r'throw GradleException\(([\s\S]*?)\n\s*\)').firstMatch(guard);
       expect(match, isNotNull);
       final message = match!.group(1)!;
       expect(message, contains('key.properties'));
