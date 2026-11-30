@@ -191,8 +191,35 @@ Prompt for each subagent (fill in `<N>`, `<repo>`, `<title>`, `<worktree>`,
 > `<worktree>`, on branch `<branch>`, which already exists. Your first action is
 > to `cd <worktree>`. Run every command, including the `flutter-test` and
 > `flutter-analyze` skills, from inside this worktree, never from the main
-> checkout at /home/harsha/workspace/Citta. Run `flutter pub get` in `citta/`
-> once before your first test run. Never edit `ISSUES_STATUS.md`.
+> checkout at /home/harsha/workspace/Citta. Your shell's directory can reset
+> between commands, so start every git, test and review command with
+> `cd <worktree> &&`. Run `flutter pub get` in `citta/` once before your first
+> test run. Never edit `ISSUES_STATUS.md`.
+>
+> **Review targeting.** Before any review, run
+> `cd <worktree> && realpath . && git rev-parse --show-toplevel` and check that
+> it prints the same path twice, and that it is `<worktree>` (ignoring a
+> trailing slash). If not, don't run the review. Then fetch
+> (`cd <worktree> && git fetch origin`). Run `/code-review` with `<worktree>` as
+> its explicit target, never the implicit current directory, and have it review
+> the diff from the merge base (`git diff origin/master...HEAD` plus uncommitted
+> and untracked changes, not a two-dot `git diff origin/master`) and name the
+> files it reviewed. The issue's changed files are the union of
+> `cd <worktree> && git diff --name-only origin/master...HEAD`,
+> `cd <worktree> && git diff --name-only HEAD` and
+> `cd <worktree> && git ls-files --others --exclude-standard`, minus stray files
+> that aren't part of the issue. An empty list means the wrong tree. Before acting on findings,
+> check them against the list. A finding on an unchanged file that the diff
+> breaks (for example, a caller of a changed function) still counts. In a mixed
+> result, keep the in-scope findings. If none are about this issue's changes,
+> discard the result, re-check the target, and re-run once. If that also misses,
+> stop and return `NEEDS USER DECISION:` instead of re-running again. A clean
+> `/code-review` result that names files but none of them are in the list is
+> mis-targeted too. If it names no files, re-run once asking for them, then
+> accept it on the worktree check. Run `codex review` from `<worktree>`'s root,
+> following the skill's step 7b for its own clean-result check, and for when to
+> amend and use `--base origin/master` instead of `--uncommitted`. Where this
+> summary is shorter than the skill's step 7, the skill's text is the full rule.
 >
 > Invoke the `fix-github-issue` skill with argument `<N>` and follow it, with
 > these changes, because you run in the background and cannot reach the user:
@@ -213,14 +240,18 @@ Prompt for each subagent (fill in `<N>`, `<repo>`, `<title>`, `<worktree>`,
 > 3. Once the plan is approved, the instruction to continue counts as the user's
 >    explicit request to commit and open a PR (skill step 8). Your branch
 >    `<branch>` already exists, so don't create one. Stage files by name, make
->    **exactly one commit** for the issue, push with `git push -u origin <branch>` (the branch starts out tracking
+>    **exactly one commit** for the issue, push with
+>    `cd <worktree> && git push -u origin <branch>` (the branch starts out tracking
 >    `origin/master`, so a bare `git push` is wrong), and `gh pr create`. Do not
 >    merge the PR, and never push to `master`.
 >    Review findings go only in `docs/codex-review/issue-<N>.md`.
 >    **One issue, one commit:** every later change to the branch, including the
 >    follow-up fixes in item 5, is folded into that commit with
->    `git commit --amend` and pushed with `git push --force-with-lease`. Never
->    add a second commit.
+>    `cd <worktree> && git add <paths>` (staged by name) and
+>    `cd <worktree> && git commit --amend --no-edit` (if the scope changed,
+>    rewrite the message with `--amend -m "<subject>" -m "<body>" -m "<trailer>"`,
+>    copying the existing `Co-Authored-By` line exactly), and pushed with
+>    `cd <worktree> && git push --force-with-lease`. Never add a second commit.
 > 4. **Skip skill step 9.** Don't watch the PR's checks yourself. The orchestrator
 >    runs a watcher on every PR and will send you anything that needs fixing.
 >    Return as soon as the PR is open with:
@@ -230,13 +261,16 @@ Prompt for each subagent (fill in `<N>`, `<repo>`, `<title>`, `<worktree>`,
 >    `PR EVENT:`, describing failing checks, a merge conflict, or review comments.
 >    Handle it in your worktree on the same branch. For failing checks, read the
 >    log (`gh run view <run-id> --log-failed`) and fix the actual cause. For a
->    conflict, `git fetch origin && git rebase origin/master`, resolve, and
->    `git push --force-with-lease`. For review comments, apply the change the
->    message says to make. Any fix that changes behavior follows the skill's
->    fix/verify process: a regression test, then tests and analyze green. Then
->    amend the single commit (`git commit --amend`), `git push --force-with-lease`,
->    and return `## Fix pushed for #<N>` with what you changed and why. If
->    the right fix needs the user, return `NEEDS USER DECISION:` instead.
+>    conflict, `cd <worktree> && git fetch origin && git rebase origin/master`,
+>    resolve, and `cd <worktree> && git push --force-with-lease`. For review
+>    comments, apply the change the message says to make. Any fix that changes
+>    behavior follows the skill's fix/verify process: a regression test, then
+>    tests and analyze green. Then stage the fix by name and amend the single
+>    commit (`cd <worktree> && git add <paths>`, then
+>    `cd <worktree> && git commit --amend --no-edit`), push with
+>    `cd <worktree> && git push --force-with-lease`, and return
+>    `## Fix pushed for #<N>` with what you changed and why. If the right fix
+>    needs the user, return `NEEDS USER DECISION:` instead.
 
 After spawning, update the status file. Put the issue under **In progress** with
 "researching and planning".
