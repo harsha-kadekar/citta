@@ -92,21 +92,116 @@ time has caused real damage: a `/code-review` finder subagent independently invo
 legitimate fixes already applied to the working tree. Sequencing removes the window
 for that collision entirely.
 
-**7a. `/code-review`** — invoke the `code-review` skill against the current diff and
-work through every finding it reports using the fix/verify process below. Do not
-start 7b until this is fully done: findings fixed, regression tests added and
-verified, full suite + analyze green.
+**Review the issue's own code, not whatever is in the current directory.** In a
+parallel run each issue has its own worktree, and a review that falls back to the
+session's start directory reviews another issue's changes. The shell's directory
+can also reset between commands, so a `cd` in an earlier command proves nothing
+about the next one. Below, `<worktree>` is the issue's canonical absolute path
+(symlinks resolved, for example with `realpath <the worktree path you were
+given>` once up front, never from `.`), or the repo root when you aren't using a
+worktree.
 
-**7b. `codex`, if available** — check with `command -v codex`. If present, run
-`codex review --uncommitted --title "issue #<N>: <title>"` (assuming `codex` is
-already authenticated) and record its findings in this issue's own review file,
+- **Run every review-related command inside the worktree.** Start each one with
+  `cd <worktree> &&`. Before reviewing, run
+  `cd <worktree> && realpath . && git rev-parse --show-toplevel` and check that
+  it prints the same path twice, and that the path is `<worktree>` (ignoring a
+  trailing slash). If not, don't run the review: fix the directory first. This
+  is the real guard. The checks below only catch what slips past it.
+- **Fetch first:** `cd <worktree> && git fetch origin`, so `origin/master` is
+  current and the lists below start from the real branch point.
+- **The issue's changed files** are the union of the three lists below, minus any
+  stray untracked files that aren't part of the issue (build output, scratch
+  files). Those never count as in scope and never go into the commit.
+
+  ```
+  cd <worktree> && git diff --name-only origin/master...HEAD   # committed on this branch
+  cd <worktree> && git diff --name-only HEAD                   # staged and unstaged
+  cd <worktree> && git ls-files --others --exclude-standard    # new, untracked
+  ```
+
+  If the list is empty, you are in the wrong tree or have nothing to review, so
+  don't review. A non-empty list doesn't prove the target is right, because
+  another tree can have changes too. Only the check above proves that.
+- **Check findings against the list before acting on them.** A finding can cite
+  an unchanged file that the diff breaks (for example, a caller of a changed
+  function), and that still counts. In a mixed result, keep the in-scope findings
+  and check each remaining one on its own: does it describe something this
+  issue's diff causes? If none of the findings are about this issue's changes,
+  the review looked at the wrong tree. Discard the whole result, never "fix"
+  those files, and note it in your summary. Re-check the target, then re-run
+  once. If the second result is also about changes outside the list, don't keep
+  re-running: stop and report it to the user, the same way as a reviewer
+  disagreement below.
+- **A clean result:** the worktree check is what proves a clean result, since a
+  review of the wrong, clean tree would also return nothing. As an extra check,
+  ask `/code-review` to name the files it reviewed. If it names files but none
+  of them are in the list, treat the result as mis-targeted, as above. Extra
+  files it read while tracing callers are fine. If it names no files, re-run
+  once asking for them; if it still names none, accept the clean result on the
+  worktree check and say so in your summary.
+  `codex` usually prints only findings, so before running it, confirm the diff it
+  will review is non-empty: `cd <worktree> && git diff --stat HEAD` (plus the
+  untracked files above) for `--uncommitted`,
+  `cd <worktree> && git diff --stat origin/master...HEAD` for `--base`.
+
+**7a. `/code-review`** — invoke the `code-review` skill with an explicit target:
+the worktree path, `<worktree>`. Say that it should review the diff from the
+merge base (`git diff origin/master...HEAD`, plus `git diff HEAD` and untracked
+files; not a two-dot `git diff origin/master`, which would include master's newer
+commits, and not every file under the path), and name the files it reviewed.
+Never rely on the implicit current directory, and don't pass just the issue's ref instead: a ref target sees only
+committed work and misses earlier-round fixes that haven't been amended yet.
+Apply the findings check above (keep in-scope findings, discard only when none
+relate to this diff), then work through every finding it reports using the
+fix/verify process below. Do not start 7b until this is
+fully done: findings fixed, regression tests added and verified, full suite +
+analyze green.
+
+**7b. `codex`, if available** — check with `command -v codex`. If present, run it
+from the worktree root. `--uncommitted` reviews every untracked file, so first
+move any stray untracked files (build output, scratch files) out of the
+worktree, or list them and ask; never delete them without the user's OK. While
+the issue's changes are all uncommitted:
+
+```
+cd <worktree> && codex review --uncommitted --title "issue #<N>: <title>"
+```
+
+Once the branch has its commit (a later round or a `PR EVENT` fix),
+`--uncommitted` sees only the newest edits. That commit exists only because the
+user asked for it in step 8 (or the orchestrator's equivalent in a parallel
+run), and step 8 folds every later change into it, so amend first. Run each of
+these git commands inside the worktree too:
+
+```
+cd <worktree> && git add <paths>                # the issue's files, by name
+cd <worktree> && git commit --amend --no-edit   # plain --amend opens an editor and hangs a background agent
+cd <worktree> && git status --short -- <paths>  # must print nothing
+```
+
+Check only the issue's paths, and never `git add -A` to get a clean status. Then:
+
+```
+cd <worktree> && codex review --base origin/master --title "issue #<N>: <title>"
+```
+
+`--base` diffs from the merge base with `origin/master` (codex 0.155 runs
+`git diff <merge-base>`), so master's newer commits stay out of it. After fixing
+codex's findings and writing the review-log entry below, amend again (same three
+commands, with `<paths>` now including `docs/codex-review/issue-<N>.md` and any
+file created this round). These amends are local. If a PR already exists, push under step 8's
+rule (`--force-with-lease`) once the round's fixes are done and before reporting
+the round clean. Assume `codex` is already authenticated. Apply the same
+findings check to its findings (keep in-scope findings, discard only when none
+relate to this diff). Record its findings in this issue's own review file,
 `docs/codex-review/issue-<N>.md`. Don't paste the raw CLI transcript. If the file
 doesn't exist yet, create it with the heading `# Codex review — issue #<N>`. Then
 append an entry: `## Review: issue #<N> — <title>`, then `## Findings`, then
 `## Verification`. Put a `---` line between it and any earlier entry in the file.
 Only ever write to your own issue's file. One file per issue is what stops
-parallel PRs from conflicting on the review log (see `docs/codex-review/README.md`). If `codex` isn't available, say so and skip 7b; don't
-block on it. Work through its findings using the same process, again to completion
+parallel PRs from conflicting on the review log (see
+`docs/codex-review/README.md`). If `codex` isn't available, say so and skip 7b;
+don't block on it. Work through its findings using the same process, again to completion
 before moving on.
 
 Fix/verify process for findings from either source:
@@ -142,6 +237,10 @@ stop; don't go looking for more once the review is clean.
 
 Report what changed and that tests/analyze/review are clean, then stop. When the
 user explicitly asks to commit and/or open a PR:
+- Run every git command in steps 8 and 9 inside the worktree, the same way as in
+  step 7: `cd <worktree> && git ...`, because the shell's directory can reset
+  between commands. Before each amend, stage the issue's files by name
+  (`cd <worktree> && git add <paths>`), or the amend changes nothing.
 - Create a feature branch — never commit or push directly to `master`. Follow this
   repo's existing convention: `<type>/issue-<N>-<slug>` (see `git branch -a` for
   examples), where `<type>` is a Conventional Commits type (`feat`, `fix`, `refactor`,
@@ -150,14 +249,21 @@ user explicitly asks to commit and/or open a PR:
 - Commit with a Conventional Commits message and the `Co-Authored-By` trailer.
 - **One issue, one commit.** The branch holds exactly one commit for the issue.
   Every later change (review fixes, CI fixes, conflict resolution, PR review
-  comments) goes into that same commit with `git commit --amend`, updating the
-  message if the scope changed, and is pushed with `git push --force-with-lease`.
+  comments) goes into that same commit with
+  `cd <worktree> && git commit --amend --no-edit`
+  (if the scope changed, rewrite the message and keep the trailer:
+  `cd <worktree> && git commit --amend -m "<subject>" -m "<body>" -m "<trailer>"`, where
+  `<trailer>` is the commit's existing `Co-Authored-By` line, copied exactly;
+  a plain `--amend` opens an editor), and is pushed with
+  `cd <worktree> && git push --force-with-lease`.
   Never stack extra commits. If a branch already has several, squash them onto
   the point where the branch left `master`:
-  `git reset --soft $(git merge-base HEAD origin/master)`, then one commit. Don't
+  run `cd <worktree> && git merge-base HEAD origin/master`, then
+  `cd <worktree> && git reset --soft <that sha>`
+  (two commands: `$(...)` triggers a permission prompt), then one commit. Don't
   reset to `origin/master` itself: if `master` has moved on, that would fold a
   reversal of the newer `master` commits into yours. Check with
-  `git diff <old-head> HEAD` that the tree didn't change, then rebase onto
+  `cd <worktree> && git diff <old-head> HEAD` that the tree didn't change, then rebase onto
   `origin/master` if needed. Force-push only this
   issue's branch, always with `--force-with-lease`, never `master`.
 - Push and `gh pr create` with a summary and a test plan checklist; return the PR URL.
@@ -171,8 +277,9 @@ its checks through to a result:
   don't sit there re-polling manually).
 - If any check fails, inspect its log (`gh run view <run-id> --log-failed` or the
   PR's checks output) to find the actual cause, fix it locally, re-run
-  `flutter-test`/`flutter-analyze` as appropriate, then amend the issue's single
-  commit (`git commit --amend`) and `git push --force-with-lease` to the same
-  branch (see step 8).
+  `flutter-test`/`flutter-analyze` as appropriate, then stage the fix by name and
+  amend the issue's single commit (`cd <worktree> && git add <paths>`, then
+  `cd <worktree> && git commit --amend --no-edit`) and push it to the same branch
+  with `cd <worktree> && git push --force-with-lease` (see step 8).
 - After pushing a fix, go back to watching — repeat until every check is green.
 - Only report the PR as done once `gh pr checks` shows all checks passing.
