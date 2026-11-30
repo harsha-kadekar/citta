@@ -1,2 +1,8 @@
 [tools]
 java = "17"
+# Flutter: a double-quoted exact "x.y.z" (or "x.y.z-stable"). It must equal
+# every subosito/flutter-action flutter-version in .github/workflows/; bump
+# them together. citta/test/platform/flutter_version_pin_test.dart checks
+# this, and scripts/flutter-pinned.sh refuses any other Flutter (and fails
+# if the Java above isn't installed).
+flutter = "3.44.5"
