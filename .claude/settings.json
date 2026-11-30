@@ -5,7 +5,9 @@
       "Bash(flutter analyze:*)",
       "Bash(/home/harsha/.local/share/mise/installs/flutter/3.44.5/bin/flutter test *)",
       "Bash(/home/harsha/.local/share/mise/installs/flutter/3.44.5/bin/flutter analyze *)",
-      "Bash(mise where:*)"
+      "Bash(mise where:*)",
+      "Bash(*/scripts/flutter-pinned.sh test*)",
+      "Bash(*/scripts/flutter-pinned.sh analyze*)"
     ]
   }
 }

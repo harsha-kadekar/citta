@@ -23,21 +23,31 @@ A personal dhyana (meditation) tracking app. Local-first, data-portable, minimal
 
 ### Prerequisites
 
-- Flutter SDK (>=3.2.0)
+- [mise](https://mise.jdx.dev), which installs the Flutter SDK and Java 17
+  pinned in `citta/mise.toml` (the same Flutter CI uses).
+  `scripts/flutter-pinned.sh <args>` runs that Flutter and refuses any other.
+  It needs bash (Linux, macOS, or Git Bash/WSL on Windows). From PowerShell or
+  cmd, run `mise exec -- flutter <args>` in `citta/` instead: it uses the same
+  pin, without the wrapper's version check.
+  To move to a newer Flutter, bump `citta/mise.toml` and every `flutter-version`
+  in `.github/workflows/` together; a test fails if they differ.
 - iOS Simulator or Android Emulator
 
 ### Setup
 
 ```bash
 cd citta
-flutter pub get
-flutter run
+mise trust      # once per clone or worktree, so mise reads citta/mise.toml
+mise install
+../scripts/flutter-pinned.sh pub get
+../scripts/flutter-pinned.sh run
 ```
 
 ### Running Tests
 
 ```bash
-flutter test
+cd citta
+../scripts/flutter-pinned.sh test
 ```
 
 ## Project Structure
