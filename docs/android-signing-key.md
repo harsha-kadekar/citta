@@ -90,7 +90,11 @@ To recover the keystore on a new machine, or to rebuild CI secrets:
    build or publish with it.
 3. Recreate `citta/android/key.properties` from
    `citta/android/key.properties.example`, using that path, alias `citta` and
-   the passwords.
+   the passwords. All four fields, `storeFile`, `storePassword`, `keyAlias`
+   and `keyPassword`, must be set. If any is missing, empty or only spaces,
+   every Gradle build fails with one error that names them all, for example
+   "android/key.properties is missing: storePassword, keyPassword" (issue
+   #157).
 4. Build and check a signed APK:
 
    ```sh
@@ -145,7 +149,10 @@ the date in the Backups table once it passes.
 - When `key.properties` exists, the build signs with it whether or not the
   bypass is set. Without the bypass, a release build with no `key.properties`
   still fails with the "Release signing requires android/key.properties"
-  error.
+  error. The bypass doesn't cover an incomplete `key.properties`: if the
+  file exists but a field is missing or blank, every build fails with
+  "android/key.properties is missing: ...", bypass or not. Fill in the
+  fields or delete the file.
 - An unsigned build still lands at
   `build/app/outputs/flutter-apk/app-release.apk`, under the same name as a
   signed one. The only sign is a `WARNING: ... UNSIGNED release artifact`
