@@ -48,7 +48,7 @@
   "statsLongestStreak": "Наибольшая серия",
   "statsTotalSessions": "Всего сессий",
   "statsAverage": "Среднее",
-  "statsDays": "{count, plural, =1{день} other{дней}}",
+  "statsDays": "{count, plural, one{день} few{дня} many{дней} other{дня}}",
   "@statsDays": {
     "placeholders": { "count": { "type": "num" } }
   },

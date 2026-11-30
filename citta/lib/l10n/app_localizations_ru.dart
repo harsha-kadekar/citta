@@ -141,7 +141,9 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'дней',
+      other: 'дня',
+      many: 'дней',
+      few: 'дня',
       one: 'день',
     );
     return '$_temp0';

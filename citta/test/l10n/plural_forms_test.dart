@@ -49,4 +49,58 @@ void main() {
       expect(l10n('ru').historyDeleteConfirm(5), startsWith('Удалить 5 сессий?'));
     });
   });
+
+  // Issue #156: Russian and Arabic need their full CLDR plural categories;
+  // an `=1`/`other` pair gets most counts wrong ("3 дней", "11 أيام").
+  group('Day unit (statsDays)', () {
+    test('Russian uses one/few/many forms', () {
+      final ru = l10n('ru');
+      const expected = {
+        0: 'дней',
+        1: 'день',
+        2: 'дня',
+        3: 'дня',
+        5: 'дней',
+        11: 'дней',
+        12: 'дней',
+        14: 'дней',
+        21: 'день',
+        22: 'дня',
+        25: 'дней',
+        111: 'дней',
+      };
+      expected.forEach((count, form) {
+        expect(ru.statsDays(count), form, reason: 'count=$count');
+      });
+    });
+
+    test('Arabic uses zero/one/two/few/many/other forms', () {
+      final ar = l10n('ar');
+      const expected = {
+        0: 'يوم',
+        1: 'يوم',
+        2: 'يومان',
+        3: 'أيام',
+        11: 'يومًا',
+        100: 'يوم',
+      };
+      expected.forEach((count, form) {
+        expect(ar.statsDays(count), form, reason: 'count=$count');
+      });
+    });
+  });
+
+  group('Other Russian and Arabic count strings (issue #156 audit)', () {
+    test('Russian interval agrees the adjective with the count', () {
+      expect(l10n('ru').settingsIntervalEvery(1), 'Каждую 1 мин');
+      expect(l10n('ru').settingsIntervalEvery(21), 'Каждую 21 мин');
+      expect(l10n('ru').settingsIntervalEvery(3), 'Каждые 3 мин');
+    });
+
+    test('Arabic delete confirmation uses dual, few and singular forms', () {
+      expect(l10n('ar').historyDeleteConfirm(2), startsWith('حذف جلستين؟'));
+      expect(l10n('ar').historyDeleteConfirm(3), startsWith('حذف 3 جلسات؟'));
+      expect(l10n('ar').historyDeleteConfirm(11), startsWith('حذف 11 جلسة؟'));
+    });
+  });
 }

@@ -48,7 +48,7 @@
   "statsLongestStreak": "أطول سلسلة",
   "statsTotalSessions": "إجمالي الجلسات",
   "statsAverage": "المتوسط",
-  "statsDays": "{count, plural, =1{يوم} other{أيام}}",
+  "statsDays": "{count, plural, zero{يوم} one{يوم} two{يومان} few{أيام} many{يومًا} other{يوم}}",
   "@statsDays": {
     "placeholders": { "count": { "type": "num" } }
   },
