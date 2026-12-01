@@ -95,6 +95,31 @@ To recover the keystore on a new machine, or to rebuild CI secrets:
    every Gradle build fails with one error that names them all, for example
    "android/key.properties is missing: storePassword, keyPassword" (issue
    #157).
+
+   Gradle reads the file as UTF-8 (issue #163), so passwords may contain
+   non-ASCII characters. A leading byte order mark is ignored. A file that
+   isn't valid UTF-8, for example one saved as Latin-1, fails every build with
+   "android/key.properties is not valid UTF-8; save it as UTF-8", and one
+   that can't be read at all (a directory, say, or no read permission) fails
+   with "android/key.properties can't be read: ...". Spaces around
+   `storeFile` are ignored, and a `storeFile` starting with `~/` resolves
+   from your home directory (`~/` uses `$HOME`, or the account's home
+   directory if `HOME` isn't set or isn't an existing directory). Only a leading `~/` is expanded, not a
+   bare `~`, `~user/` or `~\`. Any other relative path resolves from
+   `citta/android/app/`. If no keystore is at the resolved path, every build
+   fails with "android/key.properties storeFile not found: " followed by that
+   path. A directory there fails with "android/key.properties storeFile is
+   not a file: ...", and a keystore the build can't read with
+   "android/key.properties storeFile can't be read: ...". `storePassword`,
+   `keyAlias` and `keyPassword` are used exactly as written, trailing spaces
+   included, so check them for stray spaces if signing reports a wrong
+   password. As in any `.properties` file, leading spaces are dropped, so
+   escape a leading space as `\ ` (backslash, space), and a backslash starts
+   an escape, so write `\\` for a literal backslash (in a password, or a
+   Windows path; `/` also works in paths). The release job in
+   `.github/workflows/ci.yml` writes the secrets into `key.properties`
+   through an unquoted shell heredoc, unescaped, so the CI secrets must not
+   contain a backslash, `$` or a backtick, or start with a space.
 4. Build and check a signed APK:
 
    ```sh
@@ -152,7 +177,8 @@ the date in the Backups table once it passes.
   error. The bypass doesn't cover an incomplete `key.properties`: if the
   file exists but a field is missing or blank, every build fails with
   "android/key.properties is missing: ...", bypass or not. Fill in the
-  fields or delete the file.
+  fields or delete the file. The same goes for a `key.properties` that
+  can't be read, isn't valid UTF-8 or whose `storeFile` doesn't exist.
 - An unsigned build still lands at
   `build/app/outputs/flutter-apk/app-release.apk`, under the same name as a
   signed one. The only sign is a `WARNING: ... UNSIGNED release artifact`

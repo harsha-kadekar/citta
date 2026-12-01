@@ -1,5 +1,9 @@
+import java.io.File
+import java.io.IOException
+import java.io.InputStreamReader
+import java.io.StringReader
+import java.nio.charset.CharacterCodingException
 import java.util.Properties
-import java.io.FileInputStream
 
 plugins {
     id("com.android.application")
@@ -9,9 +13,39 @@ plugins {
 }
 
 val keyPropertiesFile = rootProject.file("key.properties")
-val keyProperties = Properties().apply {
-    if (keyPropertiesFile.exists()) load(FileInputStream(keyPropertiesFile))
+
+// Reads android/key.properties, or returns no properties if it's absent
+// (issue #163). The file is decoded as strict UTF-8 rather than the ISO-8859-1
+// that Properties.load(InputStream) assumes, so a non-ASCII password saved as
+// UTF-8 is read correctly. A file that isn't valid UTF-8 (one saved as
+// Latin-1, say) fails here with a clear message instead of later as a wrong
+// keystore password. A leading byte order mark is dropped so it doesn't
+// become part of the first key's name. The stream is closed after reading.
+// Backslash escapes are still processed, as in any .properties file.
+fun loadKeyProperties(): Properties {
+    if (!keyPropertiesFile.exists()) return Properties()
+    val text = try {
+        keyPropertiesFile.inputStream().use {
+            InputStreamReader(it, Charsets.UTF_8.newDecoder()).readText()
+        }
+    } catch (e: CharacterCodingException) {
+        throw GradleException(
+            "\nandroid/key.properties is not valid UTF-8; save it as UTF-8.\n" +
+            "See android/key.properties.example and, at the repo root, docs/android-signing-key.md.",
+            e
+        )
+    } catch (e: IOException) {
+        // A directory named key.properties, or a file without read permission.
+        throw GradleException(
+            "\nandroid/key.properties can't be read: ${e.message}\n" +
+            "See android/key.properties.example and, at the repo root, docs/android-signing-key.md.",
+            e
+        )
+    }
+    return Properties().apply { load(StringReader(text.removePrefix("\uFEFF"))) }
 }
+
+val keyProperties = loadKeyProperties()
 
 // The release-signing fields android/key.properties must set (issue #157).
 val requiredKeyProperties = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
@@ -29,6 +63,44 @@ fun requireKeyProperties(): Map<String, String> {
         )
     }
     return requiredKeyProperties.associateWith { keyProperties.getProperty(it) }
+}
+
+// Resolves the storeFile value from android/key.properties to the keystore
+// (issue #163). Surrounding whitespace is trimmed, since a trailing space would
+// otherwise point at a file that doesn't exist, and a leading ~/ is expanded
+// to the user's home directory: $HOME, as in the shell, or the JVM's
+// user.home if HOME isn't an existing directory (unset, or a Cygwin-style
+// /home/... on Windows). Only ~/ is expanded, not ~, ~user/ or ~\. Other
+// relative paths resolve from android/app/, as before. Fails with the
+// resolved path if it's missing, a directory or unreadable, so a wrong path is
+// reported at configuration time rather than inside the signing task.
+// Only storeFile is normalised: the passwords and keyAlias are used exactly as
+// written (bar the leading spaces .properties always drops), since a password
+// may really end in spaces.
+fun resolveStoreFile(path: String): File {
+    val trimmed = path.trim()
+    val expanded = if (trimmed.startsWith("~/")) {
+        val home = System.getenv("HOME")?.takeIf {
+            it.isNotBlank() && File(it).isDirectory
+        } ?: System.getProperty("user.home")
+        home + trimmed.substring(1)
+    } else {
+        trimmed
+    }
+    val store = project.file(expanded)
+    val problem = when {
+        !store.exists() -> "not found"
+        !store.isFile -> "is not a file"
+        !store.canRead() -> "can't be read"
+        else -> null
+    }
+    if (problem != null) {
+        throw GradleException(
+            "\nandroid/key.properties storeFile $problem: ${store.absolutePath}\n" +
+            "See android/key.properties.example and, at the repo root, docs/android-signing-key.md."
+        )
+    }
+    return store
 }
 
 // Opt-in bypass for the release-signing guard below, for builders that sign
@@ -73,7 +145,7 @@ android {
             create("release") {
                 keyAlias = signing.getValue("keyAlias")
                 keyPassword = signing.getValue("keyPassword")
-                storeFile = file(signing.getValue("storeFile"))
+                storeFile = resolveStoreFile(signing.getValue("storeFile"))
                 storePassword = signing.getValue("storePassword")
             }
         }

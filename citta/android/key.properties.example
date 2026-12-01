@@ -1,3 +1,9 @@
+# Copy to android/key.properties (gitignored) and fill in. Save it as UTF-8.
+# storeFile may start with ~/ (your home directory); other relative paths
+# resolve from android/app/. Spaces around storeFile are ignored, but the
+# passwords and keyAlias are used exactly as written, trailing spaces included.
+# Leading spaces are always dropped: escape a leading space as \ (backslash,
+# space). A backslash starts an escape: write \\ for a literal backslash.
 storeFile=/path/to/citta-release.jks
 storePassword=your-store-password
 keyAlias=citta
