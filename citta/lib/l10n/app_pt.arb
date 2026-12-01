@@ -48,7 +48,7 @@
   "statsLongestStreak": "Maior sequência",
   "statsTotalSessions": "Total de sessões",
   "statsAverage": "Média",
-  "statsDays": "{count, plural, =1{dia} other{dias}}",
+  "statsDays": "{count, plural, =0{dias} =1{dia} other{dias}}",
   "@statsDays": {
     "placeholders": { "count": { "type": "num" } }
   },

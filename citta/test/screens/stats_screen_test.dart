@@ -8,6 +8,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:provider/provider.dart';
 
 import 'package:citta/l10n/app_localizations.dart';
+import 'package:citta/l10n/fallback_localizations_delegate.dart';
 import 'package:citta/models/config_model.dart';
 import 'package:citta/models/session_model.dart';
 import 'package:citta/models/timer_mode.dart';
@@ -76,16 +77,20 @@ SessionModel _session(String id, {DateTime? date}) => SessionModel(
       completedFully: true,
     );
 
-Widget _testApp(AppState appState) => ChangeNotifierProvider<AppState>.value(
+Widget _testApp(AppState appState, {Locale? locale}) =>
+    ChangeNotifierProvider<AppState>.value(
       value: appState,
-      child: const MaterialApp(
-        localizationsDelegates: [
+      child: MaterialApp(
+        locale: locale,
+        // Same delegates as main.dart, so app-only locales (he, sa, …) load.
+        localizationsDelegates: const [
           AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
+          FallbackMaterialLocalizationsDelegate(),
           GlobalWidgetsLocalizations.delegate,
+          FallbackCupertinoLocalizationsDelegate(),
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        home: StatsScreen(),
+        home: const StatsScreen(),
       ),
     );
 
@@ -290,6 +295,64 @@ void main() {
       expect(icon.color, isNot(AppColors.tertiary),
           reason:
               'the current-streak icon must not stay pinned to the light-theme literal under dark theme');
+    });
+  });
+
+  // Issue #158: the stat card draws the number and the statsDays unit side by
+  // side, so the unit must be the form that reads right after a digit.
+  group('StatsScreen — day unit next to the number', () {
+    late Directory tmpDir;
+    late AppState appState;
+
+    setUp(() async {
+      tmpDir = Directory.systemTemp.createTempSync('citta_stats_unit_test_');
+      appState = await _makeAndInit(tmpDir.path);
+    });
+
+    tearDown(() => tmpDir.deleteSync(recursive: true));
+
+    testWidgets('10. Hebrew 2-day streak shows "2 ימים", not the dual',
+        (tester) async {
+      await tester.pumpWidget(
+          _testApp(appState, locale: const Locale('he')));
+      await tester.pump();
+
+      // Two consecutive past days: longest streak 2, current streak 0.
+      await tester.runAsync(() async {
+        await appState.addSession(
+            _session('s1', date: DateTime(2024, 6, 1, 12)));
+        await appState.addSession(
+            _session('s2', date: DateTime(2024, 6, 2, 12)));
+      });
+      await tester.pump();
+
+      expect(appState.stats.longestStreak, 2);
+      // Total sessions also shows "2", so look inside the longest-streak card.
+      final longestCard = find
+          .ancestor(
+            of: find.byIcon(Icons.emoji_events),
+            matching: find.byType(Column),
+          )
+          .first;
+      expect(find.descendant(of: longestCard, matching: find.text('2')),
+          findsOneWidget);
+      expect(find.descendant(of: longestCard, matching: find.text('ימים')),
+          findsOneWidget);
+      expect(find.text('ימים'), findsNWidgets(2),
+          reason: 'both streak cards show the plural next to the number');
+      expect(find.text('יומיים'), findsNothing,
+          reason: 'the dual already means "two days"; "2 יומיים" doubles up');
+    });
+
+    testWidgets('11. Portuguese zero streak shows "0 dias", not "0 dia"',
+        (tester) async {
+      await tester.pumpWidget(
+          _testApp(appState, locale: const Locale('pt')));
+      await tester.pump();
+
+      expect(find.text('dias'), findsNWidgets(2),
+          reason: 'both zero-day streak cards use the plural');
+      expect(find.text('dia'), findsNothing);
     });
   });
 }
