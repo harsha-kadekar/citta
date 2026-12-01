@@ -48,7 +48,7 @@
   "statsLongestStreak": "ದೀರ್ಘ ಸ್ಟ್ರೀಕ್",
   "statsTotalSessions": "ಒಟ್ಟು ಸೆಷನ್‌ಗಳು",
   "statsAverage": "ಸರಾಸರಿ",
-  "statsDays": "{count, plural, =1{ದಿನ} other{ದಿನಗಳು}}",
+  "statsDays": "{count, plural, =0{ದಿನಗಳು} =1{ದಿನ} other{ದಿನಗಳು}}",
   "@statsDays": {
     "placeholders": { "count": { "type": "num" } }
   },

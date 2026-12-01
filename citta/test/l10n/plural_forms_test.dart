@@ -4,8 +4,8 @@ import 'package:citta/l10n/app_localizations.dart';
 
 // Issue #134 review: count-bearing strings must agree with the count. In
 // several locales the CLDR "one" category also covers 0 (pt: i = 0..1,
-// gu: i = 0 or n = 1, fr: i = 0,1), so an `=1{...}` branch alone would render
-// the singular for a count of 0, e.g. "0 citação própria".
+// gu and kn: i = 0 or n = 1, fr: i = 0,1), so an `=1{...}` branch alone would
+// render the singular for a count of 0, e.g. "0 citação própria".
 void main() {
   AppLocalizations l10n(String locale) =>
       lookupAppLocalizations(Locale(locale));
@@ -108,6 +108,48 @@ void main() {
       expected.forEach((count, form) {
         expect(he.statsDays(count), form, reason: 'count=$count');
       });
+    });
+
+    // Issue #166: Kannada CLDR "one" covers 0 (i = 0 or n = 1), so `=1{ದಿನ}`
+    // alone gave "0 ದಿನ"; an `=0` override keeps 0 plural.
+    test('Kannada uses the plural for 0 and 2+, the singular for 1', () {
+      final kn = l10n('kn');
+      const expected = {0: 'ದಿನಗಳು', 1: 'ದಿನ', 2: 'ದಿನಗಳು', 5: 'ದಿನಗಳು'};
+      expected.forEach((count, form) {
+        expect(kn.statsDays(count), form, reason: 'count=$count');
+      });
+    });
+
+    // Issue #166: a locale whose singular and plural differ must not show the
+    // singular for a zero streak, unless that is correct for the language.
+    // Scope: statsDays only; a locale counts as having a distinct plural if
+    // any of 2, 5 or 11 gives a form other than the singular.
+    // Other count strings are checked case by case in their own groups above.
+    test('no locale with a distinct plural shows the singular for 0', () {
+      // Locale -> its expected form for 0, asserted so a stale or mistyped
+      // exemption fails instead of silently hiding a locale.
+      const singularForZeroIsCorrect = {
+        // French uses the singular for 0 ("0 jour"); CLDR fr "one" is i = 0,1.
+        'fr': 'jour',
+        // Arabic has its own zero form, chosen deliberately in issue #156.
+        'ar': 'يوم',
+      };
+      singularForZeroIsCorrect.forEach((code, zeroForm) {
+        expect(l10n(code).statsDays(0), zeroForm, reason: 'exempt $code');
+      });
+      final offenders = <String>[];
+      for (final locale in AppLocalizations.supportedLocales) {
+        final code = locale.languageCode;
+        if (singularForZeroIsCorrect.containsKey(code)) continue;
+        final l = lookupAppLocalizations(locale);
+        final singular = l.statsDays(1);
+        final hasDistinctPlural =
+            [2, 5, 11].any((n) => l.statsDays(n) != singular);
+        if (hasDistinctPlural && l.statsDays(0) == singular) {
+          offenders.add(code);
+        }
+      }
+      expect(offenders, isEmpty);
     });
   });
 
