@@ -135,6 +135,7 @@ class AppLocalizationsKn extends AppLocalizations {
       locale: localeName,
       other: 'ದಿನಗಳು',
       one: 'ದಿನ',
+      zero: 'ದಿನಗಳು',
     );
     return '$_temp0';
   }
