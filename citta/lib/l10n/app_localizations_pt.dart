@@ -142,6 +142,7 @@ class AppLocalizationsPt extends AppLocalizations {
       locale: localeName,
       other: 'dias',
       one: 'dia',
+      zero: 'dias',
     );
     return '$_temp0';
   }

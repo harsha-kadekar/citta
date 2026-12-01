@@ -88,6 +88,27 @@ void main() {
         expect(ar.statsDays(count), form, reason: 'count=$count');
       });
     });
+
+    // Issue #158: Portuguese CLDR "one" covers 0, so `=1{dia}` alone gave
+    // "0 dia"; an `=0` override keeps 0 plural.
+    test('Portuguese uses the plural for 0 and 2+, the singular for 1', () {
+      final pt = l10n('pt');
+      const expected = {0: 'dias', 1: 'dia', 2: 'dias', 5: 'dias'};
+      expected.forEach((count, form) {
+        expect(pt.statsDays(count), form, reason: 'count=$count');
+      });
+    });
+
+    // Issue #158: the stat card always shows the number before the unit, so
+    // Hebrew keeps the plural ימים for 2 ("2 ימים"). The dual יומיים already
+    // means "two days" and would double up as "2 יומיים".
+    test('Hebrew uses the plural, not the dual, next to a shown number', () {
+      final he = l10n('he');
+      const expected = {0: 'ימים', 1: 'יום', 2: 'ימים', 3: 'ימים', 10: 'ימים'};
+      expected.forEach((count, form) {
+        expect(he.statsDays(count), form, reason: 'count=$count');
+      });
+    });
   });
 
   group('Other Russian and Arabic count strings (issue #156 audit)', () {
