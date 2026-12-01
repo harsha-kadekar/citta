@@ -1,5 +1,5 @@
 ---
-name: ship
+name: citta-ship
 description: Review, commit, and push all changes in the Citta project to GitHub
 ---
 
