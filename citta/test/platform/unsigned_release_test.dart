@@ -96,6 +96,27 @@ void main() {
       expect(bypass, isNot(contains('isBlank()')));
     });
 
+    test('with no key.properties, nothing fails before the guard', () {
+      // Issue #163: the UTF-8 check and the keystore check must only run
+      // when android/key.properties exists, so a build without it still
+      // reaches the guard above and its bypass.
+      final load = RegExp(r'\bfun loadKeyProperties\(\)[^{]*\{')
+          .firstMatch(gradle);
+      expect(load, isNotNull, reason: 'fun loadKeyProperties() not found');
+      expect(
+        gradle.substring(load!.end),
+        matches(RegExp(r'^\s*if \(!keyPropertiesFile\.exists\(\)\) '
+            r'return Properties\(\)')),
+        reason: 'loadKeyProperties() must return early with no file',
+      );
+      final signing = RegExp(
+        r'signingConfigs \{\s*if \(keyPropertiesFile\.exists\(\)\) \{'
+        r'[^}]*resolveStoreFile\(',
+      );
+      expect(gradle, matches(signing),
+          reason: 'resolveStoreFile() must run inside the exists() check');
+    });
+
     test('android/gradle.properties never sets the bypass', () {
       final props = File('android/gradle.properties').readAsStringSync();
       expect(props, isNot(contains(_gradleProperty)));
