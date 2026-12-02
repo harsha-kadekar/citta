@@ -1,0 +1,7 @@
+- Optional password encryption of your session history, with a recovery key and a change-password option
+- Encrypted export and import
+- First-launch setup to choose your language and theme
+- 7 color palettes; the theme now follows the system by default
+- Interrupted sessions are saved to your history
+- Many more of the app's strings translated in every language
+- First build signed with Citta's release key, under the new app ID com.hkadekar.citta
