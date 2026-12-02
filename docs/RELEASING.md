@@ -69,8 +69,13 @@ Copy this into the release PR description and tick each item.
 - [ ] On a branch `chore/release-vX.Y.Z`, update `version:` in
       `citta/pubspec.yaml` to `X.Y.Z+N`.
 - [ ] Add a row for `vX.Y.Z` to the [release history](#release-history)
-      below. Change nothing else in this commit.
-- [ ] Commit as `chore(release): bump version to X.Y.Z+N`.
+      below.
+- [ ] Add the store changelog
+      `fastlane/metadata/android/en-US/changelogs/<N>.txt` (500 characters
+      at most). F-Droid shows it as the release's "What's new", and
+      `citta/test/platform/fastlane_metadata_test.dart` fails without it.
+- [ ] Commit as `chore(release): bump version to X.Y.Z+N`. The bump commit
+      changes only these three files.
 - [ ] Open a PR, wait for CI to pass, and merge it to `master`.
 
 **Tag**
