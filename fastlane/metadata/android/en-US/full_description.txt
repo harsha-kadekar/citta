@@ -1,0 +1,34 @@
+Citta is a personal dhyana (meditation) tracker. It is local-first and minimalist: a calm timer, a place to reflect after each sit, and a quiet record of your practice. Everything stays on your device.
+
+<b>Timer</b>
+• Countdown or open-ended stopwatch mode
+• Start, end and optional interval bells, with 11 bundled bell sounds or an audio file of your own
+• Optional background music from your own audio file
+• If the app is closed in the middle of a session, the time you sat is still saved to your history
+
+<b>Reflect</b>
+• Write notes after each session, with Markdown formatting and tags
+• Browse your history, filter it by tag and open any session to read its notes
+
+<b>Consistency</b>
+• Current and longest streak, total sessions and average session length
+• A calendar view of the days you practiced
+
+<b>Daily quotes</b>
+• Verses from the Bhagavad Gita, Yoga Sutras, Upanishads, Ramayana, Mahabharata and classical subhashitas, shown in the original Sanskrit with a translation
+• Add your own favorite quotes
+
+<b>Make it yours</b>
+• Light, dark or system theme, with 7 color palettes
+• Interface available in 27 languages
+
+<b>Private by design</b>
+• No accounts, no analytics, no ads and no tracking
+• Works fully offline. The app does not request the INTERNET permission. (It declares ACCESS_NETWORK_STATE, added by its audio playback library, which cannot send or receive data.)
+• Optional password encryption of your session history, including each session's notes and tags (AES-256-GCM, with an Argon2id-derived key and a recovery key). Your settings (including your list of tags), your added quotes and the snapshot of a session in progress are not encrypted.
+
+<b>Your data, portable</b>
+• Stored on your device as human-readable JSON (your session history is encrypted instead if you turn on encryption)
+• Export through the system share sheet and import from a file you pick. With encryption on, you can also export an encrypted copy
+
+Citta is free and open source under the MIT License.
