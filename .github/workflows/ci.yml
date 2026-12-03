@@ -19,7 +19,7 @@ jobs:
           channel: stable
           flutter-version: 3.44.5
 
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
         working-directory: citta
 
       - run: flutter analyze
@@ -44,12 +44,27 @@ jobs:
           channel: stable
           flutter-version: 3.44.5
 
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
         working-directory: citta
 
       - name: Build debug APK
         run: flutter build apk --debug
         working-directory: citta
+
+      # Fail if the release runtime classpath (or pubspec.lock) pulls in a
+      # non-free library such as Play Services or Firebase, which F-Droid
+      # rejects (docs/fdroid-dependency-audit.md, issue #109). The debug
+      # build above generates the Gradle wrapper this step needs.
+      - name: List release runtime classpath
+        run: ./gradlew -q app:dependencies --configuration releaseRuntimeClasspath > ../build/release-runtime-classpath.txt
+        working-directory: citta/android
+
+      - name: Check for non-free dependencies
+        run: flutter test test/platform/nonfree_dependencies_test.dart
+        working-directory: citta
+        env:
+          # Fail, don't skip, if the report above is missing.
+          CITTA_REQUIRE_CLASSPATH_REPORT: "1"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -84,7 +99,7 @@ jobs:
           channel: stable
           flutter-version: 3.44.5
 
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
         working-directory: citta
 
       - name: Decode keystore
@@ -102,6 +117,20 @@ jobs:
       - name: Build debug APK
         run: flutter build apk --debug
         working-directory: citta
+
+      # Re-check the classpath of the build being published for non-free
+      # libraries (issue #109; the build job checks every push).
+      # Before the release build, so a bad tag fails fast.
+      - name: List release runtime classpath
+        run: ./gradlew -q app:dependencies --configuration releaseRuntimeClasspath > ../build/release-runtime-classpath.txt
+        working-directory: citta/android
+
+      - name: Check for non-free dependencies
+        run: flutter test test/platform/nonfree_dependencies_test.dart
+        working-directory: citta
+        env:
+          # Fail, don't skip, if the report above is missing.
+          CITTA_REQUIRE_CLASSPATH_REPORT: "1"
 
       - name: Build release APK
         run: flutter build apk --release

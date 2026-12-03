@@ -29,7 +29,8 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
-pubspec.lock
+# pubspec.lock is committed: F-Droid's scanner requires a lock next to
+# pubspec.yaml, and it pins what CI and F-Droid build (issue #109).
 
 # Symbolication related
 app.*.symbols

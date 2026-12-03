@@ -18,8 +18,10 @@ For each untracked file, decide:
 Common files to ALWAYS ignore (add to `citta/.gitignore` if not already there):
 - `/build/`, `.dart_tool/`, `.flutter-plugins`, `.flutter-plugins-dependencies`
 - `.idea/`, `*.iml`, `.vscode/`
-- `pubspec.lock` (already ignored)
 - Platform dirs: `/ios/`, `/linux/`, `/macos/`, `/windows/`, `/web/` (note: `/android/` is tracked in this project)
+
+Always commit `citta/pubspec.lock` (never ignore it): F-Droid's scanner requires it, and the
+non-free dependency check reads it (issue #109, docs/fdroid-dependency-audit.md).
 
 The `.claude/` directory is already handled by the user's global gitignore — do not touch it.
 
@@ -29,7 +31,9 @@ If any untracked files should be ignored, add them to `citta/.gitignore` before 
 ## 4. Run code review
 Invoke `/code-review` and work through every finding before proceeding:
 - For each CONFIRMED or PLAUSIBLE finding, apply the fix.
-- Re-run `flutter analyze` and `flutter test` after fixes to confirm nothing broke.
+- Re-run the `flutter-analyze` and `flutter-test` skills after fixes to confirm nothing broke.
+  They use the pinned Flutter (`scripts/flutter-pinned.sh`); another Flutter would rewrite
+  the committed `pubspec.lock` and CI's `--enforce-lockfile` would reject it.
 - Only move on when the review returns no actionable findings.
 
 ## 5. Run Codex review
@@ -40,7 +44,7 @@ Wait for the user to confirm completion, then read the newest entry in this chan
 review file, `docs/codex-review/issue-<N>.md`, where `<N>` is the issue being
 shipped. If the change isn't tied to an issue, or you can't tell which file the
 review went into, ask the user.
-- If it reports findings, apply fixes and re-run `flutter analyze` and `flutter test`.
+- If it reports findings, apply fixes and re-run the `flutter-analyze` and `flutter-test` skills (pinned Flutter, as in step 4).
 - Repeat until the newest entry in that file reports no findings.
 - Only move on when the file confirms a clean review.
 

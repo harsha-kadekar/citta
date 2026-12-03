@@ -193,8 +193,12 @@ Prompt for each subagent (fill in `<N>`, `<repo>`, `<title>`, `<worktree>`,
 > `flutter-analyze` skills, from inside this worktree, never from the main
 > checkout at /home/harsha/workspace/Citta. Your shell's directory can reset
 > between commands, so start every git, test and review command with
-> `cd <worktree> &&`. Run `flutter pub get` in `citta/` once before your first
-> test run. Never edit `ISSUES_STATUS.md`.
+> `cd <worktree> &&`. Run `../scripts/flutter-pinned.sh pub get` in `citta/`
+> once before your first test run. With an unchanged `pubspec.yaml` it leaves
+> the committed `citta/pubspec.lock` as is; if the issue changes
+> `pubspec.yaml`, the regenerated lock is part of the issue and goes in its
+> commit (CI's `--enforce-lockfile` fails otherwise). Never edit
+> `ISSUES_STATUS.md`.
 >
 > **Review targeting.** Before any review, run
 > `cd <worktree> && realpath . && git rev-parse --show-toplevel` and check that
