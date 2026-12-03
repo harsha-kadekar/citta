@@ -5,4 +5,6 @@ java = "17"
 # them together. citta/test/platform/flutter_version_pin_test.dart checks
 # this, and scripts/flutter-pinned.sh refuses any other Flutter (and fails
 # if the Java above isn't installed).
+# F-Droid's recipe reads this line too (docs/fdroid-build.md), so keep its
+# form.
 flutter = "3.44.5"
