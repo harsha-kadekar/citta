@@ -246,6 +246,9 @@ user explicitly asks to commit and/or open a PR:
   examples), where `<type>` is a Conventional Commits type (`feat`, `fix`, `refactor`,
   ...).
 - Stage only the files relevant to this issue by name — never `git add -A`.
+  If the issue changed `citta/pubspec.yaml` (or the Flutter pin), the
+  regenerated `citta/pubspec.lock` is one of those files: CI runs
+  `flutter pub get --enforce-lockfile` and fails on a stale lock.
 - Commit with a Conventional Commits message and the `Co-Authored-By` trailer.
 - **One issue, one commit.** The branch holds exactly one commit for the issue.
   Every later change (review fixes, CI fixes, conflict resolution, PR review
