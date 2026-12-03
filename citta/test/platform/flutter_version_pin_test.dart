@@ -488,4 +488,323 @@ jobs:
       });
     }
   });
+
+  // Issue #110: F-Droid's build server has no mise, so the draft recipe in
+  // docs/fdroid-build.md checks out the Flutter version it reads from
+  // citta/mise.toml. These tests run that recipe's own commands.
+  group('F-Droid recipe', () {
+    late String recipe;
+    setUp(() => recipe = fdroidRecipe(File(_fdroidDocPath).readAsStringSync()));
+
+    test('builds from citta/, where it reads mise.toml', () {
+      expect(recipeValue(recipe, 'subdir'), 'citta');
+    });
+
+    test('takes Flutter from the stable srclib, never a hardcoded tag', () {
+      expect(recipeList(recipe, 'srclibs'), ['flutter@stable']);
+      expect(File(_fdroidDocPath).readAsStringSync(),
+          isNot(matches(RegExp(r'flutter@\d'))),
+          reason: 'a hardcoded flutter@<version> goes stale on the next '
+              'bump; the recipe must read citta/mise.toml instead');
+    });
+
+    test('spots a Flutter or Dart that is not the srclib\'s', () {
+      for (final other in [
+        'flutter build apk',
+        'command -v flutter',
+        r'export FLUTTER=$(which flutter)',
+        'cd .. && flutter pub get',
+        'flutter>build.log build apk',
+        r'\flutter build apk',
+        'cmd <flutter',
+        'x="flutter"',
+        '/opt/flutter/bin/flutter build apk --release',
+        '~/flutter/bin/flutter pub get',
+        'dart run build_runner build',
+        r'$$flutter$$/bin/flutter pub get && dart format .',
+      ]) {
+        expect(nonSrclibSdkCalls(other), isNotEmpty, reason: other);
+      }
+      for (final pinned in [
+        r'$$flutter$$/bin/flutter build apk',
+        r'$$flutter$$/bin/dart run build_runner build',
+        r'git -C $$flutter$$ checkout -f "$FLUTTER_VERSION"',
+        r'FLUTTER_VERSION=${FLUTTER_VERSION%-stable}',
+        'flutter@stable',
+        r'export PUB_CACHE=$(pwd)/.pub-cache',
+      ]) {
+        expect(nonSrclibSdkCalls(pinned), isEmpty, reason: pinned);
+      }
+    });
+
+    test('refuses to read a list item it cannot parse, not skip the rest', () {
+      const yaml =
+          '    prebuild:\n      - >-\n        folded\n      - flutter pub get\n';
+      expect(() => recipeList(yaml, 'prebuild'), throwsStateError);
+    });
+
+    test('ends a list at a sibling key that follows a "- key:" header', () {
+      const yaml =
+          '  - srclibs:\n      - flutter@stable\n    prebuild:\n      - x\n';
+      expect(recipeList(yaml, 'srclibs'), ['flutter@stable']);
+    });
+
+    test('refuses to read a list whose key is missing', () {
+      expect(() => recipeList('    build:\n      - x\n', 'prebuild'),
+          throwsStateError);
+    });
+
+    test('ends a list at the next build entry, even one with a comment', () {
+      const yaml = '    build:\n      - x\n  - versionName: 0.5.0  # hotfix\n';
+      expect(recipeList(yaml, 'build'), ['x']);
+    });
+
+    test('refuses a list item with a trailing YAML comment', () {
+      const yaml = '    prebuild:\n      - a=1  # set a\n      - b=2\n';
+      expect(() => recipeList(yaml, 'prebuild'), throwsStateError);
+    });
+
+    test('checks the lockfile again in build, after the source scan', () {
+      final build = recipeList(recipe, 'build');
+      final pubGet =
+          build.indexOf(r'$$flutter$$/bin/flutter pub get --enforce-lockfile');
+      final apk = build.indexWhere(
+          (c) => c.startsWith(r'$$flutter$$/bin/flutter build apk'));
+      expect(pubGet, isNonNegative);
+      expect(pubGet, lessThan(apk));
+    });
+
+    test('runs only the srclib\'s flutter, never one from PATH', () {
+      final commands = [
+        ...recipeList(recipe, 'prebuild'),
+        ...recipeList(recipe, 'build'),
+      ];
+      expect(commands.expand(nonSrclibSdkCalls), isEmpty);
+      expect(recipeList(recipe, 'build'),
+          contains(startsWith(r'$$flutter$$/bin/flutter build apk')));
+    });
+
+    group('pin checkout', skip: _bash == null, () {
+      test('checks out exactly the version citta/mise.toml pins', () {
+        final pin = miseFlutterPin(File(_miseTomlPath).readAsStringSync());
+        final run =
+            runPinCheckout(recipe, File(_miseTomlPath).readAsStringSync());
+
+        expect(run.exitCode, 0, reason: run.stderr);
+        expect(run.gitCalls, ['-C /srclib/flutter checkout -f $pin']);
+      });
+
+      test('drops mise\'s -stable channel suffix', () {
+        final run =
+            runPinCheckout(recipe, '[tools]\nflutter = "9.8.7-stable"\n');
+
+        expect(run.exitCode, 0, reason: run.stderr);
+        expect(run.gitCalls, ['-C /srclib/flutter checkout -f 9.8.7']);
+      });
+
+      test('ignores a flutter key outside the [tools] table', () {
+        final run = runPinCheckout(
+            recipe, '[env]\nflutter = "/opt/x"\n[tools]\nflutter = "9.8.7"\n');
+
+        expect(run.exitCode, 0, reason: run.stderr);
+        expect(run.gitCalls, ['-C /srclib/flutter checkout -f 9.8.7']);
+      });
+
+      test('stays in [tools] past a bracket line that is not a header', () {
+        final run = runPinCheckout(recipe,
+            '[tools]\nx = [\n  [\n    1,\n  ],\n]\nflutter = "9.8.7"\n');
+
+        expect(run.exitCode, 0, reason: run.stderr);
+        expect(run.gitCalls, ['-C /srclib/flutter checkout -f 9.8.7']);
+      });
+
+      test('reads a [ tools ] header with spaces inside the brackets', () {
+        final run = runPinCheckout(recipe, '[ tools ]\nflutter = "9.8.7"\n');
+
+        expect(run.exitCode, 0, reason: run.stderr);
+        expect(run.gitCalls, ['-C /srclib/flutter checkout -f 9.8.7']);
+      });
+
+      test('rejects a pin the wrapper would reject, such as mise\'s table form',
+          () {
+        for (final toml in [
+          '[tools]\nflutter = { version = "3.44.5" }\n',
+          '[tools]\nflutter = "3.44.5\n',
+        ]) {
+          expect(miseFlutterPin(toml), isNull,
+              reason: 'the wrapper and its Dart mirror reject $toml');
+
+          final run = runPinCheckout(recipe, toml);
+
+          expect(run.exitCode, isNot(0),
+              reason: 'F-Droid must not build a pin local runs refuse: $toml');
+          expect(run.gitCalls, isEmpty, reason: toml);
+        }
+      });
+
+      test('rejects a channel or branch name instead of an exact version', () {
+        for (final pin in ['stable', 'beta', 'master', '3.44', '3.44.x']) {
+          final run = runPinCheckout(recipe, '[tools]\nflutter = "$pin"\n');
+
+          expect(run.exitCode, isNot(0), reason: pin);
+          expect(run.gitCalls, isEmpty, reason: pin);
+        }
+      });
+
+      test('fails the build instead of using stable HEAD when there is no pin',
+          () {
+        final run = runPinCheckout(recipe, '[tools]\njava = "17"\n');
+
+        expect(run.exitCode, isNot(0));
+        expect(run.gitCalls, isEmpty);
+        expect(run.reachedNext, isFalse);
+      });
+
+      test('stops on a bad pin even when the shell does not exit on errors',
+          () {
+        for (final toml in [
+          '[tools]\njava = "17"\n',
+          '[tools]\nflutter = "3.44"\n'
+        ]) {
+          final run = runPinCheckout(recipe, toml, errexit: false);
+
+          expect(run.exitCode, isNot(0), reason: toml);
+          expect(run.gitCalls, isEmpty, reason: toml);
+          expect(run.reachedNext, isFalse, reason: toml);
+        }
+      });
+
+      test('stops when the pinned tag cannot be checked out, even without -e',
+          () {
+        for (final errexit in [true, false]) {
+          final run = runPinCheckout(recipe, '[tools]\nflutter = "9.8.7"\n',
+              errexit: errexit, gitExitCode: 1);
+
+          expect(run.exitCode, isNot(0), reason: 'errexit: $errexit');
+          expect(run.reachedNext, isFalse, reason: 'errexit: $errexit');
+        }
+      });
+    });
+  });
+}
+
+const _fdroidDocPath = '../docs/fdroid-build.md';
+const _recipeStart = '<!-- fdroid-recipe:start -->';
+const _recipeEnd = '<!-- fdroid-recipe:end -->';
+
+/// A `flutter` or `dart` command word, with whatever path precedes it.
+final _sdkCall =
+    RegExp('(?:^|[\\s;&|(`"\'=<>])\\\\?([^\\s;&|(`"\'=<>]*/)?(flutter|dart)'
+        '(?=\$|[\\s;&|)`"\'<>])');
+
+/// The `flutter` and `dart` calls in [command] that don't run the srclib's
+/// `$$flutter$$/bin/` copy (one from PATH or from any other path).
+List<String> nonSrclibSdkCalls(String command) => [
+      for (final m in _sdkCall.allMatches(command))
+        if (m.group(1) != r'$$flutter$$/bin/')
+          '${m.group(1) ?? ''}${m.group(2)}',
+    ];
+
+/// The YAML code block between the recipe markers in docs/fdroid-build.md.
+String fdroidRecipe(String doc) {
+  final start = doc.indexOf(_recipeStart);
+  final end = doc.indexOf(_recipeEnd);
+  if (start < 0 || end < start) {
+    throw StateError('docs/fdroid-build.md has no $_recipeStart block');
+  }
+  final block = doc.substring(start + _recipeStart.length, end);
+  final fence = RegExp(r'```ya?ml\n([\s\S]*?)```').firstMatch(block);
+  if (fence == null) throw StateError('the recipe block has no ```yaml fence');
+  return fence.group(1)!;
+}
+
+/// The scalar value of `key:` in the recipe's build entry.
+String? recipeValue(String recipe, String key) =>
+    RegExp('^\\s*-?\\s*$key:\\s*(\\S.*?)\\s*\$', multiLine: true)
+        .firstMatch(recipe)
+        ?.group(1);
+
+/// The items of the `key:` block list in the recipe's build entry, as plain
+/// YAML scalars (the recipe keeps them unquoted so this stays simple).
+List<String> recipeList(String recipe, String key) {
+  final lines = recipe.split('\n');
+  final header = RegExp('^(\\s*(?:-\\s+)?)$key:\\s*\$');
+  final items = <String>[];
+  int? keyIndent;
+  for (final line in lines) {
+    if (keyIndent == null) {
+      final m = header.firstMatch(line);
+      // The key's own column, past any "- " that opens a build entry.
+      if (m != null) keyIndent = m.group(1)!.length;
+      continue;
+    }
+    if (line.trim().isEmpty || line.trimLeft().startsWith('#')) continue;
+    final indent = line.length - line.trimLeft().length;
+    final item = RegExp(r'^\s*- (.*)$').firstMatch(line);
+    // A sibling key or the next build entry ends the list.
+    if (indent < keyIndent || (indent == keyIndent && item == null)) break;
+    if (item == null || item.group(1)!.contains(RegExp(r'\s#'))) {
+      throw StateError('cannot read "$key" item line "$line"; keep the '
+          'recipe\'s list items as one-line plain scalars with no comments');
+    }
+    items.add(item.group(1)!.trim());
+  }
+  if (keyIndent == null) {
+    throw StateError('the recipe has no "$key:" list');
+  }
+  return items;
+}
+
+/// Runs the recipe's prebuild commands up to and including the Flutter
+/// checkout the way fdroidserver's prepare_source does (joined with `; `
+/// under `bash -e -u -o pipefail`, with `$$flutter$$` replaced by the srclib's
+/// path), in a directory holding [miseToml], with a fake `git` that logs its
+/// arguments and exits with [gitExitCode]. A marker command runs after the
+/// checkout, so [reachedNext] tells whether the build would have gone on.
+/// With [errexit] false the shell runs without `-e`, so the recipe's own
+/// guards must stop the build.
+({int exitCode, String stderr, List<String> gitCalls, bool reachedNext})
+    runPinCheckout(String recipe, String miseToml,
+        {bool errexit = true, int gitExitCode = 0}) {
+  final prebuild = recipeList(recipe, 'prebuild');
+  final checkout = prebuild.indexWhere((c) => c.contains(' checkout '));
+  if (checkout < 0) throw StateError('the prebuild has no flutter checkout');
+  final script = prebuild
+      .take(checkout + 1)
+      .followedBy([r'echo next > "$CITTA_NEXT_MARKER"'])
+      .join('; ')
+      .replaceAll(r'$$flutter$$', '/srclib/flutter');
+
+  final dir = Directory.systemTemp.createTempSync('citta_fdroid_recipe_');
+  try {
+    File('${dir.path}/mise.toml').writeAsStringSync(miseToml);
+    final bin = Directory('${dir.path}/bin')..createSync();
+    final gitLog = '${dir.path}/git.log';
+    File('${bin.path}/git').writeAsStringSync(
+        '#!/bin/sh\necho "\$*" >> "$gitLog"\nexit $gitExitCode\n');
+    final marker = '${dir.path}/next';
+    final chmod = Process.runSync('chmod', ['+x', '${bin.path}/git']);
+    if (chmod.exitCode != 0) throw StateError('chmod: ${chmod.stderr}');
+    final result = Process.runSync(
+      _bash!,
+      [if (errexit) '-e', '-u', '-o', 'pipefail', '-c', script],
+      workingDirectory: dir.path,
+      environment: {
+        'PATH':
+            '${bin.path}:${Platform.environment['PATH'] ?? '/usr/bin:/bin'}',
+        'CITTA_NEXT_MARKER': marker,
+      },
+    );
+    final log = File(gitLog);
+    return (
+      exitCode: result.exitCode,
+      stderr: result.stderr as String,
+      gitCalls: log.existsSync()
+          ? log.readAsLinesSync().where((l) => l.isNotEmpty).toList()
+          : <String>[],
+      reachedNext: File(marker).existsSync(),
+    );
+  } finally {
+    dir.deleteSync(recursive: true);
+  }
 }

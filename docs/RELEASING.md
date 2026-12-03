@@ -105,6 +105,9 @@ Copy this into the release PR description and tick each item.
 - [ ] **F-Droid** (once Citta is listed): nothing to do for a normal
       release. F-Droid picks up the new tag through auto-update. Check that
       the build shows up on F-Droid within a few days.
+      F-Droid builds with the Flutter version `citta/mise.toml` pins at the
+      tag, so a Flutter bump needs no fdroiddata change
+      ([fdroid-build.md](fdroid-build.md)).
 - [ ] **Google Play** (once Citta is listed): build an app bundle from the tag
       (`flutter build appbundle --release`), upload it to the Play Console,
       and roll it out.

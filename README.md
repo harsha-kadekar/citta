@@ -31,6 +31,8 @@ A personal dhyana (meditation) tracking app. Local-first, data-portable, minimal
   pin, without the wrapper's version check.
   To move to a newer Flutter, bump `citta/mise.toml` and every `flutter-version`
   in `.github/workflows/` together; a test fails if they differ.
+  F-Droid's build reads the same pin (see
+  [docs/fdroid-build.md](docs/fdroid-build.md)).
 - iOS Simulator or Android Emulator
 
 ### Setup
