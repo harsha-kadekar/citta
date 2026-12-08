@@ -489,12 +489,35 @@ jobs:
     }
   });
 
-  // Issue #110: F-Droid's build server has no mise, so the draft recipe in
-  // docs/fdroid-build.md checks out the Flutter version it reads from
-  // citta/mise.toml. These tests run that recipe's own commands.
+  // Issue #110: F-Droid's build server has no mise, so the recipe in
+  // fdroid/metadata/com.hkadekar.citta.yml (issue #116) checks out the Flutter
+  // version it reads from citta/mise.toml. These tests run that recipe's own
+  // commands.
   group('F-Droid recipe', () {
     late String recipe;
-    setUp(() => recipe = fdroidRecipe(File(_fdroidDocPath).readAsStringSync()));
+    setUp(() => recipe =
+        newestBuildEntry(File(_fdroidMetadataPath).readAsStringSync()));
+
+    test('reads the newest build entry, the one F-Droid builds', () {
+      const metadata = 'Builds:\n'
+          '  - versionName: 0.4.0\n'
+          '    build:\n'
+          '      - old\n'
+          '  - versionName: 0.5.0\n'
+          '    build:\n'
+          '      - new\n'
+          '\n'
+          'AutoUpdateMode: Version\n';
+      final entry = newestBuildEntry(metadata);
+      expect(recipeValue(entry, 'versionName'), '0.5.0');
+      expect(recipeList(entry, 'build'), ['new']);
+      expect(entry, isNot(contains('AutoUpdateMode')));
+      expect(() => newestBuildEntry('Builds: []\n'), throwsStateError);
+
+      final disabled = metadata.replaceFirst(
+          '      - new\n', '      - new\n    disable: broken\n');
+      expect(recipeValue(newestBuildEntry(disabled), 'versionName'), '0.4.0');
+    });
 
     test('builds from citta/, where it reads mise.toml', () {
       expect(recipeValue(recipe, 'subdir'), 'citta');
@@ -502,8 +525,7 @@ jobs:
 
     test('takes Flutter from the stable srclib, never a hardcoded tag', () {
       expect(recipeList(recipe, 'srclibs'), ['flutter@stable']);
-      expect(File(_fdroidDocPath).readAsStringSync(),
-          isNot(matches(RegExp(r'flutter@\d'))),
+      expect(recipe, isNot(matches(RegExp(r'flutter@\d'))),
           reason: 'a hardcoded flutter@<version> goes stale on the next '
               'bump; the recipe must read citta/mise.toml instead');
     });
@@ -688,9 +710,7 @@ jobs:
   });
 }
 
-const _fdroidDocPath = '../docs/fdroid-build.md';
-const _recipeStart = '<!-- fdroid-recipe:start -->';
-const _recipeEnd = '<!-- fdroid-recipe:end -->';
+const _fdroidMetadataPath = '../fdroid/metadata/com.hkadekar.citta.yml';
 
 /// A `flutter` or `dart` command word, with whatever path precedes it.
 final _sdkCall =
@@ -705,17 +725,27 @@ List<String> nonSrclibSdkCalls(String command) => [
           '${m.group(1) ?? ''}${m.group(2)}',
     ];
 
-/// The YAML code block between the recipe markers in docs/fdroid-build.md.
-String fdroidRecipe(String doc) {
-  final start = doc.indexOf(_recipeStart);
-  final end = doc.indexOf(_recipeEnd);
-  if (start < 0 || end < start) {
-    throw StateError('docs/fdroid-build.md has no $_recipeStart block');
+/// The newest enabled entry of the metadata file's `Builds:` list: the one
+/// `fdroid build -l` and scripts/fdroid-local-build.sh build (entries with
+/// `disable:` are skipped). It ends at the next entry or top-level key.
+String newestBuildEntry(String metadata) {
+  final starts = RegExp(r'^  - versionName:', multiLine: true)
+      .allMatches(metadata)
+      .map((m) => m.start)
+      .toList();
+  final entries = [
+    for (var i = 0; i < starts.length; i++)
+      () {
+        final rest = metadata.substring(
+            starts[i], i + 1 < starts.length ? starts[i + 1] : null);
+        final end = RegExp(r'^\S', multiLine: true).firstMatch(rest);
+        return end == null ? rest : rest.substring(0, end.start);
+      }(),
+  ].where((e) => !RegExp(r'^    disable:', multiLine: true).hasMatch(e));
+  if (entries.isEmpty) {
+    throw StateError('the metadata has no enabled build entry');
   }
-  final block = doc.substring(start + _recipeStart.length, end);
-  final fence = RegExp(r'```ya?ml\n([\s\S]*?)```').firstMatch(block);
-  if (fence == null) throw StateError('the recipe block has no ```yaml fence');
-  return fence.group(1)!;
+  return entries.last;
 }
 
 /// The scalar value of `key:` in the recipe's build entry.

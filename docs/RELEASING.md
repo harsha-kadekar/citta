@@ -144,7 +144,10 @@ Copy this into the release PR description and tick each item.
       the build shows up on F-Droid within a few days.
       F-Droid builds with the Flutter version `citta/mise.toml` pins at the
       tag, so a Flutter bump needs no fdroiddata change
-      ([fdroid-build.md](fdroid-build.md)).
+      ([fdroid-build.md](fdroid-build.md)). If the release changes the
+      Android build or `fdroid/metadata/com.hkadekar.citta.yml`, run
+      `scripts/fdroid-local-build.sh --ref vX.Y.Z` first to check that
+      F-Droid's recipe still builds it.
 - [ ] **Google Play** (once Citta is listed): build an app bundle from the tag
       (`flutter build appbundle --release`), upload it to the Play Console,
       and roll it out. To upload the store listing too, use the copy from
