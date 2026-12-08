@@ -132,13 +132,23 @@ Copy this into the release PR description and tick each item.
 
 **Publish**
 
-- [ ] Watch the `release` job (`gh run watch`). It verifies the tag, the
-      privacy manifest and the signing key, then creates the GitHub Release
-      with `app-debug.apk` and `app-release.apk`.
+- [ ] Watch the `release` job (`gh run watch`). It verifies the tag, builds
+      the release at F-Droid's build paths and checks its privacy manifest
+      and signing key. It then builds the tag again, unsigned, and requires
+      `apksigcopier compare` to match the two
+      ([fdroid-build.md](fdroid-build.md#reproducible-builds)). Only then does
+      it create the GitHub Release with `app-debug.apk` and
+      `app-release.apk`. If the comparison fails, nothing is published: fix
+      the cause in a new release. The tag stays (tags are immutable), so
+      F-Droid's auto-update still tries that version and its build fails,
+      since `Binaries` finds no APK. That version is skipped on F-Droid;
+      the next release replaces it.
 - [ ] Download `app-release.apk` from the release and confirm the signer:
       `scripts/verify-release-key.sh app-release.apk` prints `OK`
       (see [android-signing-key.md](android-signing-key.md)).
-- [ ] Add release notes to the GitHub Release.
+- [ ] Add release notes to the GitHub Release. Never rename, replace or
+      delete its `app-release.apk`: F-Droid's `Binaries` URL downloads it by
+      that name and checks its own build against it.
 - [ ] **F-Droid** (once Citta is listed): nothing to do for a normal
       release. F-Droid picks up the new tag through auto-update. Check that
       the build shows up on F-Droid within a few days.

@@ -10,6 +10,7 @@ AutoName: Citta
 
 RepoType: git
 Repo: https://github.com/harsha-kadekar/citta.git
+Binaries: https://github.com/harsha-kadekar/citta/releases/download/v%v/app-release.apk
 
 Builds:
   - versionName: 0.4.0
@@ -34,6 +35,8 @@ Builds:
       - export CITTA_ALLOW_UNSIGNED=1
       - $$flutter$$/bin/flutter pub get --enforce-lockfile
       - $$flutter$$/bin/flutter build apk --release
+
+AllowedAPKSigningKeys: cee3a0e0f1f4b435be8541364111270dc283f8b4742d8ca138e407336dcb6716
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9.]+$
