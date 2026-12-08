@@ -1,0 +1,34 @@
+Citta ist ein persönlicher Dhyana-Tracker (Meditation). Die App arbeitet lokal und minimalistisch: ein ruhiger Timer, ein Ort zum Reflektieren nach jeder Sitzung und eine stille Aufzeichnung Ihrer Praxis. Alles bleibt auf Ihrem Gerät.
+
+<b>Timer</b>
+• Countdown oder offene Stoppuhr
+• Start-, End- und optionale Intervallglocken, mit 11 mitgelieferten Glockenklängen oder einer eigenen Audiodatei
+• Optionale Hintergrundmusik aus einer eigenen Audiodatei
+• Wird die App mitten in einer Sitzung geschlossen, wird die gesessene Zeit trotzdem in Ihrem Verlauf gespeichert
+
+<b>Reflektieren</b>
+• Schreiben Sie nach jeder Sitzung Notizen, mit Markdown-Formatierung und Tags
+• Durchsuchen Sie Ihren Verlauf, filtern Sie ihn nach Tag und öffnen Sie jede Sitzung, um ihre Notizen zu lesen
+
+<b>Beständigkeit</b>
+• Aktuelle und längste Serie, Gesamtzahl der Sitzungen und durchschnittliche Sitzungsdauer
+• Eine Kalenderansicht der Tage, an denen Sie praktiziert haben
+
+<b>Tägliche Zitate</b>
+• Verse aus der Bhagavad Gita, den Yoga-Sutras, den Upanishaden, dem Ramayana, dem Mahabharata und klassischen Subhashitas, im Sanskrit-Original mit Übersetzung
+• Fügen Sie Ihre eigenen Lieblingszitate hinzu
+
+<b>Ganz nach Ihrem Geschmack</b>
+• Helles, dunkles oder System-Design, mit 7 Farbpaletten
+• Oberfläche in 27 Sprachen verfügbar
+
+<b>Privat von Grund auf</b>
+• Keine Konten, keine Analysen, keine Werbung und kein Tracking
+• Funktioniert vollständig offline. Die App fordert die Berechtigung INTERNET nicht an. (Sie deklariert ACCESS_NETWORK_STATE, das ihre Audiowiedergabe-Bibliothek hinzufügt und mit dem sich keine Daten senden oder empfangen lassen.)
+• Optionale Passwortverschlüsselung Ihres Sitzungsverlaufs, einschließlich der Notizen und Tags jeder Sitzung (AES-256-GCM, mit einem per Argon2id abgeleiteten Schlüssel und einem Wiederherstellungsschlüssel). Ihre Einstellungen (einschließlich Ihrer Tag-Liste), Ihre hinzugefügten Zitate und der Zwischenstand einer laufenden Sitzung werden nicht verschlüsselt.
+
+<b>Ihre Daten, portabel</b>
+• Auf Ihrem Gerät als menschenlesbares JSON gespeichert (Ihr Sitzungsverlauf wird stattdessen verschlüsselt, wenn Sie die Verschlüsselung aktivieren)
+• Export über das Teilen-Menü des Systems und Import aus einer Datei Ihrer Wahl. Bei aktivierter Verschlüsselung können Sie auch eine verschlüsselte Kopie exportieren
+
+Citta ist freie und quelloffene Software unter der MIT-Lizenz.

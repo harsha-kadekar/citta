@@ -1,0 +1,34 @@
+Citta è un diario personale di dhyana (meditazione). Funziona in locale ed è minimalista: un timer tranquillo, uno spazio per riflettere dopo ogni seduta e una traccia discreta della tua pratica. Tutto resta sul tuo dispositivo.
+
+<b>Timer</b>
+• Modalità conto alla rovescia o cronometro senza limite
+• Campane di inizio, di fine e d'intervallo facoltative, con 11 suoni di campana inclusi o un tuo file audio
+• Musica di sottofondo facoltativa da un tuo file audio
+• Se l'app viene chiusa a metà seduta, il tempo in cui hai meditato viene comunque salvato nella cronologia
+
+<b>Rifletti</b>
+• Scrivi note dopo ogni seduta, con formattazione Markdown e tag
+• Sfoglia la cronologia, filtrala per tag e apri qualsiasi seduta per leggerne le note
+
+<b>Costanza</b>
+• Serie attuale e serie più lunga, sedute totali e durata media delle sedute
+• Una vista a calendario dei giorni in cui hai praticato
+
+<b>Citazioni quotidiane</b>
+• Versi dalla Bhagavad Gita, dagli Yoga Sutra, dalle Upanishad, dal Ramayana, dal Mahabharata e dai subhashita classici, nel sanscrito originale con una traduzione
+• Aggiungi le tue citazioni preferite
+
+<b>Su misura per te</b>
+• Tema chiaro, scuro o di sistema, con 7 tavolozze di colori
+• Interfaccia disponibile in 27 lingue
+
+<b>Riservata per progettazione</b>
+• Niente account, niente statistiche d'uso, niente pubblicità e nessun tracciamento
+• Funziona completamente offline. L'app non richiede l'autorizzazione INTERNET. (Dichiara ACCESS_NETWORK_STATE, aggiunta dalla sua libreria di riproduzione audio, che non può inviare né ricevere dati.)
+• Crittografia facoltativa con password della cronologia delle sedute, comprese le note e i tag di ogni seduta (AES-256-GCM, con una chiave derivata tramite Argon2id e una chiave di recupero). Le impostazioni (incluso l'elenco dei tag), le citazioni aggiunte e l'istantanea di una seduta in corso non vengono crittografate.
+
+<b>I tuoi dati, portabili</b>
+• Salvati sul dispositivo come JSON leggibile (se attivi la crittografia, la cronologia delle sedute viene invece crittografata)
+• Esporta tramite il menu di condivisione di sistema e importa da un file a tua scelta. Con la crittografia attiva puoi anche esportare una copia crittografata
+
+Citta è software libero e open source con licenza MIT.

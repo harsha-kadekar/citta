@@ -1,0 +1,34 @@
+Citta é um registro pessoal de dhyana (meditação). É local e minimalista: um timer tranquilo, um espaço para refletir depois de cada sessão e um registro discreto da sua prática. Tudo fica no seu aparelho.
+
+<b>Timer</b>
+• Modo contagem regressiva ou cronômetro sem limite
+• Sinos de início, de fim e de intervalo opcionais, com 11 sons de sino incluídos ou um arquivo de áudio seu
+• Música de fundo opcional a partir de um arquivo de áudio seu
+• Se o app for fechado no meio de uma sessão, o tempo que você meditou é salvo no seu histórico mesmo assim
+
+<b>Reflita</b>
+• Escreva notas depois de cada sessão, com formatação Markdown e tags
+• Navegue pelo seu histórico, filtre por tag e abra qualquer sessão para ler as notas dela
+
+<b>Constância</b>
+• Sequência atual e mais longa, total de sessões e duração média das sessões
+• Uma visualização em calendário dos dias em que você praticou
+
+<b>Citações diárias</b>
+• Versos do Bhagavad Gita, dos Yoga Sutras, dos Upanishads, do Ramayana, do Mahabharata e de subhashitas clássicos, no sânscrito original com uma tradução
+• Adicione suas próprias citações favoritas
+
+<b>Do seu jeito</b>
+• Tema claro, escuro ou do sistema, com 7 paletas de cores
+• Interface disponível em 27 idiomas
+
+<b>Privado por princípio</b>
+• Sem contas, sem análises de uso, sem anúncios e sem rastreamento
+• Funciona totalmente offline. O app não solicita a permissão INTERNET. (Ele declara ACCESS_NETWORK_STATE, adicionada pela biblioteca de reprodução de áudio, que não consegue enviar nem receber dados.)
+• Criptografia opcional com senha do seu histórico de sessões, incluindo as notas e tags de cada sessão (AES-256-GCM, com uma chave derivada por Argon2id e uma chave de recuperação). Suas configurações (incluindo sua lista de tags), as citações que você adicionou e o registro de uma sessão em andamento não são criptografados.
+
+<b>Seus dados, portáteis</b>
+• Armazenados no seu aparelho em JSON legível por pessoas (se você ativar a criptografia, seu histórico de sessões é criptografado)
+• Exporte pelo menu de compartilhamento do sistema e importe de um arquivo que você escolher. Com a criptografia ativada, você também pode exportar uma cópia criptografada
+
+Citta é software livre e de código aberto sob a licença MIT.

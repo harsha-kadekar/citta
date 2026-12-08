@@ -1,0 +1,34 @@
+Citta est un outil personnel de suivi du dhyana (méditation). Local et minimaliste, il vous offre un minuteur apaisant, un espace pour réfléchir après chaque séance et une trace discrète de votre pratique. Tout reste sur votre appareil.
+
+<b>Minuteur</b>
+• Mode compte à rebours ou chronomètre sans limite
+• Cloches de début, de fin et d'intervalle facultatives, avec 11 sons de cloche intégrés ou un fichier audio de votre choix
+• Musique de fond facultative à partir de votre propre fichier audio
+• Si l'application est fermée en pleine séance, le temps passé assis est quand même enregistré dans votre historique
+
+<b>Réflexion</b>
+• Écrivez des notes après chaque séance, avec mise en forme Markdown et étiquettes
+• Parcourez votre historique, filtrez-le par étiquette et ouvrez n'importe quelle séance pour relire ses notes
+
+<b>Régularité</b>
+• Série en cours et plus longue série, nombre total de séances et durée moyenne d'une séance
+• Un calendrier des jours où vous avez pratiqué
+
+<b>Citations du jour</b>
+• Versets de la Bhagavad-Gita, des Yoga-Sutras, des Upanishads, du Ramayana, du Mahabharata et des subhashitas classiques, présentés en sanskrit original avec une traduction
+• Ajoutez vos propres citations préférées
+
+<b>À votre image</b>
+• Thème clair, sombre ou système, avec 7 palettes de couleurs
+• Interface disponible en 27 langues
+
+<b>Confidentiel par conception</b>
+• Aucun compte, aucune analyse statistique, aucune publicité et aucun pistage
+• Fonctionne entièrement hors ligne. L'application ne demande pas l'autorisation INTERNET. (Elle déclare ACCESS_NETWORK_STATE, ajoutée par sa bibliothèque de lecture audio, qui ne permet ni d'envoyer ni de recevoir des données.)
+• Chiffrement facultatif par mot de passe de votre historique de séances, notes et étiquettes de chaque séance comprises (AES-256-GCM, avec une clé dérivée par Argon2id et une clé de récupération). Vos réglages (y compris votre liste d'étiquettes), les citations que vous avez ajoutées et l'instantané d'une séance en cours ne sont pas chiffrés.
+
+<b>Vos données, portables</b>
+• Stockées sur votre appareil au format JSON lisible par un humain (votre historique de séances est chiffré à la place si vous activez le chiffrement)
+• Exportez via la feuille de partage du système et importez depuis un fichier que vous choisissez. Avec le chiffrement activé, vous pouvez aussi exporter une copie chiffrée
+
+Citta est un logiciel libre et open source sous licence MIT.

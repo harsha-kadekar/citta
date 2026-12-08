@@ -1,0 +1,34 @@
+Citta es un registro personal de dhyana (meditación). Funciona en local y es minimalista: un temporizador sereno, un espacio para reflexionar después de cada sesión y un registro discreto de tu práctica. Todo se queda en tu dispositivo.
+
+<b>Temporizador</b>
+• Modo cuenta atrás o cronómetro sin límite
+• Campanas de inicio, de fin y de intervalo opcionales, con 11 sonidos de campana incluidos o un archivo de audio propio
+• Música de fondo opcional a partir de tu propio archivo de audio
+• Si la aplicación se cierra a mitad de una sesión, el tiempo que meditaste se guarda igualmente en tu historial
+
+<b>Reflexión</b>
+• Escribe notas después de cada sesión, con formato Markdown y etiquetas
+• Explora tu historial, fíltralo por etiqueta y abre cualquier sesión para leer sus notas
+
+<b>Constancia</b>
+• Racha actual y racha más larga, total de sesiones y duración media de las sesiones
+• Una vista de calendario de los días en que practicaste
+
+<b>Citas diarias</b>
+• Versos del Bhagavad Gita, los Yoga Sutras, los Upanishads, el Ramayana, el Mahabharata y subhashitas clásicos, en el sánscrito original con una traducción
+• Añade tus propias citas favoritas
+
+<b>A tu manera</b>
+• Tema claro, oscuro o del sistema, con 7 paletas de colores
+• Interfaz disponible en 27 idiomas
+
+<b>Privada desde el diseño</b>
+• Sin cuentas, sin analíticas, sin anuncios y sin rastreo
+• Funciona totalmente sin conexión. La aplicación no solicita el permiso INTERNET. (Declara ACCESS_NETWORK_STATE, añadido por su biblioteca de reproducción de audio, que no puede enviar ni recibir datos.)
+• Cifrado opcional con contraseña de tu historial de sesiones, incluidas las notas y etiquetas de cada sesión (AES-256-GCM, con una clave derivada mediante Argon2id y una clave de recuperación). Tus ajustes (incluida tu lista de etiquetas), las citas que añadas y la instantánea de una sesión en curso no se cifran.
+
+<b>Tus datos, portátiles</b>
+• Guardados en tu dispositivo como JSON legible por personas (si activas el cifrado, tu historial de sesiones se guarda cifrado)
+• Exporta mediante el menú para compartir del sistema e importa desde un archivo que elijas. Con el cifrado activado, también puedes exportar una copia cifrada
+
+Citta es software libre y de código abierto con licencia MIT.
