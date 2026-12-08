@@ -1,11 +1,13 @@
 # Building Citta on F-Droid
 
-- **Issue:** #110 — Pin the Flutter SDK version for reproducible source builds
+- **Issues:** #110 — Pin the Flutter SDK version for reproducible source
+  builds; #116 — Test the F-Droid build locally with fdroidserver
 
 F-Droid builds every release from source, on its own build server. That server
 has no mise, so it can't use `scripts/flutter-pinned.sh`. This page describes
 how F-Droid's recipe still builds each tag with exactly the Flutter version the
-tag pins, and holds the draft recipe for the fdroiddata merge request.
+tag pins, explains the recipe for the fdroiddata merge request, and shows how
+to run that recipe locally with fdroidserver.
 
 ## One Flutter pin for everything
 
@@ -22,7 +24,7 @@ Every build reads it:
 | --- | --- |
 | Local runs, agents, the Flutter skills | `scripts/flutter-pinned.sh` runs the Flutter mise resolves from `citta/mise.toml`, and refuses any other version. |
 | CI (`.github/workflows/ci.yml`) | Each `subosito/flutter-action` step sets the same `flutter-version`. A test fails if they differ. |
-| F-Droid | The recipe below takes the Flutter srclib, then checks out the tag named in `citta/mise.toml` at the commit being built. |
+| F-Droid | The recipe in `fdroid/metadata/com.hkadekar.citta.yml` takes the Flutter srclib, then checks out the tag named in `citta/mise.toml` at the commit being built. |
 
 So a clean checkout of a release tag names one exact Flutter version. F-Droid
 builds that tag with that version, without anyone editing fdroiddata when Flutter
@@ -35,44 +37,22 @@ Tags before the first release whose `citta/mise.toml` pins Flutter (`v0.1.0`
 to `v0.3.0`, which pin only Java there) fail the recipe's pin check, so F-Droid
 should start from a later tag.
 
-## Draft recipe
+## The recipe
 
-The `Builds` entry for `metadata/com.hkadekar.citta.yml` in fdroiddata.
-`versionName`, `versionCode` and `commit` are examples: use the first release
-tag F-Droid should build. This is a draft until #116 runs it through a local
-`fdroid build`.
+The recipe is the `Builds` entry of
+[`fdroid/metadata/com.hkadekar.citta.yml`](../fdroid/metadata/com.hkadekar.citta.yml),
+the metadata file for the fdroiddata merge request (issue #116). That file is
+the only copy: this page explains it but doesn't repeat it. `versionName`,
+`versionCode` and `commit` there are placeholders: use the first release tag
+F-Droid should build, and keep `CurrentVersion`/`CurrentVersionCode` equal to
+that entry.
 
-<!-- fdroid-recipe:start -->
-```yaml
-Builds:
-  - versionName: 0.4.0
-    versionCode: 5
-    commit: v0.4.0
-    subdir: citta
-    output: build/app/outputs/flutter-apk/app-release.apk
-    srclibs:
-      - flutter@stable
-    prebuild:
-      - FLUTTER_VERSION=$(awk -F'"' '/^[ \t]*\[[^]]*\]/ {t=$0} t ~ /^[ \t]*\[[ \t]*tools[ \t]*\]/ && /^[ \t]*flutter[ \t]*=[ \t]*"[^"]+"/ {print $2; exit}' mise.toml)
-      - FLUTTER_VERSION=${FLUTTER_VERSION%-stable}
-      - echo "$FLUTTER_VERSION" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || exit 1
-      - git -C $$flutter$$ checkout -f "$FLUTTER_VERSION" || exit 1
-      - $$flutter$$/bin/flutter config --no-analytics
-      - export PUB_CACHE=$(pwd)/.pub-cache
-      - $$flutter$$/bin/flutter pub get --enforce-lockfile
-    scandelete:
-      - citta/.pub-cache
-    build:
-      - export PUB_CACHE=$(pwd)/.pub-cache
-      - export CITTA_ALLOW_UNSIGNED=1
-      - $$flutter$$/bin/flutter pub get --enforce-lockfile
-      - $$flutter$$/bin/flutter build apk --release
-
-AutoUpdateMode: Version
-UpdateCheckMode: Tags ^v[0-9.]+$
-UpdateCheckData: citta/pubspec.yaml|version:\s.+\+(\d+)|.|version:\s(.+)\+
-```
-<!-- fdroid-recipe:end -->
+**Before the fdroiddata merge request, cut that release.** The placeholder
+`v0.4.0` doesn't exist yet, and no existing tag can be built: `v0.1.0` to
+`v0.3.0` pin no Flutter in `citta/mise.toml` and have no
+`citta/pubspec.lock`. So tag the first release that has both (see
+[RELEASING.md](RELEASING.md)), set the build entry to it, check it with
+`scripts/fdroid-local-build.sh --ref vX.Y.Z`, and only then submit the file.
 
 What each part does:
 
@@ -99,12 +79,11 @@ What each part does:
   implicit `pub get` would not check them. That rerun doesn't restore or
   verify files the source scan (`scandelete`) removed from
   `citta/.pub-cache`. If the scan flags files a package needs, #116's local
-  `fdroid build` will show it.
-  This needs `citta/pubspec.lock` committed. Today `citta/.gitignore` ignores
-  it, and the work for #109 is adding it. The step fails on any tag without
-  that file, so before choosing the first tag F-Droid builds (the `commit`
-  above), check that `git ls-tree <tag> citta/pubspec.lock` prints the
-  file.
+  `fdroid build` shows it (it didn't flag any, see below).
+  This needs `citta/pubspec.lock` committed, which it is since #109. The
+  step fails on any tag without that file, so before choosing the first tag
+  F-Droid builds (the build entry's `commit`), check that
+  `git ls-tree <tag> citta/pubspec.lock` prints the file.
 - **`CITTA_ALLOW_UNSIGNED=1`**: F-Droid builds an unsigned release and signs
   it itself (or, after #111, checks it against ours). Without this, the Gradle
   build refuses a release build that has no `android/key.properties`.
@@ -117,9 +96,97 @@ and checkout lines against `citta/mise.toml`. It checks that they pick the same
 version as the test's `miseFlutterPin`, which mirrors the wrapper's parsing and
 is checked against the wrapper's own cases. It also checks that the recipe
 never hardcodes a Flutter tag or runs a `flutter` or `dart` other than the
-srclib's. If you change the recipe here, keep the `fdroid-recipe` markers, and
-keep each list item an unquoted one-line command with no trailing comment,
-which is the form the test reads.
+srclib's. `citta/test/platform/fdroid_metadata_test.dart` keeps the rest of
+the metadata file consistent with the repo (license, app name, repository,
+current version). The tests read the newest `Builds` entry, the one `fdroid build -l` builds.
+When you change the recipe, keep each list item an unquoted
+one-line command with no trailing comment, which is the form the tests (and
+later tooling such as #111's) read.
+
+## Testing the build locally
+
+`scripts/fdroid-local-build.sh` runs the recipe through
+[fdroidserver](https://gitlab.com/fdroid/fdroidserver) on your machine, the
+way F-Droid's build server does. Run it before opening the fdroiddata merge
+request and after any change to the recipe or the Android build.
+
+You need `uvx` (the script runs `uvx --from fdroidserver fdroid`; set
+`FDROID` to use another install), mise with `citta/mise.toml`'s Java
+installed, an Android SDK (`$ANDROID_HOME`, default `~/Android/Sdk`) with a
+build-tools version that has `apksigner`, `aapt2` and `zipalign`, git, network access, and about 4 GB of free disk for the
+work dir (the first run filled 3.8 GB), plus Gradle's own cache.
+
+```sh
+scripts/fdroid-local-build.sh                # build HEAD
+scripts/fdroid-local-build.sh --ref v0.4.0   # build a tag
+scripts/fdroid-local-build.sh --install      # also install it on a device
+```
+
+What it does:
+
+1. Shallow-clones fdroiddata into the work dir
+   (`~/.cache/citta-fdroid` by default, `--workdir` to change it; it refuses
+   a directory inside the repository, or inside the main checkout when run
+   from a linked worktree). Only fdroiddata's `config/` (the
+   valid categories) and `srclibs/` (the Flutter srclib) are used.
+2. Runs `fdroid readmeta` and `fdroid lint com.hkadekar.citta` on
+   `fdroid/metadata/com.hkadekar.citta.yml` as committed at the ref being
+   tested (the working tree's copy only if the ref predates the file).
+3. Points the newest enabled build entry (the one `fdroid build -l` builds)
+   at that ref, cloned from this checkout,
+   with the `versionName`/`versionCode` from the ref's `citta/pubspec.yaml`
+   (`--emit-metadata` prints this file). It then runs
+   `fdroid build -v -l --no-tarball com.hkadekar.citta`. Both the source and
+   the recipe come from the ref, so commit a recipe change before testing it.
+   The ref must be on a branch or tag, because fdroidserver only fetches
+   those into its reused clone.
+4. Prints the unsigned APK's path and package line, under
+   `<workdir>/env/unsigned/`.
+5. With `--install`: signs a copy of the APK with a throwaway key (made once
+   in `<workdir>/throwaway-key/` and reused, never the release key),
+   installs it with `adb install -r -d` (so a later or older throwaway
+   build replaces it), and launches it. Uninstall any other Citta build
+   (Play, GitHub or F-Droid) first, because Android refuses an update signed
+   with a different key.
+
+Gradle runs on the Java the working tree's `citta/mise.toml` pins (17), even
+with `--ref`: it stands in for the build server's JDK, which no ref
+controls. With the host's newer
+default JDK (25), Gradle 8.14 fails before it starts. F-Droid's build server
+brings its own JDK. If its default ever becomes too new for the Gradle that
+Flutter uses, the recipe will need to install a supported one.
+
+### Result of the first local build (issue #116)
+
+Run on 2026-12-07 with fdroidserver 2.4.6. It built the commit that added
+the metadata file and this script (on top of `9a18c45`, so app version
+`0.3.0+4`) with the recipe as committed in that commit:
+
+- `fdroid readmeta` and `fdroid lint` pass with no errors.
+  Lint has to run with fdroiddata's `config/categories.yml`: without it, it
+  rejects every category. `fdroid readmeta` over the whole fdroiddata tree
+  can fail on other apps' metadata when the fdroidserver release is older
+  than fdroiddata, which is why the script runs it on Citta's file alone.
+- The Flutter srclib checked out the pinned `3.44.5`.
+  `pub get --enforce-lockfile` passed in both `prebuild` and `build`.
+- The source scan removed files only from `citta/.pub-cache` (gradle wrapper
+  jars, WebAssembly and other binaries in packages' examples and devtools
+  extensions), which `scandelete` allows. It warned about Roboto `.ttf`
+  fonts in `provider`'s devtools extension. Nothing the build needs was
+  removed, and the build went on.
+- fdroidserver deletes the `signingConfigs` block from
+  `citta/android/app/build.gradle.kts` before building. The build still
+  works because the release `buildType` names that config only when
+  `android/key.properties` exists. `fdroid_metadata_test.dart` keeps it that
+  way.
+- `fdroid build` succeeded. `unsigned/com.hkadekar.citta_4.apk` (61 MB) is
+  package `com.hkadekar.citta`, versionCode 4, versionName 0.3.0, target
+  SDK 36, label "Citta". It has native code for `arm64-v8a`,
+  `armeabi-v7a` and `x86_64`, and it is unsigned (no APK signing block, so no
+  dependency-info block either).
+- No recipe change was needed.
+- **Still to do by hand:** install and run that build on a phone
+  (`scripts/fdroid-local-build.sh --install` with the phone attached).
 
 ## Bumping Flutter
 
@@ -135,7 +202,5 @@ the wrapper and the recipe read exactly that.
   version. CI, local builds and F-Droid all build with it, so two independent
   builds of a tag use the same SDK. #111 still has to remove the other sources
   of non-determinism, such as paths, timestamps and the Gradle/Java setup.
-- **#116 (local fdroidserver build):** the draft recipe above is the starting
-  point for `metadata/com.hkadekar.citta.yml`. Validate it with
-  `fdroid readmeta`, `fdroid lint` and `fdroid build`, and update this page
-  with anything that has to change.
+- **#116 (local fdroidserver build):** done; see
+  [Testing the build locally](#testing-the-build-locally).
