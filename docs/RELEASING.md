@@ -57,6 +57,43 @@ from a side branch. The check still catches a reused build number there, but a
 side-branch release can end up with a lower build number than a newer
 `master` release, and then it can't be installed as an update to it.
 
+## Store listing translations
+
+Each supported app locale has a translated store listing (title, short and
+full description) in `fastlane/metadata/android/<locale>/`. Where Google Play
+supports the language, the directory uses Play's listing code from
+[Translate and localize your app](https://support.google.com/googleplay/android-developer/answer/9844778),
+such as `de-DE`, `pa` or `zh-CN`. Hebrew is the exception: its directory is
+`he`, the code F-Droid apps use, where Play wants `iw-IL`. Play has no listing
+language for `as`, `kok`, `mai`, `or`, `sa` and `tcy`, so those use the app's
+own code and only F-Droid shows them. fastlane `supply` uploads every
+directory under its metadata path and has no option to skip or rename a
+language, so a Play upload must point it at a copy without those six and
+with Hebrew renamed. Make the copy in a temporary directory, outside the
+repository, so it can't be committed by accident:
+
+```sh
+cd "$(git rev-parse --show-toplevel)"
+meta="$(mktemp -d)"
+cp -r fastlane/metadata/android/. "$meta"/
+rm -rf "$meta"/as "$meta"/kok "$meta"/mai "$meta"/or "$meta"/sa "$meta"/tcy
+mv "$meta"/he "$meta"/iw-IL
+fastlane supply --metadata_path "$meta" ...
+rm -rf "$meta"
+```
+
+When you change the en-US listing text, make the same change in
+every translated listing in the same PR. When you add an app locale, add
+its listing too. `citta/test/platform/fastlane_metadata_test.dart` fails if a
+locale has no listing, or if a translation drops a section or one of the
+en-US numbers.
+
+Changelogs and images exist for en-US only. F-Droid shows the en-US
+changelog and graphics for other languages. Google Play uses the default
+language's graphics. A `supply` upload sends release notes only for the
+languages that have a `changelogs/<N>.txt`, so the other languages get no
+translated "What's new" text.
+
 ## Release checklist
 
 Copy this into the release PR description and tick each item.
@@ -110,7 +147,9 @@ Copy this into the release PR description and tick each item.
       ([fdroid-build.md](fdroid-build.md)).
 - [ ] **Google Play** (once Citta is listed): build an app bundle from the tag
       (`flutter build appbundle --release`), upload it to the Play Console,
-      and roll it out.
+      and roll it out. To upload the store listing too, use the copy from
+      [Store listing translations](#store-listing-translations), never
+      `fastlane/metadata/android/` itself.
 - [ ] If the release changes what data the app stores or which permissions it
       requests, confirm that [PRIVACY.md](../PRIVACY.md) is still accurate.
 

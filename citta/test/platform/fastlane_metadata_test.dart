@@ -10,12 +10,110 @@ import 'package:flutter_test/flutter_test.dart';
 // listing from `fastlane/metadata/android/<locale>/` at the repo root. These
 // tests keep the en-US listing within the stores' limits and make every
 // version bump ship a changelog for its versionCode.
+//
+// Issue #114: every other supported app locale has a translated listing too.
 
 // `flutter test` runs with citta/ as the working directory; fastlane/ and
 // docs/ live at the repo root.
-const _enUs = '../fastlane/metadata/android/en-US';
+const _metadataRoot = '../fastlane/metadata/android';
+const _enUs = '$_metadataRoot/en-US';
 const _pubspec = 'pubspec.yaml';
 const _releasingDoc = '../docs/RELEASING.md';
+
+/// The listing directory of each supported app locale other than English.
+/// Where Google Play supports the language, the directory uses Play's code
+/// (so a fastlane `supply` upload accepts it, e.g. `de-DE`). Hebrew is the
+/// exception: it uses `he`, the code F-Droid apps use, and the Play upload in
+/// docs/RELEASING.md renames it to Play's `iw-IL`. Play has no listing
+/// language for as, kok, mai, or, sa and tcy, so those use the plain app code
+/// and only F-Droid shows them.
+const listingLocales = {
+  'ar': 'ar', 'as': 'as', 'bn': 'bn-BD', 'de': 'de-DE', 'es': 'es-ES', //
+  'fr': 'fr-FR', 'gu': 'gu', 'he': 'he', 'hi': 'hi-IN', 'it': 'it-IT',
+  'ja': 'ja-JP', 'kn': 'kn-IN', 'kok': 'kok', 'mai': 'mai', 'ml': 'ml-IN',
+  'mr': 'mr-IN', 'or': 'or', 'pa': 'pa', 'pt': 'pt-BR', 'ru': 'ru-RU',
+  'sa': 'sa', 'ta': 'ta-IN', 'tcy': 'tcy', 'te': 'te-IN', 'ur': 'ur',
+  'zh': 'zh-CN',
+};
+
+/// The Play upload step in docs/RELEASING.md that gives the Hebrew listing
+/// Play's code.
+const _playHebrewRename = r'mv "$meta"/he "$meta"/iw-IL';
+
+/// The listing directories Google Play has no listing language for. They
+/// use the plain app code, and docs/RELEASING.md's Play upload removes them.
+const playUnsupportedListings = {'as', 'kok', 'mai', 'or', 'sa', 'tcy'};
+
+/// The app locales written in the Latin script, which get a vocabulary
+/// check instead of [_localeScripts]' script check.
+const _latinScriptLocales = {'de', 'es', 'fr', 'it', 'pt'};
+
+/// The script a translated listing for each non-Latin-script app locale is
+/// written in, as a character class of that script's Unicode blocks.
+const _localeScripts = {
+  'ar': r'\u0600-\u06FF', 'ur': r'\u0600-\u06FF', //
+  'as': r'\u0980-\u09FF', 'bn': r'\u0980-\u09FF',
+  'hi': r'\u0900-\u097F', 'kok': r'\u0900-\u097F', 'mai': r'\u0900-\u097F',
+  'mr': r'\u0900-\u097F', 'sa': r'\u0900-\u097F',
+  'gu': r'\u0A80-\u0AFF', 'pa': r'\u0A00-\u0A7F', 'or': r'\u0B00-\u0B7F',
+  'ta': r'\u0B80-\u0BFF', 'te': r'\u0C00-\u0C7F', 'kn': r'\u0C80-\u0CFF',
+  'tcy': r'\u0C80-\u0CFF', 'ml': r'\u0D00-\u0D7F',
+  'he': r'\u0590-\u05FF', 'ru': r'\u0400-\u04FF',
+  'ja': r'\u3040-\u30FF\u4E00-\u9FFF', 'zh': r'\u4E00-\u9FFF',
+};
+
+/// Code points of the digit zero in the native digit sets the translated
+/// listings may use (Arabic-Indic, Extended Arabic-Indic, Devanagari,
+/// Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada, Malayalam and
+/// fullwidth).
+const _nativeDigitZeros = [
+  0x0660, 0x06F0, 0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, //
+  0x0CE6, 0x0D66, 0xFF10,
+];
+
+/// [text] with every native digit replaced by its ASCII digit.
+String asciiDigits(String text) => String.fromCharCodes(text.runes.map((r) {
+      for (final zero in _nativeDigitZeros) {
+        if (r >= zero && r <= zero + 9) return 0x30 + r - zero;
+      }
+      return r;
+    }));
+
+/// The whole numbers in [text], in order, after [asciiDigits].
+List<int> numbersIn(String text) => RegExp(r'\d+')
+    .allMatches(asciiDigits(text))
+    .map((m) => int.parse(m.group(0)!))
+    .toList();
+
+/// Whether [summary] uses sentence punctuation from a non-Latin script,
+/// which `fdroid lint`'s ASCII-only punctuation rule doesn't see.
+bool hasNonLatinSentencePunctuation(String summary) =>
+    RegExp('[\u0964\u0965\u3002\uFF0E\uFF01\uFF1F\u06D4\u061F]')
+        .hasMatch(summary) ||
+    RegExp(r'[\p{L}\p{M}\p{N}][.!?](\s|$)', unicode: true)
+        .hasMatch(summary) ||
+    RegExp(r'[.!?]$').hasMatch(summary.trim());
+
+/// The share of [text]'s letters that fall in the character class [script].
+double scriptShare(String text, String script) {
+  final letters = RegExp(r'\p{L}', unicode: true).allMatches(text).length;
+  if (letters == 0) return 0;
+  final inScript = RegExp('(?=\\p{L})[$script]', unicode: true);
+  return inScript.allMatches(text).length / letters;
+}
+
+/// The share of [text]'s words (4 or more letters, case ignored) that also
+/// occur in [english]. A real translation shares little more than names
+/// and technical terms; a lightly edited English copy shares most words.
+double englishWordShare(String text, String english) {
+  final word = RegExp(r'\p{L}{4,}', unicode: true);
+  Iterable<String> wordsOf(String t) =>
+      word.allMatches(t).map((m) => m.group(0)!.toLowerCase());
+  final englishWords = wordsOf(english).toSet();
+  final words = wordsOf(text).toList();
+  if (words.isEmpty) return 0;
+  return words.where(englishWords.contains).length / words.length;
+}
 
 /// Tags F-Droid's description renderer prohibits.
 const _prohibitedTags = [
@@ -25,8 +123,8 @@ const _prohibitedTags = [
 ];
 
 /// Reads a listing text file, failing with a clear message if it's missing.
-String _readText(String relativePath) {
-  final file = File('$_enUs/$relativePath');
+String _readText(String relativePath, {String dir = _enUs}) {
+  final file = File('$dir/$relativePath');
   expect(file.existsSync(), isTrue, reason: '${file.path} is missing');
   return file.readAsStringSync();
 }
@@ -153,6 +251,39 @@ void main() {
       expect(hasTrailingBlankLine('text\n \n'), isTrue);
     });
 
+    test('asciiDigits and numbersIn read native digits', () {
+      expect(asciiDigits('११ ১১ ١١ ۱۱ ௧௧ ೧೧ abc'), '11 11 11 11 11 11 abc');
+      expect(numbersIn('AES-256 and ७ palettes in २७ languages'), [256, 7, 27]);
+    });
+
+    test('hasNonLatinSentencePunctuation catches danda, 。 and ۔', () {
+      expect(hasNonLatinSentencePunctuation('ध्यान टाइमर'), isFalse);
+      expect(hasNonLatinSentencePunctuation('ध्यान टाइमर।'), isTrue);
+      expect(hasNonLatinSentencePunctuation('冥想计时器。无广告'), isTrue);
+      expect(hasNonLatinSentencePunctuation('مراقبہ ٹائمر۔'), isTrue);
+      expect(hasNonLatinSentencePunctuation('Таймер медитации.'), isTrue);
+      expect(
+          hasNonLatinSentencePunctuation('Таймер медитации. Без рекламы'),
+          isTrue);
+      expect(hasNonLatinSentencePunctuation('डायरी. बिना विज्ञापन'), isTrue,
+          reason: 'ी is a combining mark, not a letter');
+      expect(hasNonLatinSentencePunctuation('AES-256-GCM, Argon2id'), isFalse);
+    });
+
+    test('scriptShare measures the letters in a script', () {
+      expect(scriptShare('ध्यान', r'\u0900-\u097F'), 1.0);
+      expect(scriptShare('Meditation timer', r'\u0900-\u097F'), 0.0);
+      expect(scriptShare('', r'\u0900-\u097F'), 0.0);
+    });
+
+    test('englishWordShare flags a lightly edited English copy', () {
+      const english = 'Write notes after each session, with formatting';
+      expect(englishWordShare('Write notes: after each session', english), 1.0);
+      expect(englishWordShare('Scrivi note dopo ogni seduta', english),
+          lessThan(0.4));
+      expect(englishWordShare('', english), 0.0);
+    });
+
     test('pngSize reads IHDR and rejects non-PNG bytes', () {
       final png = Uint8List(24)
         ..setAll(0, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
@@ -275,6 +406,150 @@ void main() {
             reason: 'phoneScreenshots/$name must be <n>.png or <n>.jpg');
       }
     });
+  });
+
+  group('translated listings', () {
+    test('every supported locale but English has a listing directory', () {
+      final appLocales = AppLocalizations.supportedLocales
+          .map((l) => l.toLanguageTag())
+          .where((tag) => tag != 'en')
+          .toSet();
+      expect(listingLocales.keys.toSet(), appLocales,
+          reason: 'add a translated store listing for each new app locale');
+      for (final dir in listingLocales.values) {
+        expect(Directory('$_metadataRoot/$dir').existsSync(), isTrue,
+            reason: 'fastlane/metadata/android/$dir/ is missing');
+      }
+    });
+
+    test('no listing directory belongs to an unsupported locale', () {
+      final dirs = Directory(_metadataRoot)
+          .listSync()
+          .whereType<Directory>()
+          .map((d) => d.uri.pathSegments.lastWhere((s) => s.isNotEmpty))
+          .toSet();
+      expect(dirs, {'en-US', ...listingLocales.values});
+    });
+
+    for (final MapEntry(key: locale, value: dirName)
+        in listingLocales.entries) {
+      final dir = '$_metadataRoot/$dirName';
+      group(dirName, () {
+        test('title.txt is "Citta"', () {
+          final title = _readText('title.txt', dir: dir);
+          _expectListingText('$dirName/title.txt', title, 30, singleLine: true);
+          expect(title.trim(), 'Citta');
+        });
+
+        test('short_description.txt fits and passes fdroid lint', () {
+          final text = _readText('short_description.txt', dir: dir);
+          _expectListingText('$dirName/short_description.txt', text, 80,
+              singleLine: true);
+          final summary = text.replaceFirst(RegExp(r'\r?\n$'), '');
+          expect(summaryLintProblems(summary), isEmpty);
+          expect(hasNonLatinSentencePunctuation(summary), isFalse,
+              reason: 'avoid sentence punctuation in the summary');
+        });
+
+        test('full_description.txt fits the store limit', () {
+          _expectListingText('$dirName/full_description.txt',
+              _readText('full_description.txt', dir: dir), 4000);
+        });
+
+        test('descriptions are translated, not copied from en-US', () {
+          final enShort = _readText('short_description.txt');
+          final enFull = _readText('full_description.txt');
+          final short = _readText('short_description.txt', dir: dir);
+          final full = _readText('full_description.txt', dir: dir);
+          expect(short.trim(), isNot(enShort.trim()));
+          expect(full.trim(), isNot(enFull.trim()));
+          for (final line in enFull.split('\n')) {
+            if (line.trim().length < 20) continue;
+            expect(full, isNot(contains(line.trim())),
+                reason: 'untranslated en-US line: $line');
+          }
+          final script = _localeScripts[locale];
+          if (script == null) {
+            expect(_latinScriptLocales, contains(locale),
+                reason: 'add $locale to _localeScripts, or to '
+                    '_latinScriptLocales if it uses the Latin script');
+            // Latin-script locales: the script check can't tell them from
+            // English, so check the vocabulary instead.
+            expect(englishWordShare(full, enFull), lessThan(0.4),
+                reason: 'the full description reuses most of the en-US words');
+            expect(englishWordShare(short, enShort), lessThan(0.4),
+                reason: 'the short description reuses most of the en-US '
+                    'words');
+          } else {
+            expect(_latinScriptLocales, isNot(contains(locale)));
+            for (final (name, text) in [('short', short), ('full', full)]) {
+              expect(scriptShare(text, script), greaterThan(0.7),
+                  reason: 'the $name description should be mostly in the '
+                      "locale's own script");
+            }
+          }
+        });
+
+        // The en-US group checks its numbers against the app (bells,
+        // palettes, languages), so matching en-US keeps translations right.
+        test('full_description.txt keeps the en-US numbers and sections', () {
+          final enFull = _readText('full_description.txt');
+          final full = _readText('full_description.txt', dir: dir);
+          // Section by section, so a count can't move to another section,
+          // but word order within a section is the translator's choice.
+          List<List<int>> numbersBySection(String t) =>
+              t.split('<b>').map((s) => numbersIn(s)..sort()).toList();
+          expect(numbersBySection(full), numbersBySection(enFull),
+              reason: 'the counts (bells, palettes, languages, AES-256, '
+                  'Argon2id) must match the en-US listing, section by '
+                  'section');
+          expect('<b>'.allMatches(full).length, '<b>'.allMatches(enFull).length,
+              reason: 'every en-US section needs a translated heading');
+          expect('</b>'.allMatches(full).length,
+              '</b>'.allMatches(enFull).length);
+          int bullets(String t) => RegExp(r'^• ', multiLine: true)
+              .allMatches(t)
+              .length;
+          int blankLines(String t) =>
+              RegExp(r'^\s*$', multiLine: true).allMatches(t.trimRight()).length;
+          expect(bullets(full), bullets(enFull),
+              reason: 'every en-US bullet needs a translated bullet');
+          expect(blankLines(full), blankLines(enFull),
+              reason: 'the paragraphs must match the en-US listing');
+        });
+      });
+    }
+  });
+
+  test('docs/RELEASING.md leaves the non-Play listings out of a Play upload',
+      () {
+    final doc = File(_releasingDoc).readAsStringSync();
+    final rmLines = doc
+        .split('\n')
+        .where((line) => line.startsWith(r'rm -rf "$meta"/'))
+        .toList();
+    expect(rmLines, hasLength(1),
+        reason: 'expected one rm -rf "\$meta"/... line in the Play upload');
+    final removed = RegExp(r'"\$meta"/(\S+)')
+        .allMatches(rmLines.single)
+        .map((m) => m.group(1)!)
+        .toSet();
+    expect(removed, playUnsupportedListings);
+    for (final dir in playUnsupportedListings) {
+      expect(listingLocales[dir], dir,
+          reason: '$dir has no Play code, so its directory is the app code');
+    }
+  });
+
+  test('docs/RELEASING.md renames the Hebrew listing for a Play upload', () {
+    expect(listingLocales['he'], 'he');
+    expect(File(_releasingDoc).readAsStringSync(), contains(_playHebrewRename),
+        reason: 'Play only accepts Hebrew as iw-IL');
+  });
+
+  test('docs/RELEASING.md says to keep the translated listings in sync', () {
+    final doc = File(_releasingDoc).readAsStringSync();
+    expect(doc, contains('every translated listing'));
   });
 
   test('docs/RELEASING.md tells the release bump to add the changelog', () {
