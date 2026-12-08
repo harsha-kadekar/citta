@@ -74,7 +74,10 @@ void main() {
               'manifest merging)',
         );
       },
-      skip: File(_mergedReleaseManifest).existsSync()
+      // CI's release job sets CITTA_REQUIRE_RELEASE_MANIFEST=1, so a
+      // manifest missing there fails instead of skipping (issue #111).
+      skip: File(_mergedReleaseManifest).existsSync() ||
+              Platform.environment['CITTA_REQUIRE_RELEASE_MANIFEST'] == '1'
           ? false
           : 'no release build; run `flutter build apk --release` first',
     );

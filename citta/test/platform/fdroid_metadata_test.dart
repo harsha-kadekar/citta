@@ -473,6 +473,22 @@ void main() {
         expect(recipeValue(out, 'output'), recipeValue(metadata, 'output'));
       });
 
+      // Issue #111: with Binaries set, `fdroid build` downloads the release
+      // APK of that version and fails unless its own build matches it. A
+      // local build runs at other paths (and often at an unreleased ref), so
+      // it can never match: the local metadata leaves Binaries out.
+      test('leaves out Binaries, which a local build cannot match', () {
+        final repo = _fakeRepo(metadata);
+        addTearDown(() => repo.deleteSync(recursive: true));
+        final run = _emitIn(repo);
+        expect(run.exitCode, 0, reason: run.stderr as String);
+        final out = run.stdout as String;
+        expect(topValue(metadata, 'Binaries'), isNotNull);
+        expect(topValue(out, 'Binaries'), isNull);
+        expect(topValue(out, 'AllowedAPKSigningKeys'),
+            topValue(metadata, 'AllowedAPKSigningKeys'));
+      });
+
       test('uses the recipe committed at the ref, not the working tree', () {
         final repo = _fakeRepo(metadata);
         addTearDown(() => repo.deleteSync(recursive: true));

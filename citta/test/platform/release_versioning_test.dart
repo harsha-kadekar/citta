@@ -238,7 +238,7 @@ void main() {
     test('checks the tag against pubspec.yaml before building', () {
       final release = ci.indexOf('\n  release:');
       final check = ci.indexOf(r'scripts/check-release-version.sh', release);
-      final build = ci.indexOf('flutter build apk --release', release);
+      final build = ci.indexOf('scripts/fdroid-repro-build.sh', release);
       expect(release, isNonNegative);
       expect(check, isNonNegative);
       expect(check, lessThan(build));

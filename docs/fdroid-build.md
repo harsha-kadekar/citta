@@ -1,7 +1,8 @@
 # Building Citta on F-Droid
 
 - **Issues:** #110 — Pin the Flutter SDK version for reproducible source
-  builds; #116 — Test the F-Droid build locally with fdroidserver
+  builds; #116 — Test the F-Droid build locally with fdroidserver; #111 —
+  Make release builds reproducible (F-Droid developer-signed APK)
 
 F-Droid builds every release from source, on its own build server. That server
 has no mise, so it can't use `scripts/flutter-pinned.sh`. This page describes
@@ -53,6 +54,10 @@ that entry.
 `citta/pubspec.lock`. So tag the first release that has both (see
 [RELEASING.md](RELEASING.md)), set the build entry to it, check it with
 `scripts/fdroid-local-build.sh --ref vX.Y.Z`, and only then submit the file.
+That release must also come from the reproducible `release` job (#111), so
+tag it only after #111 is merged: `Binaries` applies to every build entry,
+and an APK built the old way (in the runner's workspace) can never match
+F-Droid's build.
 
 What each part does:
 
@@ -84,9 +89,18 @@ What each part does:
   step fails on any tag without that file, so before choosing the first tag
   F-Droid builds (the build entry's `commit`), check that
   `git ls-tree <tag> citta/pubspec.lock` prints the file.
-- **`CITTA_ALLOW_UNSIGNED=1`**: F-Droid builds an unsigned release and signs
-  it itself (or, after #111, checks it against ours). Without this, the Gradle
-  build refuses a release build that has no `android/key.properties`.
+- **`CITTA_ALLOW_UNSIGNED=1`**: F-Droid builds an unsigned release and
+  checks it against ours (see [Reproducible builds](#reproducible-builds)).
+  Without this, the Gradle build refuses a release build that has no
+  `android/key.properties`.
+- **`Binaries` / `AllowedAPKSigningKeys`**: F-Droid downloads the GitHub
+  release's `app-release.apk` for the version it built (`%v` is the
+  `versionName`), copies its signature onto its own unsigned build, and
+  publishes that only if it verifies and the signer is the release key in
+  `AllowedAPKSigningKeys` ([android-signing-key.md](android-signing-key.md)).
+  F-Droid users then get our signature, so they can switch between F-Droid
+  and GitHub or Play builds without reinstalling. If the builds differ, that
+  version fails to build on F-Droid; it does not fall back to F-Droid's key.
 - **`AutoUpdateMode` / `UpdateCheckMode`**: F-Droid finds new `vX.Y.Z` tags and
   reads the version from `citta/pubspec.yaml`, as
   [RELEASING.md](RELEASING.md) describes.
@@ -188,6 +202,121 @@ the metadata file and this script (on top of `9a18c45`, so app version
 - **Still to do by hand:** install and run that build on a phone
   (`scripts/fdroid-local-build.sh --install` with the phone attached).
 
+## Reproducible builds
+
+F-Droid publishes our signed APK only when the APK it builds from the tag is
+identical to it apart from the signature (issue #111). A clean build of a
+commit is byte-for-byte repeatable when it runs at the same paths: no
+timestamps, file order or baseline profile differ. But the APK depends on
+two paths:
+
+| What changes | Where it shows up |
+| --- | --- |
+| The directory the app is built in | `lib/*/libapp.so`, the compiled Dart code, holds the absolute path of the generated `dart_plugin_registrant.dart`. |
+| The Android SDK path (`ANDROID_HOME`) | `lib/*/libdartjni.so` (native code of the `jni` package, which `path_provider_android` pulls in) gets a different GNU build ID (the NDK it is compiled with lives under the SDK path). |
+
+Neither can be fixed in this repo (one comes from the Flutter tool, the other
+from a dependency's CMake build), so every release is built at the paths
+F-Droid's build server uses:
+
+- the app in `/home/vagrant/build/com.hkadekar.citta`,
+- the Flutter srclib in `/home/vagrant/build/srclib/flutter`,
+- the Android SDK at `/opt/android-sdk`. Only the path string matters: a
+  symlink to an SDK elsewhere gives the same APK.
+
+`scripts/fdroid-repro-build.sh` builds a ref that way. It clones the ref
+into `/home/vagrant/build/com.hkadekar.citta` (which must not exist yet) and
+Flutter into the srclib path. It then runs the `prebuild` and `build` lines
+of the newest enabled entry in
+[`fdroid/metadata/com.hkadekar.citta.yml`](../fdroid/metadata/com.hkadekar.citta.yml),
+as committed at the ref, the way fdroidserver runs them: joined with `; `
+under `bash -e -u -o pipefail`, with `$$flutter$$` filled in and
+`SOURCE_DATE_EPOCH` set to the commit time. With `--key-properties FILE` it
+signs the build with that key, and it removes its copy of the file afterwards.
+It drops the caller's `PUB_CACHE`, `FLUTTER_ROOT`, `CITTA_ALLOW_UNSIGNED`
+and NDK variables (a GitHub runner sets several `ANDROID_NDK*` ones), and at
+the default build root it refuses to run unless `ANDROID_HOME` is
+`/opt/android-sdk`.
+
+The tag-triggered `release` job in `.github/workflows/ci.yml` uses it:
+
+1. It points `/opt/android-sdk` at the runner's SDK and builds the tag,
+   signed with the release key. The privacy-manifest and signing-key checks
+   run on that build. So does a check that the unstripped native libraries
+   name the NDK headers under `/opt/android-sdk`, not the runner's real SDK
+   path: both CI builds use the same SDK, so a tool that resolved the
+   symlink would leave them equal to each other but not to F-Droid's. (A
+   local build showed that the symlink path is what gets recorded.)
+2. It stops the Gradle and Kotlin daemons, deletes that build, the Flutter srclib and
+   the signing key, and builds the tag again, unsigned and cold, from fresh
+   clones, as F-Droid will. (Gradle's download cache in `~/.gradle` is
+   kept.)
+3. It runs `apksigcopier compare <signed> --unsigned <unsigned>`, the check
+   F-Droid runs, and publishes the signed APK as `app-release.apk` only if
+   it passes. A release that isn't reproducible never reaches GitHub.
+
+`citta/test/platform/reproducible_build_test.dart` keeps the job, the
+script and the metadata in line, and runs the script against a fake Flutter.
+
+To check reproducibility yourself, build a ref twice and compare. Without
+root, use another build root and a symlinked SDK. The two builds then match
+each other but not F-Droid's, because the paths differ:
+
+```sh
+rm -f /tmp/android-sdk && ln -s ~/Android/Sdk /tmp/android-sdk   # your real SDK
+export ANDROID_HOME=/tmp/android-sdk CITTA_BUILD_ROOT=/tmp/citta-repro
+REF=HEAD                                 # or a release tag, e.g. vX.Y.Z
+rm -rf /tmp/citta-repro                  # start each build cold
+scripts/fdroid-repro-build.sh --ref "$REF" --out /tmp/one/app-release.apk
+rm -rf /tmp/citta-repro
+scripts/fdroid-repro-build.sh --ref "$REF" --out /tmp/two/app-release.apk
+cmp /tmp/one/app-release.apk /tmp/two/app-release.apk && echo identical
+```
+
+Deleting the whole build root also deletes the Flutter srclib, so each
+build clones Flutter and downloads its engine again, as F-Droid does.
+
+Run it with the Java `citta/mise.toml` pins (17) on `PATH` and in
+`JAVA_HOME`, for the reason given under
+[Testing the build locally](#testing-the-build-locally). With
+`CITTA_FLUTTER_GIT` set to a local Flutter git checkout (such as mise's
+install), the srclib is cloned from there instead of GitHub.
+
+The script runs the recipe from this repository, at the ref. F-Droid runs
+the copy in fdroiddata. Keep that copy identical to
+`fdroid/metadata/com.hkadekar.citta.yml`: if an fdroiddata reviewer changes
+it (adding `ndk:`, say), bring the change back here in a PR, or CI's
+comparison stops speaking for F-Droid's build.
+
+The script also skips two fdroidserver steps that edit the source:
+
+- It doesn't delete the `signingConfigs` block from
+  `citta/android/app/build.gradle.kts`. An unsigned build never uses that
+  block, because it exists only with `android/key.properties` (#116's result
+  below).
+- It doesn't run the source scan. On F-Droid the scan deletes flagged files
+  under `scandelete` paths between `prebuild` and `build`. In
+  `citta/.pub-cache` those are binaries in packages' examples and devtools
+  extensions (#116's result below). The app build doesn't use them, so the
+  APK is the same. But a dependency that started to need such a file would
+  fail only on F-Droid. `scripts/fdroid-local-build.sh` runs the scan.
+
+`scripts/fdroid-local-build.sh` leaves `Binaries` out of the metadata it
+builds with. It builds at other paths, often at a ref that isn't released,
+so a comparison with the release APK would always fail.
+
+If the `release` job fails at the comparison, run `diffoscope` (or unzip
+both APKs and `cmp` the files) on the two APKs to find what differs. Fix the
+cause and cut a new release with a higher build number
+([RELEASING.md](RELEASING.md)). Never re-push the tag.
+
+**Not yet confirmed against F-Droid itself.** The CI comparison proves that
+two clean builds at F-Droid's paths agree. It can't prove that F-Droid's
+build server matches CI's in everything else: its JDK (Debian's OpenJDK 17,
+not Temurin 17), the NDK path under `/opt/android-sdk`, and its fdroidserver
+steps. The first F-Droid build of a release will show it. If F-Droid reports
+a mismatch, its build log has the diff.
+
 ## Bumping Flutter
 
 Bump `citta/mise.toml` and every `flutter-version` in `.github/workflows/`
@@ -198,9 +327,7 @@ the wrapper and the recipe read exactly that.
 
 ## What later issues can rely on
 
-- **#111 (reproducible builds):** every tag from now on fixes one Flutter
-  version. CI, local builds and F-Droid all build with it, so two independent
-  builds of a tag use the same SDK. #111 still has to remove the other sources
-  of non-determinism, such as paths, timestamps and the Gradle/Java setup.
+- **#111 (reproducible builds):** done; see
+  [Reproducible builds](#reproducible-builds).
 - **#116 (local fdroidserver build):** done; see
   [Testing the build locally](#testing-the-build-locally).

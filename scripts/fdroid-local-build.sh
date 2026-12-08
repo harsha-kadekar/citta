@@ -89,7 +89,11 @@ fi
 # That metadata, with its newest enabled build entry (the one
 # `fdroid build -l` builds; an entry with `disable:` is skipped) pointed at
 # $commit in this checkout. Only these fields change; other build entries and
-# the recipe itself are kept as written.
+# the recipe itself are kept as written. `Binaries:` is left out (issue #111):
+# with it, `fdroid build` downloads that version's GitHub release APK and
+# fails unless its own build matches, which a build outside F-Droid's paths
+# (or of an unreleased commit) never does. scripts/fdroid-repro-build.sh is
+# the reproducibility check.
 emit_metadata() {
   # Single-quoted in the YAML, so a path holding " #" or ": " stays whole.
   # Values go through ENVIRON, since `awk -v` would expand backslashes.
@@ -109,6 +113,7 @@ emit_metadata() {
       if (!last) { print "error: the metadata has no enabled build entry" > "/dev/stderr"; exit 1 }
       for (i = 1; i <= NR; i++) {
         l = line[i]
+        if (l ~ /^Binaries:/) continue
         if (l ~ /^Repo:/) l = "Repo: " repo
         else if (l ~ /^CurrentVersion:/) l = "CurrentVersion: " vname
         else if (l ~ /^CurrentVersionCode:/) l = "CurrentVersionCode: " vcode
