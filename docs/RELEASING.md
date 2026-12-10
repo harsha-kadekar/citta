@@ -105,6 +105,11 @@ Copy this into the release PR description and tick each item.
       release's build number + 1.
 - [ ] On a branch `chore/release-vX.Y.Z`, update `version:` in
       `citta/pubspec.yaml` to `X.Y.Z+N`.
+- [ ] Check that `targetSdk` in `citta/android/app/build.gradle.kts` still
+      meets Google Play's current minimum, which rises every August 31. If
+      it doesn't, stop: bump it in its own PR first, following
+      [android-target-sdk.md](android-target-sdk.md) (device testing
+      included), not in the release's bump commit.
 - [ ] Add a row for `vX.Y.Z` to the [release history](#release-history)
       below.
 - [ ] Add the store changelog

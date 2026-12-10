@@ -120,7 +120,12 @@ val allowUnsignedRelease =
 
 android {
     namespace = "com.hkadekar.citta"
-    compileSdk = flutter.compileSdkVersion
+    // compileSdk and targetSdk are pinned rather than taken from the Flutter
+    // SDK (issue #124), so a Flutter upgrade can't silently change the app's
+    // runtime behavior. Google Play requires new apps and updates to target
+    // API 36 (Android 16) since August 31, 2026, and the minimum rises every
+    // August. Before bumping, read docs/android-target-sdk.md.
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -154,7 +159,7 @@ android {
     defaultConfig {
         applicationId = "com.hkadekar.citta"
         minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
