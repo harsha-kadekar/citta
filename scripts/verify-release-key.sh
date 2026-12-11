@@ -18,7 +18,9 @@ set -euo pipefail
 
 # SHA-256 of the release signing certificate (lowercase hex, no colons).
 RELEASE_CERT_SHA256="cee3a0e0f1f4b435be8541364111270dc283f8b4742d8ca138e407336dcb6716"
-# Override only for testing the script itself.
+# Override only for testing the script itself and for a release dry run,
+# which signs with a throwaway key (.github/workflows/release-pipeline.yml,
+# issue #178). Empty or unset means the release key above.
 expected="${CITTA_EXPECTED_CERT_SHA256:-$RELEASE_CERT_SHA256}"
 
 die() { echo "error: $*" >&2; exit 2; }
@@ -83,7 +85,9 @@ esac
 
 [[ -n "$actual" ]] || die "no certificate SHA-256 found in $file"
 
-if [[ "$actual" == "$expected" ]]; then
+if [[ "$actual" == "$expected" && "$expected" != "$RELEASE_CERT_SHA256" ]]; then
+  echo "OK: $file is signed with the key in CITTA_EXPECTED_CERT_SHA256, NOT the Citta release key ($actual)"
+elif [[ "$actual" == "$expected" ]]; then
   echo "OK: $file is signed with the Citta release key ($actual)"
 else
   echo "MISMATCH: $file has certificate SHA-256 $actual"

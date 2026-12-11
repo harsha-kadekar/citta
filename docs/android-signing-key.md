@@ -35,10 +35,11 @@ must **never** be committed. The root `.gitignore` and
 fails if the doc and the script ever disagree. The script accepts a keystore
 (`.jks`, `.keystore`, `.p12`, `.pfx`; it checks the `citta` alias, or
 `$KEY_ALIAS`), a release APK, or an app bundle (`.aab`), and it refuses any
-APK or bundle with more than one signer. The tag-triggered `release` job in
-`.github/workflows/ci.yml` runs it on `app-release.apk` before creating the
-GitHub Release, so a wrongly configured `ANDROID_KEYSTORE_BASE64` secret
-fails the release instead of publishing an APK that can't upgrade anyone.
+APK or bundle with more than one signer. The tag-triggered `release` job
+(`.github/workflows/release-pipeline.yml`, called from `ci.yml`) runs it on
+`app-release.apk` before creating the GitHub Release, so a wrongly
+configured `ANDROID_KEYSTORE_BASE64` secret fails the release instead of
+publishing an APK that can't upgrade anyone.
 
 ### Release history
 
@@ -53,7 +54,7 @@ those builds already have to reinstall, so no earlier key needs to be kept.
 | --- | --- | --- |
 | `~/citta-release.jks` on the maintainer's workstation | The keystore | Working copy only: one disk is not a backup |
 | `citta/android/key.properties` (local, gitignored) | Path, alias and passwords for local release builds | No |
-| GitHub Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Base64 keystore and credentials for the tag-triggered `release` job in `.github/workflows/ci.yml` | **No.** GitHub secrets are write-only and can't be read back out |
+| GitHub Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Base64 keystore and credentials for the tag-triggered `release` job in `.github/workflows/ci.yml`, which alone passes them to `.github/workflows/release-pipeline.yml` | **No.** GitHub secrets are write-only and can't be read back out |
 
 ## Backups
 
@@ -117,8 +118,8 @@ To recover the keystore on a new machine, or to rebuild CI secrets:
    escape a leading space as `\ ` (backslash, space), and a backslash starts
    an escape, so write `\\` for a literal backslash (in a password, or a
    Windows path; `/` also works in paths). The release job in
-   `.github/workflows/ci.yml` writes the secrets into `key.properties`
-   through an unquoted shell heredoc, unescaped, so the CI secrets must not
+   `.github/workflows/release-pipeline.yml` writes the secrets into
+   `key.properties` through an unquoted shell heredoc, unescaped, so the CI secrets must not
    contain a backslash, `$` or a backtick, or start with a space.
 4. Build and check a signed APK:
 

@@ -133,11 +133,11 @@ above against:
   `flutter pub get --enforce-lockfile`, so it fails rather than quietly
   rewriting a lock that is out of date with `pubspec.yaml`.
 - `citta/build/release-runtime-classpath.txt`, which CI's `build` job (every
-  push) and `release` job (the build being published) write with the Gradle
-  command above and then check. CI sets `CITTA_REQUIRE_CLASSPATH_REPORT=1`,
-  so a missing report fails there. Locally the test skips unless that file
-  exists, and it trusts whatever is there: regenerate it after changing
-  dependencies.
+  push) and release pipeline (the build being published, or dry-run) write
+  with the Gradle command above and then check. CI sets
+  `CITTA_REQUIRE_CLASSPATH_REPORT=1`, so a missing report fails there.
+  Locally the test skips unless that file exists, and it trusts whatever is
+  there: regenerate it after changing dependencies.
 
 It also checks that `pubspec.lock` is tracked and not ignored by the
 repository's `.gitignore` rules, and that both CI jobs keep the two steps.

@@ -1,6 +1,7 @@
 # Releasing Citta
 
-- **Issue:** #107 — Define release versioning and tagging rules
+- **Issues:** #107 — Define release versioning and tagging rules;
+  #178 — Release dry run
 
 F-Droid and Google Play reject an upload whose `versionCode` has already been
 used, and F-Droid's auto-update finds new releases by matching git tags
@@ -48,14 +49,68 @@ Gradle reads both through `flutter.versionName` and `flutter.versionCode`
   from it
 - any other `v*` tag, on any branch, already uses build number `N`
 
-The tag-triggered `release` job in `.github/workflows/ci.yml` runs it first,
+On a tag push, the `release` job in `.github/workflows/ci.yml` runs it first
+(its steps live in `.github/workflows/release-pipeline.yml`),
 before it builds or publishes anything. A bad tag therefore fails the release
-instead of publishing an APK that a store will reject.
+instead of publishing an APK that a store will reject. A
+[release dry run](#release-dry-run) skips it, because it has no tag.
 
 Hotfixes are released from `master` like any other release. Avoid releasing
 from a side branch. The check still catches a reused build number there, but a
 side-branch release can end up with a lower build number than a newer
 `master` release, and then it can't be installed as an update to it.
+
+## Release dry run
+
+The `release` job does a lot before it publishes, and a tag push is the only
+event that publishes. To find a broken pipeline without using up a version
+number, run the same pipeline by hand first:
+
+```sh
+gh workflow run ci.yml --ref master -f ref="$(git rev-parse HEAD)"
+sleep 10  # until the new run is listed
+gh run list --workflow ci.yml --event workflow_dispatch --branch master -L 3
+gh run watch <run-id>   # the run you just started, by its creation time
+```
+
+Watch the run by its id: a bare `gh run watch` may pick the push run on
+`master` instead. If the list doesn't show the new run yet, wait and list
+again.
+
+`--ref` picks the branch the workflow runs from, and its `test` and `build`
+jobs check that branch's tip. Alongside them, the `release-dry-run` job
+checks out the `ref` input (a branch, a tag or a full commit hash) and runs
+every step on it, or on the same commit as `test` and `build` when there's
+no input. A branch name is read when the `release-dry-run` job starts, so
+pass a commit hash to dry-run exactly the commit you mean to tag. The commit
+must contain the reproducible build (#111, commit `3761199`), so none of the
+tags up to `v0.3.0` can be dry-run. The steps come from the workflow on
+`--ref` but the scripts from the `ref` commit, so dry-run a commit on that
+branch, not one from an older or unrelated history. A dry run doesn't run `flutter analyze`
+or `flutter test` on the `ref` commit, only on the branch tip: make sure that
+commit's own CI run on `master` is green too.
+
+A dry run runs every step of the release up to publishing: the signed build
+at F-Droid's paths, the non-free dependency, privacy-manifest, `readelf` and
+signing-key checks, the cold unsigned rebuild and `apksigcopier compare`.
+Two things differ from a real release:
+
+- **It never sees the release key.** Both jobs call the same
+  `.github/workflows/release-pipeline.yml`, but only the tag-push `release`
+  job passes it the signing secrets. A dry run signs with a throwaway key it
+  creates in the job, and `scripts/verify-release-key.sh` checks for that
+  key instead.
+- **It can't publish.** The dry-run job's token is read-only, and it calls
+  the pipeline with `publish: false`, which skips the GitHub Release step and
+  the tag version check (`scripts/check-release-version.sh`). A run started
+  from a tag in the "Use workflow from" menu is still a dry run.
+
+The run uploads a `release-dry-run` artifact, kept for 3 days, even when a
+step fails: the throwaway-signed `release-apk/app-release.apk`, the unsigned
+`release-check/unsigned/app-release.apk` and `apksigcopier`'s output in
+`release-check/apksigcopier-compare.txt`. Download it with
+`gh run download <run-id> -n release-dry-run`. Never attach these APKs to a
+release.
 
 ## Store listing translations
 
@@ -119,6 +174,11 @@ Copy this into the release PR description and tick each item.
 
 - [ ] Update a local `master` and confirm `HEAD` is the merged bump commit:
       `git pull && git log -1 --oneline`.
+- [ ] Run the [release dry run](#release-dry-run) on that commit and wait
+      for it to pass:
+      `gh workflow run ci.yml --ref master -f ref="$(git rev-parse HEAD)"`,
+      then watch that run by its id, as shown there. If it fails, fix the cause in a new PR and start
+      again. No version number has been used up yet.
 - [ ] Check the version locally before tagging:
 
       ```sh
@@ -132,7 +192,9 @@ Copy this into the release PR description and tick each item.
 
 **Publish**
 
-- [ ] Watch the `release` job (`gh run watch`). It verifies the tag, builds
+- [ ] Watch the tag's run by its id, not a dry run on the same commit:
+      `gh run list --workflow ci.yml --event push --branch vX.Y.Z`, then
+      `gh run watch <run-id>`. Its `release` job verifies the tag, builds
       the release at F-Droid's build paths and checks its privacy manifest
       and signing key. It then builds the tag again, unsigned, and requires
       `apksigcopier compare` to match the two

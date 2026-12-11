@@ -20,7 +20,9 @@ import 'nonfree_dependencies_test.dart' show workflowJob, workflowStep;
 // the script offline against a fake Flutter.
 
 // `flutter test` runs with citta/ as the working directory.
-const _ciPath = '../.github/workflows/ci.yml';
+// The release job's steps; ci.yml's release and release-dry-run jobs call
+// it (issue #178).
+const _pipelinePath = '../.github/workflows/release-pipeline.yml';
 const _verifyKeyScript = '../scripts/verify-release-key.sh';
 const _fdroidDocPath = '../docs/fdroid-build.md';
 const _releasingPath = '../docs/RELEASING.md';
@@ -150,7 +152,7 @@ void main() {
 
   group('release CI job', () {
     late String job;
-    setUpAll(() => job = workflowJob(File(_ciPath).readAsStringSync(), 'release'));
+    setUpAll(() => job = workflowJob(File(_pipelinePath).readAsStringSync(), 'release'));
 
     int indexOf(Pattern p, [int start = 0]) {
       final i = job.indexOf(p, start);
