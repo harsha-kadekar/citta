@@ -1,0 +1,263 @@
+name: Release pipeline
+
+# The release build, shared by ci.yml's two callers (issues #111, #178):
+#
+# - `release`, on a v* tag push, with publish: true and the signing secrets:
+#   checks the tag, signs with the release key and publishes a GitHub
+#   Release.
+# - `release-dry-run`, run by hand on any ref, with publish: false and no
+#   secrets: signs with a throwaway key made here, never publishes, and
+#   uploads its APKs as short-lived artifacts.
+#
+# Everything else runs the same in both: the signed build at F-Droid's paths,
+# the non-free dependency, privacy-manifest, readelf and signing-key checks,
+# the cold unsigned rebuild and apksigcopier compare (docs/RELEASING.md,
+# docs/fdroid-build.md). A called workflow's token has at most the caller
+# job's permissions, so the dry run's is read-only.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Branch, tag or full commit hash to build
+        required: true
+        type: string
+      publish:
+        description: Check the tag, sign with the release key and publish a GitHub Release
+        required: true
+        type: boolean
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_STORE_PASSWORD:
+        required: false
+      ANDROID_KEY_ALIAS:
+        required: false
+      ANDROID_KEY_PASSWORD:
+        required: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      # Every step below, the checks included, works on this checkout.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          # All tags, so the version check can compare build numbers.
+          fetch-depth: 0
+          # The ref's build scripts run in this job; keep the token out of
+          # .git/config, where they could read it.
+          persist-credentials: false
+
+      # Refuse to publish when the tag doesn't match pubspec.yaml or reuses a
+      # build number (versionCode) — docs/RELEASING.md, issue #107. The tag
+      # must also still point at the commit being built, so a tag moved
+      # between the push and this job fails here (tags are never moved
+      # later; RELEASING.md rule 4).
+      - name: Verify tag matches pubspec.yaml version
+        if: inputs.publish
+        run: |
+          tagged=$(git rev-parse --verify "refs/tags/$GITHUB_REF_NAME^{commit}")
+          [ "$tagged" = "$(git rev-parse HEAD)" ] ||
+            { echo "::error::$GITHUB_REF_NAME now points at $tagged, not the commit being built"; exit 1; }
+          scripts/check-release-version.sh "$GITHUB_REF_NAME"
+
+      # Both builds below use the checked-out commit, by hash.
+      - name: Resolve the commit to build
+        id: target
+        run: |
+          sha=$(git rev-parse --verify 'HEAD^{commit}')
+          echo "Building $(git describe --tags --always) ($sha)"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.5
+
+      - run: flutter pub get --enforce-lockfile
+        working-directory: citta
+
+      - name: Decode keystore
+        if: inputs.publish
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > $HOME/citta-release.jks
+
+      # Outside the checkout: scripts/fdroid-repro-build.sh copies it into
+      # the build it signs and removes the copy afterwards.
+      - name: Create key.properties
+        if: inputs.publish
+        run: |
+          cat > "$RUNNER_TEMP/key.properties" <<EOF
+          storeFile=$HOME/citta-release.jks
+          storePassword=${{ secrets.ANDROID_STORE_PASSWORD }}
+          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          EOF
+
+      # A dry run never touches the release key: it signs with a key made
+      # here, which verify-release-key.sh is then told to expect.
+      - name: Create a throwaway signing key
+        id: throwaway
+        if: ${{ !inputs.publish }}
+        run: |
+          pass=$(openssl rand -hex 24)
+          echo "::add-mask::$pass"
+          # Through the environment, not the command line, which ps shows.
+          export THROWAWAY_PASS="$pass"
+          store="$RUNNER_TEMP/throwaway-release.jks"
+          keytool -genkeypair -keystore "$store" -storetype PKCS12 \
+            -storepass:env THROWAWAY_PASS -keypass:env THROWAWAY_PASS -alias citta \
+            -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Citta release dry run"
+          sha=$(keytool -list -v -keystore "$store" -storepass:env THROWAWAY_PASS -alias citta |
+            sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' | head -1 | tr -d ':' | tr 'A-F' 'a-f')
+          [ "${#sha}" = 64 ] || { echo "::error::no certificate SHA-256 for the throwaway key"; exit 1; }
+          echo "cert_sha256=$sha" >> "$GITHUB_OUTPUT"
+          cat > "$RUNNER_TEMP/key.properties" <<EOF
+          storeFile=$store
+          storePassword=$pass
+          keyAlias=citta
+          keyPassword=$pass
+          EOF
+
+      - name: Build debug APK
+        run: flutter build apk --debug
+        working-directory: citta
+
+      # Re-check the classpath of the build being published for non-free
+      # libraries (issue #109; the build job checks every push).
+      # Before the release build, so a bad tag fails fast.
+      - name: List release runtime classpath
+        run: ./gradlew -q app:dependencies --configuration releaseRuntimeClasspath > ../build/release-runtime-classpath.txt
+        working-directory: citta/android
+
+      - name: Check for non-free dependencies
+        run: flutter test test/platform/nonfree_dependencies_test.dart
+        working-directory: citta
+        env:
+          # Fail, don't skip, if the report above is missing.
+          CITTA_REQUIRE_CLASSPATH_REPORT: "1"
+
+      # F-Droid verifies its own source build against the APK published here
+      # and then ships our signature (issue #111, docs/fdroid-build.md). The
+      # APK embeds the build directory and the Android SDK path, so the
+      # release is built at F-Droid's build-server paths: the app under
+      # /home/vagrant/build/com.hkadekar.citta, Flutter under
+      # /home/vagrant/build/srclib/flutter, and the SDK at /opt/android-sdk
+      # (a symlink is enough).
+      - name: Set up F-Droid's build paths
+        run: |
+          sudo mkdir -p /home/vagrant/build
+          sudo chown -R "$(id -u):$(id -g)" /home/vagrant
+          [ ! -e /opt/android-sdk ] || [ -L /opt/android-sdk ] || { echo "::error::/opt/android-sdk exists and is not a symlink"; exit 1; }
+          sudo ln -sfn "$ANDROID_HOME" /opt/android-sdk
+          [ "$(readlink -f /opt/android-sdk)" = "$(readlink -f "$ANDROID_HOME")" ]
+          # The signed build starts cold too, without the daemons the
+          # workspace builds above left running.
+          pkill -f '[G]radleDaemon' || true
+          pkill -f '[K]otlinCompileDaemon' || true
+
+      - name: Build signed release APK
+        run: scripts/fdroid-repro-build.sh --ref "$BUILD_SHA" --key-properties "$RUNNER_TEMP/key.properties" --out "release-apk/app-release.apk"
+        env:
+          ANDROID_HOME: /opt/android-sdk
+          BUILD_SHA: ${{ steps.target.outputs.sha }}
+
+      # Refuse to publish an APK whose merged manifest requests INTERNET,
+      # which would make PRIVACY.md's "no network" claim false (issue #106).
+      - name: Verify release manifest matches the privacy policy
+        run: flutter test test/platform/privacy_policy_test.dart
+        working-directory: /home/vagrant/build/com.hkadekar.citta/citta
+        env:
+          # Fail, don't skip, if the merged release manifest is missing.
+          CITTA_REQUIRE_RELEASE_MANIFEST: "1"
+
+      # Both builds here use the runner's SDK behind the symlink, so if a tool
+      # resolved the symlink they would still agree with each other, yet not
+      # with F-Droid. The unstripped native libraries name the NDK headers
+      # they were compiled with: require /opt/android-sdk's, never the real
+      # path's.
+      - name: Check the native code was built against /opt/android-sdk
+        run: |
+          real=$(readlink -f /opt/android-sdk)
+          real=${real#/}
+          found=0
+          while IFS= read -r so; do
+            dump=$(readelf --debug-dump=line "$so")
+            grep -qF "android-sdk/ndk/" <<<"$dump" || { echo "::error::$so names no /opt/android-sdk NDK path"; exit 1; }
+            if grep -qF "$real/ndk/" <<<"$dump"; then echo "::error::$so was built against /$real"; exit 1; fi
+            found=1
+          done < <(find /home/vagrant/build/com.hkadekar.citta/citta/build -path '*/intermediates/cxx/*' -name '*.so')
+          [ "$found" = 1 ] || { echo "::error::no unstripped native libraries in the build"; exit 1; }
+
+      # Refuse to publish an APK signed with anything but the release key
+      # (docs/android-signing-key.md, issue #105). A dry run checks for its
+      # throwaway key instead; on a tag push the value is empty, so the
+      # script expects the release key it pins.
+      - name: Verify release signing key
+        run: scripts/verify-release-key.sh "release-apk/app-release.apk"
+        env:
+          CITTA_EXPECTED_CERT_SHA256: ${{ !inputs.publish && steps.throwaway.outputs.cert_sha256 || '' }}
+
+      # Build the tag again, unsigned and cold, as F-Droid will: a fresh
+      # clone, a fresh Flutter srclib, no Gradle daemon and no signing key.
+      - name: Remove the signed build
+        run: |
+          pkill -f '[G]radleDaemon' || true
+          pkill -f '[K]otlinCompileDaemon' || true
+          rm -rf /home/vagrant/build/com.hkadekar.citta /home/vagrant/build/srclib
+          rm -f "$RUNNER_TEMP/key.properties" "$HOME/citta-release.jks" "$RUNNER_TEMP/throwaway-release.jks"
+
+      - name: Build unsigned release APK again
+        run: scripts/fdroid-repro-build.sh --ref "$BUILD_SHA" --out "release-check/unsigned/app-release.apk"
+        env:
+          ANDROID_HOME: /opt/android-sdk
+          BUILD_SHA: ${{ steps.target.outputs.sha }}
+
+      # The check F-Droid runs: copy our signature onto the unsigned build
+      # and require the result to verify. Refuse to publish otherwise.
+      - name: Verify the release is reproducible
+        # The output is kept for a dry run's artifact; pipefail keeps a
+        # mismatch failing through tee.
+        run: |
+          set -o pipefail
+          pipx install apksigcopier==1.1.1
+          PATH="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1):$PATH"
+          { apksigcopier compare "release-apk/app-release.apk" --unsigned "release-check/unsigned/app-release.apk" &&
+            echo "OK: the signed and unsigned builds match"; } 2>&1 | tee "release-check/apksigcopier-compare.txt"
+
+      # Only the tag-push caller publishes; the event check guards against
+      # a caller that passes publish: true from anywhere else.
+      - name: Create GitHub Release
+        if: inputs.publish && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            citta/build/app/outputs/flutter-apk/app-debug.apk
+            release-apk/app-release.apk
+
+      # A dry run's APKs and compare output, kept briefly so a failure can be
+      # inspected. The APK is signed with the throwaway key, never the
+      # release key.
+      - name: Upload the dry run's APKs
+        if: ${{ always() && !inputs.publish }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-dry-run
+          path: |
+            release-apk/app-release.apk
+            release-check/unsigned/app-release.apk
+            release-check/apksigcopier-compare.txt
+          retention-days: 3
+          if-no-files-found: warn
+
+      - name: Remove the signing key
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/key.properties" "$HOME/citta-release.jks" "$RUNNER_TEMP/throwaway-release.jks"
+          rm -f /home/vagrant/build/com.hkadekar.citta/citta/android/key.properties

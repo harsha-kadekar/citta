@@ -144,7 +144,9 @@ void main() {
 
   group('release CI', () {
     test('verifies the release APK signer before publishing', () {
-      final ci = File('../.github/workflows/ci.yml').readAsStringSync();
+      // The release job's steps (issue #178).
+      final ci = File('../.github/workflows/release-pipeline.yml')
+          .readAsStringSync();
       final verify = ci.indexOf('scripts/verify-release-key.sh');
       final publish = ci.indexOf('action-gh-release');
       expect(verify, isNonNegative);
@@ -204,6 +206,8 @@ void main() {
           expect(result.exitCode, 0,
               reason: '${result.stdout}${result.stderr}');
           expect(result.stdout, contains('OK'));
+          expect(result.stdout, contains('signed with the Citta release key'));
+          expect(result.stdout, isNot(contains('NOT the Citta release key')));
         });
 
         test('treats the .apk extension case-insensitively', () {

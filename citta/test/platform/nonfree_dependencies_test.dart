@@ -14,6 +14,8 @@ import 'package:flutter_test/flutter_test.dart';
 // `flutter test` runs with citta/ as the working directory.
 const _pubspecLock = 'pubspec.lock';
 const _ciWorkflow = '../.github/workflows/ci.yml';
+// The release job's steps, called from ci.yml (issue #178).
+const _releaseWorkflow = '../.github/workflows/release-pipeline.yml';
 
 /// The output of
 /// `./gradlew -q app:dependencies --configuration releaseRuntimeClasspath`,
@@ -536,10 +538,13 @@ jobs:
               '> ../$_classpathReport` first',
     );
 
-    for (final job in ['build', 'release']) {
+    for (final (job, path) in [
+      ('build', _ciWorkflow),
+      ('release', _releaseWorkflow),
+    ]) {
       test('CI\'s $job job writes the classpath report and checks it', () {
-        final body = workflowJob(File(_ciWorkflow).readAsStringSync(), job);
-        expect(body, isNotEmpty, reason: 'no $job job in ci.yml');
+        final body = workflowJob(File(path).readAsStringSync(), job);
+        expect(body, isNotEmpty, reason: 'no $job job in $path');
         final report = body.indexOf(_classpathStep);
         final check = body.indexOf(_checkStep);
         expect(report, isNot(-1),
@@ -579,7 +584,9 @@ jobs:
       // above would then read a lock that isn't the one F-Droid builds.
       final gets = RegExp(r'(?:flutter|dart) (?:pub|packages) '
               r'(?:get|upgrade|downgrade)[^\n]*')
-          .allMatches(_uncommented(File(_ciWorkflow).readAsStringSync()))
+          .allMatches(_uncommented([_ciWorkflow, _releaseWorkflow]
+              .map((p) => File(p).readAsStringSync())
+              .join('\n')))
           .map((m) => m.group(0)!)
           .toList();
       expect(gets, isNotEmpty);

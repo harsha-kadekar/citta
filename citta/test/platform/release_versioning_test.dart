@@ -233,7 +233,9 @@ void main() {
   group('release CI', () {
     late String ci;
 
-    setUpAll(() => ci = File('../.github/workflows/ci.yml').readAsStringSync());
+    // The release job's steps (issue #178).
+    setUpAll(() => ci = File('../.github/workflows/release-pipeline.yml')
+        .readAsStringSync());
 
     test('checks the tag against pubspec.yaml before building', () {
       final release = ci.indexOf('\n  release:');

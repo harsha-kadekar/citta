@@ -238,7 +238,8 @@ and NDK variables (a GitHub runner sets several `ANDROID_NDK*` ones), and at
 the default build root it refuses to run unless `ANDROID_HOME` is
 `/opt/android-sdk`.
 
-The tag-triggered `release` job in `.github/workflows/ci.yml` uses it:
+The tag-triggered `release` job in `.github/workflows/ci.yml` uses it,
+through the steps in `.github/workflows/release-pipeline.yml`:
 
 1. It points `/opt/android-sdk` at the runner's SDK and builds the tag,
    signed with the release key. The privacy-manifest and signing-key checks
@@ -254,6 +255,10 @@ The tag-triggered `release` job in `.github/workflows/ci.yml` uses it:
 3. It runs `apksigcopier compare <signed> --unsigned <unsigned>`, the check
    F-Droid runs, and publishes the signed APK as `app-release.apk` only if
    it passes. A release that isn't reproducible never reaches GitHub.
+
+A [release dry run](RELEASING.md#release-dry-run) runs these steps on any
+ref without a tag push, signed with a throwaway key, and never publishes. Run it
+before tagging, so the tag's first comparison isn't the first one ever.
 
 `citta/test/platform/reproducible_build_test.dart` keeps the job, the
 script and the metadata in line, and runs the script against a fake Flutter.
