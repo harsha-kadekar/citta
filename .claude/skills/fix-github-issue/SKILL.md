@@ -143,13 +143,46 @@ worktree.
   will review is non-empty: `cd <worktree> && git diff --stat HEAD` (plus the
   untracked files above) for `--uncommitted`,
   `cd <worktree> && git diff --stat origin/master...HEAD` for `--base`.
+- **Guard every review pass against stray edits.** Review tools have left
+  edits nobody asked for in issue worktrees (issue #175): a `citta/pubspec.lock`
+  re-resolved by the machine's default Flutter instead of the pinned one, and an
+  `analyzer: exclude:` block added to `citta/analysis_options.yaml`. Wrap each
+  `/code-review` pass (7a) and each `codex` pass (7b) like this. Take the
+  snapshot after any amend or commit, right before the review command, and
+  make no edits, commits or amends of your own between the two guard commands
+  (a moved HEAD makes `check` stop with exit 1). If the review runs in the
+  background (a skill call that returns only an agent name), run `check` only
+  after its final result or completion notice arrives, never when the call
+  returns:
+
+  ```
+  cd <worktree> && .claude/skills/fix-github-issue/review-guard.sh snapshot
+  # ... run the review, and wait for its final result ...
+  cd <worktree> && .claude/skills/fix-github-issue/review-guard.sh check --save-to <dir>
+  ```
+
+  `<dir>` is a new directory outside the worktree (for example under your
+  session scratchpad); leave `--save-to` out to keep the patches under the
+  worktree's git dir. `check` exits 0 when nothing changed. It exits 3 when it
+  found stray edits: it has already saved each one (as a patch, or the moved
+  file) and put the tree back to the snapshot, so your own edits stay as they
+  were. List those files and the save dir in your summary as stray review
+  edits, and never commit them. Exit 1 means it could not finish (or that
+  HEAD or the branch moved during the review, which it won't undo): look at
+  `git status` and the message before going on. The guard doesn't watch
+  gitignored files (`build/`, `.dart_tool/`), so if it put back
+  `citta/pubspec.lock`, run `../scripts/flutter-pinned.sh pub get` in `citta/`
+  again before the next test run.
 
 **7a. `/code-review`** — invoke the `code-review` skill with an explicit target:
 the worktree path, `<worktree>`. Say that it should review the diff from the
 merge base (`git diff origin/master...HEAD`, plus `git diff HEAD` and untracked
 files; not a two-dot `git diff origin/master`, which would include master's newer
 commits, and not every file under the path), and name the files it reviewed.
-Never rely on the implicit current directory, and don't pass just the issue's ref instead: a ref target sees only
+Also tell it not to edit any files, and that if it runs Flutter at all it must
+use `../scripts/flutter-pinned.sh` from `citta/`, never a bare `flutter`. Take a
+`review-guard.sh snapshot` before invoking it and run `review-guard.sh check`
+only once its final result has arrived (see the guard rule above). Never rely on the implicit current directory, and don't pass just the issue's ref instead: a ref target sees only
 committed work and misses earlier-round fixes that haven't been amended yet.
 Apply the findings check above (keep in-scope findings, discard only when none
 relate to this diff), then work through every finding it reports using the
@@ -158,13 +191,23 @@ fully done: findings fixed, regression tests added and verified, full suite +
 analyze green.
 
 **7b. `codex`, if available** — check with `command -v codex`. If present, run it
-from the worktree root. `--uncommitted` reviews every untracked file, so first
+from the worktree root, always in codex's read-only sandbox
+(`-c sandbox_mode=read-only`). Without it, codex uses the `workspace-write`
+sandbox it gives trusted projects, and its reviewer has run a bare
+`flutter test`/`flutter analyze` in the worktree on the machine's default
+Flutter, which re-resolved `citta/pubspec.lock` (issue #175). Read-only means
+the reviewer can't run tests or analyze; that's fine, since steps 4 and 5 already ran
+them on the pinned Flutter. `codex review` takes no custom instructions together
+with `--uncommitted` or `--base`, so the sandbox is the only way to stop it
+writing. Wrap every codex pass in `review-guard.sh snapshot` and
+`review-guard.sh check` (see the guard rule above) as well. `--uncommitted`
+reviews every untracked file, so first
 move any stray untracked files (build output, scratch files) out of the
 worktree, or list them and ask; never delete them without the user's OK. While
 the issue's changes are all uncommitted:
 
 ```
-cd <worktree> && codex review --uncommitted --title "issue #<N>: <title>"
+cd <worktree> && codex review -c sandbox_mode=read-only --uncommitted --title "issue #<N>: <title>"
 ```
 
 Once the branch has its commit (a later round or a `PR EVENT` fix),
@@ -182,7 +225,7 @@ cd <worktree> && git status --short -- <paths>  # must print nothing
 Check only the issue's paths, and never `git add -A` to get a clean status. Then:
 
 ```
-cd <worktree> && codex review --base origin/master --title "issue #<N>: <title>"
+cd <worktree> && codex review -c sandbox_mode=read-only --base origin/master --title "issue #<N>: <title>"
 ```
 
 `--base` diffs from the merge base with `origin/master` (codex 0.155 runs
