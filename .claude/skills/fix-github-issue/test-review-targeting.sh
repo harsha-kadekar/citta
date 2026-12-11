@@ -153,7 +153,7 @@ expect "step 7 says what the worktree path target means" "$step7" \
 expect "7b amends before a --base review so the newest fix is in it" "$s7b" \
   'amend first'
 expect "7b runs codex from the worktree root" "$s7b" \
-  'worktree root' 'codex review --uncommitted' 'codex review --base origin/master'
+  'worktree root' 'sandbox_mode=read-only --uncommitted' 'sandbox_mode=read-only --base origin/master'
 expect "7b applies the same findings check to codex" "$s7b" \
   'keep in-scope findings, discard only when none relate to this diff'
 reject "7b leaves rebasing to the conflict flow (no stash-and-rebase detour)" "$s7b" \
@@ -234,6 +234,44 @@ expect "parallel prompt: run every review command inside the worktree" "$prompt"
   'cd <worktree> &&'
 expect "parallel prompt: run codex review from the worktree root" "$prompt" \
   '`codex review`' "\`<worktree>\`'s root"
+
+# Issue #175: review tools must not leave edits behind in the worktree.
+guard='.claude/skills/fix-github-issue/review-guard.sh'
+expect "step 7 snapshots the tree before each review pass" "$step7" \
+  "cd <worktree> && $guard snapshot"
+expect "step 7 checks for stray edits after each review pass" "$step7" \
+  "cd <worktree> && $guard check --save-to"
+expect "step 7 says stray edits are reported and never committed" "$step7" \
+  'never commit' 'report'
+expect "step 7 re-runs the pinned pub get after a restored pubspec.lock" "$step7" \
+  'gitignored' 'flutter-pinned.sh pub get'
+expect "step 7 takes the snapshot after any amend, right before the review" "$step7" \
+  'after any amend'
+expect "7a gives the pinned Flutter path as run from citta/" "$s7a" \
+  '`../scripts/flutter-pinned.sh` from `citta/`'
+expect "7a wraps /code-review in the guard" "$s7a" \
+  'review-guard.sh snapshot' 'review-guard.sh check'
+expect "7a tells /code-review not to edit and to use the pinned Flutter" "$s7a" \
+  'not to edit' 'flutter-pinned.sh'
+expect "7b wraps codex in the guard" "$s7b" \
+  'review-guard.sh snapshot' 'review-guard.sh check'
+expect "7b runs codex read-only on both review forms" "$s7b" \
+  'codex review -c sandbox_mode=read-only --uncommitted' \
+  'codex review -c sandbox_mode=read-only --base origin/master'
+reject "7b has no codex review without the read-only sandbox" "$s7b" \
+  'codex review --uncommitted'
+reject "7b has no --base codex review without the read-only sandbox" "$s7b" \
+  'codex review --base'
+expect "parallel prompt: guard every review pass" "$prompt" \
+  'review-guard.sh snapshot' 'review-guard.sh check' 'never commit'
+expect "step 7 waits for a background review's final result before check" "$step7" \
+  'final result'
+expect "parallel prompt: check waits for the final result" "$prompt" \
+  'final result has arrived'
+expect "parallel prompt: exit 1 stops, restored lock needs pinned pub get" "$prompt" \
+  'Exit 1 means it stopped' 'flutter-pinned.sh pub get` in `citta/` again'
+expect "parallel prompt: codex runs read-only" "$prompt" \
+  'sandbox_mode=read-only'
 
 echo "$pass passed, $fails failed"
 [[ $fails -eq 0 ]]

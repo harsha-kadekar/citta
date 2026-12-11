@@ -222,8 +222,24 @@ Prompt for each subagent (fill in `<N>`, `<repo>`, `<title>`, `<worktree>`,
 > mis-targeted too. If it names no files, re-run once asking for them, then
 > accept it on the worktree check. Run `codex review` from `<worktree>`'s root,
 > following the skill's step 7b for its own clean-result check, and for when to
-> amend and use `--base origin/master` instead of `--uncommitted`. Where this
+> amend and use `--base origin/master` instead of `--uncommitted`, always with
+> `-c sandbox_mode=read-only` so codex can't write to the worktree. Where this
 > summary is shorter than the skill's step 7, the skill's text is the full rule.
+>
+> **Stray review edits.** Review tools have left edits nobody asked for
+> (issue #175). Right before every `/code-review` or `codex review` pass (after
+> any amend), run
+> `cd <worktree> && .claude/skills/fix-github-issue/review-guard.sh snapshot`;
+> after it, run
+> `cd <worktree> && .claude/skills/fix-github-issue/review-guard.sh check --save-to <dir>`,
+> once the review's final result has arrived (not when a background review
+> call returns), with `<dir>` a new directory outside the worktree (for
+> example under your session scratchpad), and make no edits, commits or amends
+> of your own in between. Exit 3 means it found stray edits, saved them to
+> `<dir>` and put the tree back: never commit them, and list them (files and
+> `<dir>`) in your next report. If it put back `citta/pubspec.lock`, run
+> `../scripts/flutter-pinned.sh pub get` in `citta/` again. Exit 1 means it
+> stopped (for example HEAD moved): check `git status` before going on.
 >
 > Invoke the `fix-github-issue` skill with argument `<N>` and follow it, with
 > these changes, because you run in the background and cannot reach the user:
