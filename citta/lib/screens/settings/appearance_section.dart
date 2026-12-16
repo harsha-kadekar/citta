@@ -49,10 +49,10 @@ class AppearanceSection extends StatelessWidget {
         ),
         SettingsTile(
           title: l10n.settingsColorPalette,
-          subtitle:
-              AppPaletteStorage.fromStorageString(appState.config.colorPalette)
-                  .definition
-                  .displayName,
+          subtitle: localizedPaletteName(
+              l10n,
+              AppPaletteStorage.fromStorageString(
+                  appState.config.colorPalette)),
           onTap: () => _showPalettePicker(context, appState, l10n),
         ),
       ],

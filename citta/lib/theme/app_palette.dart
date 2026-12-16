@@ -72,15 +72,13 @@ class PaletteColors {
   }
 }
 
-/// A named, curated color palette: a light and a dark [PaletteColors] pair
+/// A curated color palette: a light and a dark [PaletteColors] pair
 /// that together theme the whole app.
 class AppPaletteDefinition {
-  final String displayName;
   final PaletteColors light;
   final PaletteColors dark;
 
   const AppPaletteDefinition({
-    required this.displayName,
     required this.light,
     required this.dark,
   });
@@ -381,37 +379,30 @@ enum AppPalette {
 
   AppPaletteDefinition get definition => switch (this) {
         AppPalette.sage => const AppPaletteDefinition(
-            displayName: 'Sage',
             light: _sageLight,
             dark: _sageDark,
           ),
         AppPalette.ocean => const AppPaletteDefinition(
-            displayName: 'Ocean',
             light: _oceanLight,
             dark: _oceanDark,
           ),
         AppPalette.lavender => const AppPaletteDefinition(
-            displayName: 'Lavender',
             light: _lavenderLight,
             dark: _lavenderDark,
           ),
         AppPalette.clay => const AppPaletteDefinition(
-            displayName: 'Clay',
             light: _clayLight,
             dark: _clayDark,
           ),
         AppPalette.slate => const AppPaletteDefinition(
-            displayName: 'Slate',
             light: _slateLight,
             dark: _slateDark,
           ),
         AppPalette.amber => const AppPaletteDefinition(
-            displayName: 'Amber',
             light: _amberLight,
             dark: _amberDark,
           ),
         AppPalette.forest => const AppPaletteDefinition(
-            displayName: 'Forest',
             light: _forestLight,
             dark: _forestDark,
           ),

@@ -167,6 +167,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsColorPalette => '配色方案';
 
   @override
+  String get paletteSage => '鼠尾草';
+
+  @override
+  String get paletteOcean => '海洋';
+
+  @override
+  String get paletteLavender => '薰衣草';
+
+  @override
+  String get paletteClay => '陶土';
+
+  @override
+  String get paletteSlate => '石板';
+
+  @override
+  String get paletteAmber => '琥珀';
+
+  @override
+  String get paletteForest => '森林';
+
+  @override
   String get settingsLanguageSystem => '系统默认';
 
   @override

@@ -175,6 +175,27 @@ class AppLocalizationsPa extends AppLocalizations {
   String get settingsColorPalette => 'ਰੰਗ ਪੈਲੇਟ';
 
   @override
+  String get paletteSage => 'ਸੇਜ ਹਰਾ';
+
+  @override
+  String get paletteOcean => 'ਸਮੁੰਦਰ';
+
+  @override
+  String get paletteLavender => 'ਲੈਵੈਂਡਰ';
+
+  @override
+  String get paletteClay => 'ਚੀਕਣੀ ਮਿੱਟੀ';
+
+  @override
+  String get paletteSlate => 'ਸਲੇਟ';
+
+  @override
+  String get paletteAmber => 'ਐਂਬਰ';
+
+  @override
+  String get paletteForest => 'ਜੰਗਲ';
+
+  @override
   String get settingsLanguageSystem => 'ਸਿਸਟਮ ਡਿਫੌਲਟ';
 
   @override

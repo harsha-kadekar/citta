@@ -168,6 +168,27 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsColorPalette => 'カラーパレット';
 
   @override
+  String get paletteSage => 'セージ';
+
+  @override
+  String get paletteOcean => '海';
+
+  @override
+  String get paletteLavender => 'ラベンダー';
+
+  @override
+  String get paletteClay => '粘土';
+
+  @override
+  String get paletteSlate => 'スレート';
+
+  @override
+  String get paletteAmber => '琥珀';
+
+  @override
+  String get paletteForest => '森';
+
+  @override
   String get settingsLanguageSystem => 'システムのデフォルト';
 
   @override

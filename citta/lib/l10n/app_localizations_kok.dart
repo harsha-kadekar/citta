@@ -176,6 +176,27 @@ class AppLocalizationsKok extends AppLocalizations {
   String get settingsColorPalette => 'रंग पॅलेट';
 
   @override
+  String get paletteSage => 'सेज पाचवो';
+
+  @override
+  String get paletteOcean => 'म्हासागर';
+
+  @override
+  String get paletteLavender => 'लॅव्हेंडर';
+
+  @override
+  String get paletteClay => 'चिकण माती';
+
+  @override
+  String get paletteSlate => 'स्लेट';
+
+  @override
+  String get paletteAmber => 'अँबर';
+
+  @override
+  String get paletteForest => 'रान';
+
+  @override
   String get settingsLanguageSystem => 'सिस्टम डिफॉल्ट';
 
   @override

@@ -177,6 +177,27 @@ class AppLocalizationsKn extends AppLocalizations {
   String get settingsColorPalette => 'ಬಣ್ಣದ ಪ್ಯಾಲೆಟ್';
 
   @override
+  String get paletteSage => 'ಸೇಜ್ ಹಸಿರು';
+
+  @override
+  String get paletteOcean => 'ಸಾಗರ';
+
+  @override
+  String get paletteLavender => 'ಲ್ಯಾವೆಂಡರ್';
+
+  @override
+  String get paletteClay => 'ಜೇಡಿಮಣ್ಣು';
+
+  @override
+  String get paletteSlate => 'ಸ್ಲೇಟ್';
+
+  @override
+  String get paletteAmber => 'ಆಂಬರ್';
+
+  @override
+  String get paletteForest => 'ಕಾಡು';
+
+  @override
   String get settingsLanguageSystem => 'ವ್ಯವಸ್ಥೆ ಡಿಫಾಲ್ಟ್';
 
   @override

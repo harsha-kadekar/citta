@@ -176,6 +176,27 @@ class AppLocalizationsTcy extends AppLocalizations {
   String get settingsColorPalette => 'ಬಣ್ಣದ ಪ್ಯಾಲೆಟ್';
 
   @override
+  String get paletteSage => 'ಸೇಜ್ ಪಚ್ಚೆ';
+
+  @override
+  String get paletteOcean => 'ಕಡಲ್';
+
+  @override
+  String get paletteLavender => 'ಲ್ಯಾವೆಂಡರ್';
+
+  @override
+  String get paletteClay => 'ಆವೆ ಮಣ್ಣ್';
+
+  @override
+  String get paletteSlate => 'ಸ್ಲೇಟ್';
+
+  @override
+  String get paletteAmber => 'ಆಂಬರ್';
+
+  @override
+  String get paletteForest => 'ಕಾಡ್';
+
+  @override
   String get settingsLanguageSystem => 'ಸಿಸ್ಟಮ್ ಡೀಫಾಲ್ಟ್';
 
   @override

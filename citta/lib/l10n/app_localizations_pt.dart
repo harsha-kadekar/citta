@@ -184,6 +184,27 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsColorPalette => 'Paleta de cores';
 
   @override
+  String get paletteSage => 'Sálvia';
+
+  @override
+  String get paletteOcean => 'Oceano';
+
+  @override
+  String get paletteLavender => 'Lavanda';
+
+  @override
+  String get paletteClay => 'Argila';
+
+  @override
+  String get paletteSlate => 'Ardósia';
+
+  @override
+  String get paletteAmber => 'Âmbar';
+
+  @override
+  String get paletteForest => 'Floresta';
+
+  @override
   String get settingsLanguageSystem => 'Padrão do sistema';
 
   @override

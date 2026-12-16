@@ -175,6 +175,27 @@ class AppLocalizationsMai extends AppLocalizations {
   String get settingsColorPalette => 'रंग पैलेट';
 
   @override
+  String get paletteSage => 'सेज हरियर';
+
+  @override
+  String get paletteOcean => 'महासागर';
+
+  @override
+  String get paletteLavender => 'लैवेंडर';
+
+  @override
+  String get paletteClay => 'चिकनी माटि';
+
+  @override
+  String get paletteSlate => 'स्लेट';
+
+  @override
+  String get paletteAmber => 'एम्बर';
+
+  @override
+  String get paletteForest => 'वन';
+
+  @override
   String get settingsLanguageSystem => 'सिस्टम डिफ़ॉल्ट';
 
   @override
