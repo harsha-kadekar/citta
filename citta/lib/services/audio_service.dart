@@ -133,19 +133,26 @@ class AudioService {
   StreamSubscription<AudioInterruptionEvent>? _interruptionSubscription;
   StreamSubscription<void>? _noisySubscription;
 
-  /// Serializes playBell()/warmUp() bodies so they never interleave on the
-  /// shared _bellPlayer — RealAudioPlayer.setAsset/setFilePath dispose and
-  /// recreate the underlying player, so a concurrent call landing mid-sequence
-  /// would operate on a player instance the other call has already replaced.
+  /// Serializes the playBell()/warmUp() steps that load and start a sound, so
+  /// they never interleave on the shared _bellPlayer — RealAudioPlayer.setAsset/
+  /// setFilePath dispose and recreate the underlying player, so a concurrent
+  /// call landing mid-sequence would operate on a player instance the other
+  /// call has already replaced.
+  /// A queued step must never wait for play(): just_audio's completes only when
+  /// the sound ends, and never if the audio session can't be activated, which
+  /// would silence every later bell (issue #186).
   /// Deliberately NOT used for stop() calls (handleInterruption/stopAll),
   /// which must take effect immediately rather than wait behind this queue.
   Future<void> _bellQueue = Future<void>.value();
 
-  /// Bumped by an immediate stop path (stopAll, non-transient interruption)
-  /// to invalidate any playBell()/warmUp() request queued or in-flight before
-  /// the bump — otherwise queued work would still audibly play after a stop
-  /// that was meant to silence everything.
+  /// Identifies the latest bell request. Bumped by each new bell, which
+  /// replaces any earlier one, and by the immediate stop paths (stopAll,
+  /// non-transient interruption). Work from before the bump, whether queued,
+  /// in-flight or a retry, must not play.
   int _bellGeneration = 0;
+
+  /// A real bell has been requested, so there's nothing left to warm up.
+  bool _bellRequested = false;
 
   Future<T> _queueBellOp<T>(Future<T> Function() operation) {
     final result = _bellQueue.then((_) => operation());
@@ -291,38 +298,47 @@ class AudioService {
     return null;
   }
 
-  Future<void> _attemptPlayBell(AudioSource bellId, int generation) async {
-    if (generation != _bellGeneration) return;
-    final source = _resolveSource(bellId);
-    if (source == null) return;
-    if (source.isAsset) {
-      await _bellPlayer.setAsset(source.path);
-    } else {
-      await _bellPlayer.setFilePath(source.path);
-    }
-    await _bellPlayer.seek(const Duration(milliseconds: 1));
-    if (generation != _bellGeneration) return;
-    await _bellPlayer.play();
-  }
+  /// Loads [source] into the bell player.
+  Future<void> _loadBell(({bool isAsset, String path}) source) =>
+      source.isAsset
+          ? _bellPlayer.setAsset(source.path)
+          : _bellPlayer.setFilePath(source.path);
 
   /// Play a bell sound identified by an [AudioSource] (e.g. a bundled sound
-  /// or a custom device-local file).
-  /// Retries once on failure — ExoPlayer bypass mode can fail on first attempt on some Android versions.
+  /// or a custom device-local file). It replaces a bell that is still ringing.
   ///
-  /// [generation] carries the original request's generation through the
-  /// retry — re-reading _bellGeneration on retry would let a request that a
-  /// stop already invalidated come back to life just because the first,
-  /// stop-induced failure triggered a retry after the generation moved on.
-  Future<void> playBell(AudioSource bellId, {bool isRetry = false, int? generation}) async {
-    final effectiveGeneration = generation ?? _bellGeneration;
+  /// Completes once playback was requested, not when the bell ends.
+  /// Retries once on failure — ExoPlayer bypass mode can fail on first attempt on some Android versions.
+  Future<void> playBell(AudioSource bellId) async {
+    final source = _resolveSource(bellId);
+    if (source == null) return;
+    _bellRequested = true;
+    await _attemptPlayBell(source, ++_bellGeneration);
+  }
+
+  /// [generation] identifies the original request and is carried through the
+  /// retry, so that a bell which was stopped or replaced meanwhile can't come
+  /// back to life.
+  Future<void> _attemptPlayBell(
+      ({bool isAsset, String path}) source, int generation,
+      {bool isRetry = false}) async {
+    Future<void> handleFailure(Object e) async {
+      debugPrint('AudioService: playBell failed for "${source.path}": $e');
+      if (isRetry || generation != _bellGeneration) return;
+      debugPrint('AudioService: retrying playBell for "${source.path}"');
+      await _attemptPlayBell(source, generation, isRetry: true);
+    }
+
     try {
-      await _queueBellOp(() => _attemptPlayBell(bellId, effectiveGeneration));
+      await _queueBellOp(() async {
+        if (generation != _bellGeneration) return;
+        await _loadBell(source);
+        await _bellPlayer.seek(const Duration(milliseconds: 1));
+        if (generation != _bellGeneration) return;
+        unawaited(_bellPlayer.play().catchError(handleFailure));
+      });
     } catch (e) {
-      debugPrint('AudioService: playBell failed for "$bellId": $e');
-      if (!isRetry) {
-        debugPrint('AudioService: retrying playBell for "$bellId"');
-        await playBell(bellId, isRetry: true, generation: effectiveGeneration);
-      }
+      await handleFailure(e);
     }
   }
 
@@ -332,35 +348,53 @@ class AudioService {
   }
 
   /// Pre-warms the Android audio subsystem by silently loading and playing
-  /// the configured bell sound for a brief instant. Errors are swallowed —
-  /// this is a best-effort warm-up only.
+  /// the configured bell sound. Errors are swallowed — this is a best-effort
+  /// warm-up only. A real bell takes over from it at any point.
+  ///
+  /// Completes once silent playback was requested, not when it ends.
   Future<void> warmUp(AudioSource bellId) async {
     final source = _resolveSource(bellId);
-    if (source == null) return;
+    if (source == null || _bellRequested) return;
     final generation = _bellGeneration;
     await _queueBellOp(() async {
       if (generation != _bellGeneration) return;
       try {
-        if (source.isAsset) {
-          await _bellPlayer.setAsset(source.path);
-        } else {
-          await _bellPlayer.setFilePath(source.path);
-        }
+        await _loadBell(source);
         await _bellPlayer.setVolume(0);
         await _bellPlayer.seek(const Duration(milliseconds: 1));
-        if (generation != _bellGeneration) return;
-        await _bellPlayer.play();
-        await _bellPlayer.stop();
+        if (generation == _bellGeneration) {
+          unawaited(_endWarmUpAfter(_bellPlayer.play()));
+          return;
+        }
       } catch (e) {
         debugPrint('AudioService: warmUp failed (non-fatal): $e');
-      } finally {
-        try {
-          await _bellPlayer.setVolume(1);
-        } catch (e) {
-          debugPrint('AudioService: warmUp volume restore failed: $e');
-        }
       }
+      await _restoreBellVolume();
     });
+  }
+
+  /// Cleans up once the silent [playback] ends or fails. If a real bell has
+  /// been requested by then, there is nothing to do: loading it replaces the
+  /// muted player.
+  Future<void> _endWarmUpAfter(Future<void> playback) async {
+    try {
+      await playback;
+    } catch (e) {
+      debugPrint('AudioService: warmUp playback failed (non-fatal): $e');
+    }
+    await _queueBellOp(() async {
+      if (_bellRequested) return;
+      await _stopPlayer(_bellPlayer, 'bell');
+      await _restoreBellVolume();
+    });
+  }
+
+  Future<void> _restoreBellVolume() async {
+    try {
+      await _bellPlayer.setVolume(1);
+    } catch (e) {
+      debugPrint('AudioService: warmUp volume restore failed: $e');
+    }
   }
 
   /// Start background music playback (looping) from an [AudioSource] —
