@@ -41,6 +41,10 @@ class FakeAudioPlayer implements AudioPlayerBase {
   bool throwOnRestoreVolume = false;
   bool throwOnPlayOnce = false;
 
+  /// Simulates a refused audio session: as in just_audio, [play] makes no
+  /// sound and its future never completes, not even after [stop].
+  bool refusePlay = false;
+
   String? lastAsset;
   String? lastFilePath;
   LoopMode? lastLoopMode;
@@ -138,6 +142,7 @@ class FakeAudioPlayer implements AudioPlayerBase {
     }
     _maybeThrow('play');
     calls.add('play');
+    if (refusePlay) return Completer<void>().future;
     if (!playStaysPending || isPlaying) return;
     final playback = _playback = Completer<void>();
     await playback.future;

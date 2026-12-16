@@ -289,6 +289,7 @@ void main() {
   group('warmUp()', () {
     test('17. runs full warm-up sequence for a valid bundled ID', () async {
       await service.warmUp(const AudioSource.bundled('temple_bells'));
+      await pumpEventQueue(); // the end of playback is handled asynchronously
 
       expect(bellPlayer.calls, containsAllInOrder([
         'setAsset:assets/sounds/temple-bells.mp3',
@@ -308,6 +309,7 @@ void main() {
 
     test('19. runs warm-up sequence for a custom file path', () async {
       await service.warmUp(const AudioSource.custom('/path/to/bell.mp3'));
+      await pumpEventQueue(); // the end of playback is handled asynchronously
 
       expect(bellPlayer.calls, containsAllInOrder([
         'setFilePath:/path/to/bell.mp3',
@@ -339,6 +341,7 @@ void main() {
       bellPlayer.throwOnSeek = true;
 
       await service.warmUp(const AudioSource.bundled('temple_bells'));
+      await pumpEventQueue(); // the end of playback is handled asynchronously
 
       expect(bellPlayer.lastVolume, 1.0);
     });
@@ -348,6 +351,7 @@ void main() {
       bellPlayer.throwOnPlay = true;
 
       await service.warmUp(const AudioSource.bundled('temple_bells'));
+      await pumpEventQueue(); // the end of playback is handled asynchronously
 
       expect(bellPlayer.lastVolume, 1.0);
     });
@@ -357,6 +361,7 @@ void main() {
       bellPlayer.throwOnStop = true;
 
       await service.warmUp(const AudioSource.bundled('temple_bells'));
+      await pumpEventQueue(); // the end of playback is handled asynchronously
 
       expect(bellPlayer.lastVolume, 1.0);
     });
@@ -366,6 +371,7 @@ void main() {
       bellPlayer.throwOnMuteVolume = true;
 
       await service.warmUp(const AudioSource.bundled('temple_bells'));
+      await pumpEventQueue(); // the end of playback is handled asynchronously
 
       expect(bellPlayer.lastVolume, 1.0);
     });
@@ -526,8 +532,220 @@ void main() {
 
       bellPlayer.releaseGate();
       await playBellFuture;
+      await pumpEventQueue(); // play() errors are handled asynchronously
 
       expect(bellPlayer.calls, isNot(contains('play')));
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // A pending play() must not hold up bells (issue #186)
+  // -------------------------------------------------------------------------
+
+  group('bells while an earlier play() is pending', () {
+    const first = AudioSource.bundled('temple_bells');
+    const second = AudioSource.bundled('singing_bell');
+    const firstAsset = 'setAsset:assets/sounds/temple-bells.mp3';
+    const secondAsset = 'setAsset:assets/sounds/singing-bell.mp3';
+
+    late FakeAudioPlayer bell;
+
+    setUp(() {
+      bell = FakeAudioPlayer(playStaysPending: true);
+      service = AudioService.withPlayers(
+        bellPlayer: bell,
+        musicPlayer: musicPlayer,
+      );
+    });
+
+    void expectRinging(String asset) {
+      expect(bell.calls.lastWhere((c) => c.startsWith('setAsset')), asset);
+      expect(bell.isPlaying, isTrue);
+      expect(bell.lastVolume, 1.0);
+    }
+
+    test('57. a bell requested during the silent warm-up plays at once',
+        () async {
+      unawaited(service.warmUp(first));
+      await pumpEventQueue();
+      expect(bell.isPlaying, isTrue);
+      expect(bell.lastVolume, 0.0);
+
+      unawaited(service.playBell(second));
+      await pumpEventQueue();
+
+      expectRinging(secondAsset);
+      expect(bell.calls, isNot(contains('stop')),
+          reason: 'the end of the warm-up must not stop the real bell');
+    });
+
+    test('58. a bell requested while the warm-up is loading plays at once',
+        () async {
+      bell.gateOn('setVolume');
+      unawaited(service.warmUp(first));
+      await pumpEventQueue();
+
+      unawaited(service.playBell(second));
+      await pumpEventQueue();
+      bell.releaseGate();
+      await pumpEventQueue();
+
+      expectRinging(secondAsset);
+    });
+
+    test('59. bells play after a warm-up that was refused audio focus',
+        () async {
+      bell.refusePlay = true;
+      unawaited(service.warmUp(first));
+      await pumpEventQueue();
+      bell.refusePlay = false;
+
+      unawaited(service.playBell(second));
+      await pumpEventQueue();
+
+      expectRinging(secondAsset);
+    });
+
+    test('60. a bell that was refused audio focus does not silence later ones',
+        () async {
+      bell.refusePlay = true;
+      unawaited(service.playBell(first));
+      await pumpEventQueue();
+      expect(bell.isPlaying, isFalse);
+      bell.refusePlay = false;
+
+      unawaited(service.playBell(second));
+      await pumpEventQueue();
+
+      expectRinging(secondAsset);
+    });
+
+    test('61. a second bell replaces one that is still ringing', () async {
+      unawaited(service.playBell(first));
+      await pumpEventQueue();
+      expectRinging(firstAsset);
+
+      unawaited(service.playBell(second));
+      await pumpEventQueue();
+
+      expectRinging(secondAsset);
+      expect(bell.calls.where((c) => c == firstAsset), hasLength(1));
+    });
+
+    test('62. of two bells requested together, the second one rings',
+        () async {
+      unawaited(service.playBell(first));
+      unawaited(service.playBell(second));
+      await pumpEventQueue();
+
+      expectRinging(secondAsset);
+    });
+
+    test('63. a request for no bell leaves the ringing one alone', () async {
+      unawaited(service.playBell(first));
+      await pumpEventQueue();
+
+      unawaited(service.playBell(AudioSource.none));
+      await pumpEventQueue();
+      expectRinging(firstAsset);
+
+      bell.failPlayback();
+      await pumpEventQueue();
+      expectRinging(firstAsset);
+    });
+
+    test('64. a bell whose play() fails later is retried only once', () async {
+      unawaited(service.playBell(first));
+      await pumpEventQueue();
+
+      bell.failPlayback();
+      await pumpEventQueue();
+      expectRinging(firstAsset);
+      expect(bell.calls.where((c) => c == 'play'), hasLength(2));
+
+      bell.failPlayback();
+      await pumpEventQueue();
+      expect(bell.isPlaying, isFalse);
+      expect(bell.calls.where((c) => c == 'play'), hasLength(2));
+    });
+
+    test('65. a late error from a replaced bell leaves the newer one alone',
+        () async {
+      bell.throwOnPlayOnce = true;
+      bell.gateOn('play');
+      unawaited(service.playBell(first));
+      await pumpEventQueue();
+      unawaited(service.playBell(second));
+      await pumpEventQueue();
+
+      bell.releaseGate(); // the first play() now fails, the second one starts
+      await pumpEventQueue();
+
+      expectRinging(secondAsset);
+      expect(bell.calls.where((c) => c == firstAsset), hasLength(1));
+    });
+
+    test('66. a bell that fails while a newer one waits is not retried',
+        () async {
+      unawaited(service.playBell(first));
+      await pumpEventQueue();
+      bell.gateOn('setAsset');
+      unawaited(service.playBell(second));
+      await pumpEventQueue();
+
+      bell.failPlayback();
+      await pumpEventQueue();
+      bell.releaseGate();
+      await pumpEventQueue();
+
+      expectRinging(secondAsset);
+      expect(bell.calls.where((c) => c == firstAsset), hasLength(1));
+    });
+
+    test('67. stopAll() silences a ringing bell and it is not retried',
+        () async {
+      unawaited(service.playBell(first));
+      await pumpEventQueue();
+
+      await service.stopAll();
+      await pumpEventQueue();
+
+      expect(bell.isPlaying, isFalse);
+      expect(bell.calls.where((c) => c == 'play'), hasLength(1));
+    });
+
+    test('68. the warm-up stops and restores the volume once its sound ends',
+        () async {
+      unawaited(service.warmUp(first));
+      await pumpEventQueue();
+      expect(bell.lastVolume, 0.0);
+
+      bell.finishPlayback();
+      await pumpEventQueue();
+
+      expect(bell.calls.sublist(bell.calls.length - 2), ['stop', 'setVolume:1.0']);
+    });
+
+    test('69. a warm-up whose play() fails later still restores the volume',
+        () async {
+      unawaited(service.warmUp(first));
+      await pumpEventQueue();
+
+      bell.failPlayback();
+      await pumpEventQueue();
+
+      expect(bell.lastVolume, 1.0);
+    });
+
+    test('70. a warm-up never cuts off a bell that is already ringing',
+        () async {
+      unawaited(service.playBell(first));
+      await pumpEventQueue();
+
+      unawaited(service.warmUp(second));
+      await pumpEventQueue();
+
+      expectRinging(firstAsset);
     });
   });
 

@@ -54,7 +54,7 @@ class AppBootstrapper {
 
     await quoteService.initialize(enabledSources: config.quoteSources);
     await audioService.init();
-    audioService.warmUp(config.bellEnd); // fire-and-forget — completes well before first session
+    audioService.warmUp(config.bellEnd); // fire-and-forget — a real bell takes over from it
 
     return BootstrapResult(
       config: config,
