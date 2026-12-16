@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../models/quote_model.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import '../providers/app_state.dart';
+import '../services/audio_service.dart';
 import '../services/timer_service.dart';
 import '../models/session_model.dart';
 import '../theme/adaptive_colors.dart';
@@ -41,6 +42,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   static const _checkpointIntervalSeconds = 30;
 
   late TimerService _timerService;
+  // Kept for dispose(), where the context can no longer be read.
+  late final AudioService _audioService;
   bool _showPreSessionConfig = false;
   // Ad-hoc overrides (null means use config default)
   TimerMode? _adHocMode;
@@ -60,6 +63,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _timerService = TimerService();
+    _audioService = context.read<AppState>().audioService;
     _setupTimerCallbacks();
   }
 
@@ -75,8 +79,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _timerService.onStart = () {
       _playBell(appState.config.bellStart);
       if (appState.config.backgroundMusic != null) {
-        appState.audioService
-            .startBackgroundMusic(appState.config.backgroundMusic!);
+        unawaited(_audioService
+            .startBackgroundMusic(appState.config.backgroundMusic!));
       }
     };
     _timerService.onTick = () {
@@ -95,7 +99,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) {
       if (_timerService.state == TimerState.running) {
-        _timerService.pause();
+        _pauseTimerAndMusic();
       }
       // Fire-and-forget real disk I/O — a test asserting on its completion
       // must poll the marker file (see _waitForMarker in home_screen_test.dart)
@@ -194,7 +198,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       test: (e) => e is PlatformException,
     );
     final appState = context.read<AppState>();
-    appState.audioService.stopBackgroundMusic();
+    unawaited(_audioService.stopBackgroundMusic());
     _playBell(appState.config.bellEnd);
 
     final session = SessionModel(
@@ -235,8 +239,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  void _pauseSession() {
+  void _pauseTimerAndMusic() {
     _timerService.pause();
+    unawaited(_audioService.pauseBackgroundMusic());
+  }
+
+  void _pauseSession() {
+    _pauseTimerAndMusic();
     HapticFeedback.lightImpact();
     // Pausing is a meaningful transition worth checkpointing immediately,
     // rather than waiting for the periodic on-tick cadence (which doesn't
@@ -246,6 +255,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void _resumeSession() {
     _timerService.resume();
+    _audioService.resumeBackgroundMusic();
     HapticFeedback.lightImpact();
     unawaited(_saveInProgressMarker());
   }
@@ -268,6 +278,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
     WidgetsBinding.instance.removeObserver(this);
     _timerService.dispose();
+    unawaited(_audioService.stopBackgroundMusic());
     super.dispose();
   }
 
