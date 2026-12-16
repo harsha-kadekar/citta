@@ -7,132 +7,7 @@ import 'package:just_audio/just_audio.dart' hide AudioSource;
 import 'package:citta/services/audio_service.dart';
 import 'package:citta/models/audio_source.dart';
 
-// ---------------------------------------------------------------------------
-// Fake AudioPlayer
-// ---------------------------------------------------------------------------
-
-class FakeAudioPlayer implements AudioPlayerBase {
-  final List<String> calls = [];
-  bool shouldThrow = false;
-  bool throwOnPause = false;
-  bool throwOnPlay = false;
-  bool throwOnStop = false;
-  bool throwOnSeek = false;
-  bool throwOnMuteVolume = false;
-  bool throwOnRestoreVolume = false;
-  bool throwOnPlayOnce = false;
-
-  String? lastAsset;
-  String? lastFilePath;
-  LoopMode? lastLoopMode;
-  double? lastVolume;
-
-  // Lets a test pause execution right before a named method's body runs, to
-  // deterministically construct interleavings (e.g. proving two calls are
-  // serialized rather than racing on shared player state).
-  String? _gateMethod;
-  Completer<void>? _gate;
-
-  void gateOn(String method) {
-    _gateMethod = method;
-    _gate = Completer<void>();
-  }
-
-  void releaseGate() {
-    _gate?.complete();
-    _gateMethod = null;
-    _gate = null;
-  }
-
-  Future<void> _maybeAwaitGate(String method) async {
-    if (_gateMethod == method) {
-      await _gate!.future;
-    }
-  }
-
-  void _maybeThrow(String method) {
-    if (shouldThrow) throw Exception('simulated audio failure');
-    if (method == 'pause' && throwOnPause) throw Exception('simulated pause failure');
-    if (method == 'play' && throwOnPlay) throw Exception('simulated play failure');
-    if (method == 'stop' && throwOnStop) throw Exception('simulated stop failure');
-    if (method == 'seek' && throwOnSeek) throw Exception('simulated seek failure');
-  }
-
-  @override
-  Future<void> setAsset(String path) async {
-    _maybeThrow('setAsset');
-    lastAsset = path;
-    // Mirrors _RealAudioPlayer, which disposes and recreates the underlying
-    // just_audio player (default volume 1.0) on every setAsset/setFilePath
-    // call — any prior mute doesn't survive a fresh load in production.
-    lastVolume = 1.0;
-    calls.add('setAsset:$path');
-  }
-
-  @override
-  Future<void> setFilePath(String path) async {
-    _maybeThrow('setFilePath');
-    lastFilePath = path;
-    lastVolume = 1.0;
-    calls.add('setFilePath:$path');
-  }
-
-  @override
-  Future<void> setLoopMode(LoopMode mode) async {
-    _maybeThrow('setLoopMode');
-    lastLoopMode = mode;
-    calls.add('setLoopMode:$mode');
-  }
-
-  @override
-  Future<void> setVolume(double volume) async {
-    await _maybeAwaitGate('setVolume');
-    _maybeThrow('setVolume');
-    if (volume == 0 && throwOnMuteVolume) {
-      throw Exception('simulated setVolume(0) failure');
-    }
-    if (volume == 1 && throwOnRestoreVolume) {
-      throw Exception('simulated setVolume(1) failure');
-    }
-    lastVolume = volume;
-    calls.add('setVolume:$volume');
-  }
-
-  @override
-  Future<void> seek(Duration position) async {
-    await _maybeAwaitGate('seek');
-    _maybeThrow('seek');
-    calls.add('seek:${position.inMilliseconds}ms');
-  }
-
-  @override
-  Future<void> play() async {
-    await _maybeAwaitGate('play');
-    if (throwOnPlayOnce) {
-      throwOnPlayOnce = false;
-      throw Exception('simulated one-shot play failure');
-    }
-    _maybeThrow('play');
-    calls.add('play');
-  }
-
-  @override
-  Future<void> pause() async {
-    _maybeThrow('pause');
-    calls.add('pause');
-  }
-
-  @override
-  Future<void> stop() async {
-    calls.add('stop');
-    _maybeThrow('stop');
-  }
-
-  @override
-  Future<void> dispose() async {
-    calls.add('dispose');
-  }
-}
+import '../support/fake_audio_player.dart';
 
 // ---------------------------------------------------------------------------
 // Fake AudioSession
@@ -159,6 +34,36 @@ class FakeAudioSession implements AudioSessionBase {
 }
 
 // ---------------------------------------------------------------------------
+// Fake just_audio player
+// ---------------------------------------------------------------------------
+
+/// Like just_audio's player, only the first dispose() takes time; a repeated
+/// one returns at once.
+class FakeJustAudioPlayer extends Fake implements AudioPlayer {
+  final disposeGate = Completer<void>();
+  bool disposed = false;
+  bool played = false;
+  String? path;
+
+  @override
+  Future<void> dispose() async {
+    if (disposed) return;
+    disposed = true;
+    await disposeGate.future;
+  }
+
+  @override
+  Future<Duration?> setFilePath(String filePath,
+      {Duration? initialPosition, bool preload = true, dynamic tag}) async {
+    if (!disposed) path = filePath;
+    return null;
+  }
+
+  @override
+  Future<void> play() async => played = true;
+}
+
+// ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
 
@@ -169,7 +74,7 @@ void main() {
 
   setUp(() {
     bellPlayer = FakeAudioPlayer();
-    musicPlayer = FakeAudioPlayer();
+    musicPlayer = FakeAudioPlayer(playStaysPending: true);
     service = AudioService.withPlayers(
       bellPlayer: bellPlayer,
       musicPlayer: musicPlayer,
@@ -762,6 +667,7 @@ void main() {
       musicPlayer.calls.clear();
 
       await service.handleInterruption(began: false, transient: true);
+      await pumpEventQueue(); // play() errors are handled asynchronously
 
       expect(service.isMusicInterrupted, isFalse);
       expect(service.isMusicPlaying, isFalse);
@@ -795,6 +701,211 @@ void main() {
   });
 
   // -------------------------------------------------------------------------
+  // Music follows the session (issue #185)
+  // -------------------------------------------------------------------------
+
+  group('music follows the session', () {
+    const track = AudioSource.custom('/music.mp3');
+
+    test('41. stopping silences music whose play() is still pending', () async {
+      await service.startBackgroundMusic(track);
+      expect(musicPlayer.isPlaying, isTrue);
+
+      await service.stopBackgroundMusic();
+
+      expect(musicPlayer.isPlaying, isFalse);
+    });
+
+    test('42. pause silences the music and resume continues the same track',
+        () async {
+      await service.startBackgroundMusic(track);
+      musicPlayer.calls.clear();
+
+      await service.pauseBackgroundMusic();
+      expect(musicPlayer.isPlaying, isFalse);
+      expect(service.isMusicPlaying, isFalse);
+
+      service.resumeBackgroundMusic();
+      expect(musicPlayer.isPlaying, isTrue);
+      expect(service.isMusicPlaying, isTrue);
+      expect(musicPlayer.calls, ['pause', 'play'],
+          reason: 'the track must not be reloaded from the start');
+    });
+
+    test('43. stopping a paused session releases the player for good',
+        () async {
+      await service.startBackgroundMusic(track);
+      await service.pauseBackgroundMusic();
+
+      await service.stopBackgroundMusic();
+      service.resumeBackgroundMusic();
+
+      expect(musicPlayer.calls.last, 'stop');
+      expect(musicPlayer.isPlaying, isFalse);
+    });
+
+    test('44. pause and resume do nothing without music', () async {
+      await service.pauseBackgroundMusic();
+      service.resumeBackgroundMusic();
+
+      expect(musicPlayer.calls, isEmpty);
+    });
+
+    test('45. music stopped while its file is loading never starts', () async {
+      musicPlayer.gateOn('setFilePath');
+      final start = service.startBackgroundMusic(track);
+      await pumpEventQueue();
+
+      await service.stopBackgroundMusic();
+      musicPlayer.releaseGate();
+      await start;
+
+      expect(musicPlayer.calls, isNot(contains('play')));
+      expect(service.isMusicPlaying, isFalse);
+    });
+
+    test('46. music paused while its file is loading waits for resume',
+        () async {
+      musicPlayer.gateOn('setFilePath');
+      final start = service.startBackgroundMusic(track);
+      await pumpEventQueue();
+
+      await service.pauseBackgroundMusic();
+      musicPlayer.releaseGate();
+      await start;
+      expect(musicPlayer.isPlaying, isFalse);
+
+      service.resumeBackgroundMusic();
+      expect(musicPlayer.isPlaying, isTrue);
+    });
+
+    test('47. a load abandoned by a stop does not disturb the next session',
+        () async {
+      musicPlayer.gateOn('setVolume');
+      final first = service.startBackgroundMusic(track);
+      await pumpEventQueue();
+      await service.stopBackgroundMusic();
+      final second = service
+          .startBackgroundMusic(const AudioSource.custom('/second.mp3'));
+      await pumpEventQueue();
+
+      musicPlayer.releaseGate();
+      await Future.wait([first, second]);
+
+      expect(musicPlayer.lastFilePath, '/second.mp3');
+      expect(musicPlayer.calls.where((c) => c == 'play'), hasLength(1));
+      expect(musicPlayer.isPlaying, isTrue);
+      expect(service.isMusicPlaying, isTrue);
+    });
+
+    test('48. a play() that fails at once is handled, not thrown', () async {
+      musicPlayer.throwOnPlay = true;
+
+      await service.startBackgroundMusic(track);
+      await pumpEventQueue();
+
+      expect(service.isMusicPlaying, isFalse);
+    });
+
+    test('49. a play() that fails later clears isMusicPlaying', () async {
+      await service.startBackgroundMusic(track);
+      expect(service.isMusicPlaying, isTrue);
+
+      musicPlayer.failPlayback();
+      await pumpEventQueue();
+
+      expect(service.isMusicPlaying, isFalse);
+    });
+
+    test('50. interruption during a paused session does not restart music',
+        () async {
+      await service.startBackgroundMusic(track);
+      await service.pauseBackgroundMusic();
+
+      await service.handleInterruption(began: true, transient: true);
+      await service.handleInterruption(began: false, transient: true);
+
+      expect(musicPlayer.isPlaying, isFalse);
+    });
+
+    test('51. session paused during an interruption stays silent after it',
+        () async {
+      await service.startBackgroundMusic(track);
+      await service.handleInterruption(began: true, transient: true);
+      await service.pauseBackgroundMusic();
+
+      await service.handleInterruption(began: false, transient: true);
+
+      expect(musicPlayer.isPlaying, isFalse);
+    });
+
+    test('52. resuming during an interruption waits for it to end', () async {
+      await service.startBackgroundMusic(track);
+      await service.pauseBackgroundMusic();
+      await service.handleInterruption(began: true, transient: true);
+
+      service.resumeBackgroundMusic();
+      expect(musicPlayer.isPlaying, isFalse);
+      expect(service.isMusicInterrupted, isTrue);
+
+      await service.handleInterruption(began: false, transient: true);
+      expect(musicPlayer.isPlaying, isTrue);
+    });
+
+    test('53. an interruption while the file is loading delays the music',
+        () async {
+      musicPlayer.gateOn('setFilePath');
+      final start = service.startBackgroundMusic(track);
+      await pumpEventQueue();
+
+      await service.handleInterruption(began: true, transient: true);
+      musicPlayer.releaseGate();
+      await start;
+      expect(musicPlayer.isPlaying, isFalse);
+
+      await service.handleInterruption(began: false, transient: true);
+      expect(musicPlayer.isPlaying, isTrue);
+    });
+
+    test('54. after a permanent interruption only an explicit resume plays',
+        () async {
+      await service.startBackgroundMusic(track);
+      await service.handleInterruption(began: true, transient: false);
+      await service.handleInterruption(began: false, transient: true);
+      expect(musicPlayer.isPlaying, isFalse);
+
+      await service.pauseBackgroundMusic();
+      service.resumeBackgroundMusic();
+
+      expect(musicPlayer.isPlaying, isTrue);
+    });
+  });
+
+  group('RealAudioPlayer', () {
+    test('56. overlapping loads leave the newest file playing', () async {
+      final players = <FakeJustAudioPlayer>[];
+      final player = RealAudioPlayer(createPlayer: () {
+        players.add(FakeJustAudioPlayer());
+        return players.last;
+      });
+
+      final first = player.setFilePath('/first.mp3');
+      final second = player.setFilePath('/second.mp3');
+      await pumpEventQueue();
+      for (var i = 0; i < players.length; i++) {
+        players[i].disposeGate.complete();
+        await pumpEventQueue();
+      }
+      await Future.wait([first, second]);
+      await player.play();
+
+      expect(players.singleWhere((p) => p.played).path, '/second.mp3');
+      expect(players.where((p) => !p.disposed), hasLength(1),
+          reason: 'replaced players must all be released');
+    });
+  });
+
+  // -------------------------------------------------------------------------
   // init() — session wiring
   // -------------------------------------------------------------------------
 
@@ -807,7 +918,7 @@ void main() {
     setUp(() {
       fakeSession = FakeAudioSession();
       bell = FakeAudioPlayer();
-      music = FakeAudioPlayer();
+      music = FakeAudioPlayer(playStaysPending: true);
       sessionService = AudioService.withPlayers(
         bellPlayer: bell,
         musicPlayer: music,
@@ -896,6 +1007,33 @@ void main() {
       expect(music.calls, contains('play'));
       expect(sessionService.isMusicInterrupted, isFalse);
       expect(sessionService.isMusicPlaying, isTrue);
+    });
+
+    test(
+        '55. unplugging headphones silences music until an explicit resume, '
+        'even after a later interruption ends', () async {
+      final noisy = StreamController<void>.broadcast();
+      addTearDown(noisy.close);
+      sessionService = AudioService.withPlayers(
+        bellPlayer: bell,
+        musicPlayer: music,
+        sessionFactory: () async => fakeSession,
+        noisyEvents: () => noisy.stream,
+      );
+      await sessionService.init();
+      await sessionService
+          .startBackgroundMusic(const AudioSource.custom('/music.mp3'));
+
+      noisy.add(null);
+      await pumpEventQueue();
+      expect(music.isPlaying, isFalse);
+
+      await sessionService.handleInterruption(began: true, transient: true);
+      await sessionService.handleInterruption(began: false, transient: true);
+      expect(music.isPlaying, isFalse);
+
+      sessionService.resumeBackgroundMusic();
+      expect(music.isPlaying, isTrue);
     });
 
     test('40. init() swallows a session factory exception', () async {

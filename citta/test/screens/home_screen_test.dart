@@ -5,10 +5,11 @@ import 'package:audio_session/audio_session.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:just_audio/just_audio.dart';
+import 'package:just_audio/just_audio.dart' show LoopMode;
 import 'package:provider/provider.dart';
 
 import 'package:citta/l10n/app_localizations.dart';
+import 'package:citta/models/audio_source.dart';
 import 'package:citta/models/config_model.dart';
 import 'package:citta/models/timer_mode.dart';
 import 'package:citta/providers/app_state.dart';
@@ -19,6 +20,8 @@ import 'package:citta/services/quote_service.dart';
 import 'package:citta/services/stats_service.dart';
 import 'package:citta/services/storage_service.dart';
 import 'package:citta/theme/app_theme.dart';
+
+import '../support/fake_audio_player.dart';
 
 // ---------------------------------------------------------------------------
 // Test doubles
@@ -71,6 +74,7 @@ class _ThrowOnceClearStorageService extends StorageService {
 Future<AppState> _makeAndInit(
   String basePath, {
   ConfigModel? initialConfig,
+  AudioPlayerBase? musicPlayer,
 }) async {
   final storage = StorageService.withBasePath(basePath);
   if (initialConfig != null) {
@@ -81,7 +85,7 @@ Future<AppState> _makeAndInit(
     quoteService: QuoteService(storage),
     audioService: AudioService.withPlayers(
       bellPlayer: _FakeAudioPlayer(),
-      musicPlayer: _FakeAudioPlayer(),
+      musicPlayer: musicPlayer ?? _FakeAudioPlayer(),
       sessionFactory: () async => _FakeAudioSession(),
     ),
     statsService: const StatsService(),
@@ -739,5 +743,104 @@ void main() {
             reason: "must follow the dark theme's colorScheme.onPrimary");
       },
     );
+  });
+
+  group('HomeScreen – background music follows the session (issue #185)', () {
+    late Directory tmpDir;
+    late AppState appState;
+    late String markerPath;
+    late FakeAudioPlayer music;
+
+    setUp(() async {
+      tmpDir = Directory.systemTemp.createTempSync('citta_home_test_');
+      music = FakeAudioPlayer(playStaysPending: true);
+      appState = await _makeAndInit(
+        tmpDir.path,
+        initialConfig: ConfigModel(
+          countdownDuration: 5,
+          backgroundMusic: const AudioSource.custom('/music.mp3'),
+        ),
+        musicPlayer: music,
+      );
+      markerPath = '${tmpDir.path}/in_progress_session.json';
+    });
+
+    tearDown(() => tmpDir.deleteSync(recursive: true));
+
+    Future<void> begin(WidgetTester tester) async {
+      await tester.pumpWidget(_testApp(appState));
+      await tester.pump();
+      await tester.tap(find.text('Begin'));
+      await tester.pump();
+      await _expectMarkerWritten(tester, markerPath);
+      expect(music.isPlaying, isTrue);
+    }
+
+    testWidgets('15. music stops when the countdown finishes', (tester) async {
+      await begin(tester);
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump();
+
+      expect(music.isPlaying, isFalse);
+
+      await _expectMarkerCleared(tester, markerPath);
+      await tester.pump(const Duration(seconds: 4));
+    });
+
+    testWidgets('16. music stops when the session is stopped early',
+        (tester) async {
+      await begin(tester);
+
+      await tester.tap(find.byIcon(Icons.stop_rounded));
+      await tester.pump();
+
+      expect(music.isPlaying, isFalse);
+
+      await _expectMarkerCleared(tester, markerPath);
+      await tester.pump(const Duration(seconds: 4));
+    });
+
+    testWidgets('17. music pauses and resumes with the timer', (tester) async {
+      await begin(tester);
+
+      await tester.tap(find.byIcon(Icons.pause_rounded));
+      await tester.pump();
+      expect(music.isPlaying, isFalse);
+
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pump();
+      expect(music.isPlaying, isTrue);
+    });
+
+    testWidgets(
+        '18. backgrounding pauses the music until the user resumes the session',
+        (tester) async {
+      addTearDown(() => tester.binding
+          .handleAppLifecycleStateChanged(AppLifecycleState.resumed));
+      await begin(tester);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expect(music.isPlaying, isFalse);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(music.isPlaying, isFalse);
+
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pump();
+      expect(music.isPlaying, isTrue);
+    });
+
+    testWidgets('19. music stops when the screen goes away mid-session',
+        (tester) async {
+      await begin(tester);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+
+      expect(music.isPlaying, isFalse);
+    });
   });
 }

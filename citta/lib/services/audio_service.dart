@@ -29,6 +29,12 @@ Future<AudioSessionBase> _defaultSessionFactory() async {
   return _RealAudioSession(session);
 }
 
+/// Emits when audio is about to move to the speaker, e.g. because headphones
+/// were unplugged.
+Stream<void> _defaultNoisyEvents() async* {
+  yield* (await AudioSession.instance).becomingNoisyEventStream;
+}
+
 /// Abstraction over [AudioPlayer] to allow fake injection in tests.
 abstract class AudioPlayerBase {
   Future<void> setAsset(String path);
@@ -46,29 +52,36 @@ abstract class AudioPlayerBase {
 /// Creates a fresh [AudioPlayer] for each source to avoid ExoPlayer stale
 /// format state when switching between MP3 files with different encodings.
 ///
-/// [handleInterruptions] controls whether the player automatically responds
-/// to audio session interruptions. Set to false for short one-shot sounds
-/// (bells) that should play through without managing session focus.
-class _RealAudioPlayer implements AudioPlayerBase {
-  final bool _handleInterruptions;
+/// just_audio's own interruption handling is always off; [AudioService] does
+/// it instead. just_audio resumes a player it paused for an interruption even
+/// if the session was paused meanwhile, because pause() on an already paused
+/// player doesn't cancel that resume.
+@visibleForTesting
+class RealAudioPlayer implements AudioPlayerBase {
+  RealAudioPlayer({AudioPlayer Function() createPlayer = _createPlayer})
+      : _newPlayer = createPlayer,
+        _player = createPlayer();
+
+  static AudioPlayer _createPlayer() => AudioPlayer(handleInterruptions: false);
+
+  final AudioPlayer Function() _newPlayer;
   AudioPlayer _player;
 
-  _RealAudioPlayer({bool handleInterruptions = true})
-      : _handleInterruptions = handleInterruptions,
-        _player = AudioPlayer(handleInterruptions: handleInterruptions);
-
   @override
-  Future<void> setAsset(String path) async {
-    await _player.dispose();
-    _player = AudioPlayer(handleInterruptions: _handleInterruptions);
-    await _player.setAsset(path);
-  }
-
+  Future<void> setAsset(String path) =>
+      _load((player) => player.setAsset(path));
   @override
-  Future<void> setFilePath(String path) async {
-    await _player.dispose();
-    _player = AudioPlayer(handleInterruptions: _handleInterruptions);
-    await _player.setFilePath(path);
+  Future<void> setFilePath(String path) =>
+      _load((player) => player.setFilePath(path));
+
+  /// Swaps in the new player before any await, so that when two loads overlap
+  /// the latest one always ends up as [_player], and the earlier one's player
+  /// is disposed.
+  Future<void> _load(Future<void> Function(AudioPlayer player) load) async {
+    final previous = _player;
+    final player = _player = _newPlayer();
+    await previous.dispose();
+    await load(player);
   }
 
   @override
@@ -91,12 +104,37 @@ class AudioService {
   final AudioPlayerBase _bellPlayer;
   final AudioPlayerBase _musicPlayer;
   final Future<AudioSessionBase> Function() _sessionFactory;
+  final Stream<void> Function() _noisyEvents;
+
+  /// A session has background music, whether it's loading, playing or paused.
+  bool _hasMusic = false;
+
+  /// The music file has loaded, so the player can be told to play.
+  bool _musicLoaded = false;
+
+  /// Music should sound as soon as it can: the session is running, and no
+  /// permanent interruption has silenced the music since it last (re)started.
+  bool _musicWanted = false;
+
+  /// See [isMusicPlaying].
   bool _isMusicPlaying = false;
-  bool _musicInterrupted = false;
+
+  /// A transient interruption is in progress.
+  bool _focusLost = false;
+
+  /// Bumped by each start and stop, so a load that outlives its session can
+  /// tell that it's stale.
+  int _musicGeneration = 0;
+
+  /// Identifies the latest play request, so a late error from an earlier one
+  /// is ignored.
+  int _musicPlayRequest = 0;
+
   StreamSubscription<AudioInterruptionEvent>? _interruptionSubscription;
+  StreamSubscription<void>? _noisySubscription;
 
   /// Serializes playBell()/warmUp() bodies so they never interleave on the
-  /// shared _bellPlayer — _RealAudioPlayer.setAsset/setFilePath dispose and
+  /// shared _bellPlayer — RealAudioPlayer.setAsset/setFilePath dispose and
   /// recreate the underlying player, so a concurrent call landing mid-sequence
   /// would operate on a player instance the other call has already replaced.
   /// Deliberately NOT used for stop() calls (handleInterruption/stopAll),
@@ -115,23 +153,25 @@ class AudioService {
     return result;
   }
 
-  /// Bell player uses [handleInterruptions: false] — bells are short one-shot
-  /// sounds that play without requesting or managing audio focus themselves.
-  /// Background music uses the default [handleInterruptions: true] and holds
-  /// full audio focus for the duration of the session.
+  /// Bells are short one-shot sounds that play through without reacting to
+  /// transient interruptions. Background music is paused and resumed around
+  /// them by [handleInterruption].
   AudioService()
-      : _bellPlayer = _RealAudioPlayer(handleInterruptions: false),
-        _musicPlayer = _RealAudioPlayer(),
-        _sessionFactory = _defaultSessionFactory;
+      : _bellPlayer = RealAudioPlayer(),
+        _musicPlayer = RealAudioPlayer(),
+        _sessionFactory = _defaultSessionFactory,
+        _noisyEvents = _defaultNoisyEvents;
 
   @visibleForTesting
   AudioService.withPlayers({
     required AudioPlayerBase bellPlayer,
     required AudioPlayerBase musicPlayer,
     Future<AudioSessionBase> Function()? sessionFactory,
+    Stream<void> Function()? noisyEvents,
   })  : _bellPlayer = bellPlayer,
         _musicPlayer = musicPlayer,
-        _sessionFactory = sessionFactory ?? _defaultSessionFactory;
+        _sessionFactory = sessionFactory ?? _defaultSessionFactory,
+        _noisyEvents = noisyEvents ?? Stream<void>.empty;
 
   static const Map<String, String> bundledSounds = {
     'bell_meditation': 'assets/sounds/bell-meditation.mp3',
@@ -147,9 +187,10 @@ class AudioService {
     'brass_bell': 'assets/sounds/brass-bell.mp3',
   };
 
-  /// Configures the audio session and subscribes to interruption events.
+  /// Configures the audio session and subscribes to interruption and
+  /// headphone-unplug events.
   /// Must be called once at app startup, before any session begins. Safe to
-  /// call again — the previous subscription is cancelled first.
+  /// call again — the previous subscriptions are cancelled first.
   Future<void> init() async {
     try {
       final session = await _sessionFactory();
@@ -172,6 +213,10 @@ class AudioService {
         final transient = event.type != AudioInterruptionType.unknown;
         await handleInterruption(began: event.begin, transient: transient);
       });
+      await _noisySubscription?.cancel();
+      // Like other players, stay silent until the user resumes the session.
+      _noisySubscription =
+          _noisyEvents().listen((_) => pauseBackgroundMusic());
     } catch (e) {
       debugPrint('AudioService: init failed (non-fatal): $e');
     }
@@ -183,50 +228,51 @@ class AudioService {
   /// - [transient] true = temporary (e.g. notification); false = long-term
   ///   (e.g. phone call). Only meaningful when [began] is true.
   ///
+  /// Music resumes after a transient interruption only if the session is still
+  /// running. After a permanent one it stays silent until
+  /// [resumeBackgroundMusic] or a new [startBackgroundMusic].
+  ///
   /// Player call failures are caught and logged so that flag state always
   /// reflects the last known safe state rather than crashing.
   Future<void> handleInterruption(
       {required bool began, required bool transient}) async {
-    if (began) {
-      if (transient) {
-        if (!_isMusicPlaying) return;
-        try {
-          await _musicPlayer.pause();
-          _musicInterrupted = true;
-        } catch (e) {
-          debugPrint('AudioService: pause on interruption failed: $e');
-          // _musicInterrupted stays false — no retry will be attempted
-        }
-      } else {
-        // Non-transient (e.g. phone call): stop all audio immediately.
-        _bellGeneration++;
-        try {
-          await _bellPlayer.stop();
-        } catch (e) {
-          debugPrint('AudioService: bell stop on interruption failed: $e');
-        }
-        if (_isMusicPlaying) {
-          try {
-            await _musicPlayer.stop();
-          } catch (e) {
-            debugPrint('AudioService: music stop on interruption failed: $e');
-          }
-          _isMusicPlaying = false;
-        }
-        _musicInterrupted = false;
-      }
-    } else {
-      if (!_musicInterrupted) return;
+    if (!began) {
+      if (!_focusLost) return;
+      _focusLost = false;
+      if (_isMusicPlaying) _playMusic();
+      return;
+    }
+
+    if (transient) {
+      _focusLost = true;
+      if (!_isMusicPlaying) return;
       try {
-        await _musicPlayer.play();
-        _musicInterrupted = false;
+        await _musicPlayer.pause();
       } catch (e) {
-        debugPrint('AudioService: resume after interruption failed: $e');
-        // Player state is unknown — clear both flags rather than leave stale
-        // "playing" state that doesn't match reality.
-        _isMusicPlaying = false;
-        _musicInterrupted = false;
+        debugPrint('AudioService: pause on interruption failed: $e');
+        // Still playing, so there is nothing to resume later.
+        _focusLost = false;
       }
+      return;
+    }
+
+    // Non-transient (e.g. phone call): stop all audio immediately.
+    _bellGeneration++;
+    final wasMusicPlaying = _isMusicPlaying;
+    _focusLost = false;
+    _musicWanted = false;
+    _isMusicPlaying = false;
+    await Future.wait([
+      _stopPlayer(_bellPlayer, 'bell'),
+      if (wasMusicPlaying) _stopPlayer(_musicPlayer, 'music'),
+    ]);
+  }
+
+  Future<void> _stopPlayer(AudioPlayerBase player, String name) async {
+    try {
+      await player.stop();
+    } catch (e) {
+      debugPrint('AudioService: $name stop failed: $e');
     }
   }
 
@@ -320,41 +366,101 @@ class AudioService {
   /// Start background music playback (looping) from an [AudioSource] —
   /// always a custom device-local file, since background music has no
   /// bundled options.
+  ///
+  /// Completes once the file has loaded and playback was requested, not when
+  /// playback ends. If the music is stopped or paused while the file is still
+  /// loading, it doesn't start playing.
   Future<void> startBackgroundMusic(AudioSource source) async {
     if (source.isNone) return;
+    final generation = ++_musicGeneration;
+    _hasMusic = true;
+    _musicLoaded = false;
+    _musicWanted = true;
+    _isMusicPlaying = false;
+    _focusLost = false;
     try {
       final resolved = _resolveSource(source)!;
       await _musicPlayer.setFilePath(resolved.path);
-      await _musicPlayer.setLoopMode(LoopMode.all);
-      await _musicPlayer.setVolume(0.3);
-      await _musicPlayer.play();
-      _isMusicPlaying = true;
-      _musicInterrupted = false;
+      if (generation == _musicGeneration) {
+        await _musicPlayer.setLoopMode(LoopMode.all);
+      }
+      if (generation == _musicGeneration) {
+        await _musicPlayer.setVolume(0.3);
+      }
     } catch (e) {
       debugPrint('AudioService: startBackgroundMusic failed for "$source": $e');
-      _isMusicPlaying = false;
-      _musicInterrupted = false;
+      if (generation == _musicGeneration) _hasMusic = false;
+      return;
+    }
+    if (generation != _musicGeneration) {
+      // Stopped while loading: release the file, unless a newer session is
+      // already using the player.
+      if (!_hasMusic) await _stopPlayer(_musicPlayer, 'music');
+      return;
+    }
+    _musicLoaded = true;
+    _playMusicIfWanted();
+  }
+
+  /// Plays the loaded music if the session wants it, or leaves that to the end
+  /// of the interruption if one is in progress.
+  void _playMusicIfWanted() {
+    if (!_musicLoaded || !_musicWanted) return;
+    _isMusicPlaying = true;
+    if (!_focusLost) _playMusic();
+  }
+
+  /// Requests playback without waiting for it: just_audio's play() completes
+  /// only when playback ends or is paused, which looping music may never do,
+  /// and never completes if the audio session can't be activated.
+  void _playMusic() {
+    final request = ++_musicPlayRequest;
+    unawaited(_musicPlayer.play().catchError((Object e) {
+      debugPrint('AudioService: background music playback failed: $e');
+      if (request == _musicPlayRequest) _isMusicPlaying = false;
+    }));
+  }
+
+  /// Pause background music because the session was paused. It stays silent
+  /// until [resumeBackgroundMusic], even if an audio interruption ends.
+  Future<void> pauseBackgroundMusic() async {
+    if (!_hasMusic) return;
+    _musicWanted = false;
+    _isMusicPlaying = false;
+    if (!_musicLoaded) return;
+    try {
+      await _musicPlayer.pause();
+    } catch (e) {
+      debugPrint('AudioService: pauseBackgroundMusic failed: $e');
     }
   }
 
-  /// Stop background music.
+  /// Resume the music of a session paused with [pauseBackgroundMusic]. During
+  /// an audio interruption, it resumes once the interruption ends.
+  void resumeBackgroundMusic() {
+    if (!_hasMusic) return;
+    _musicWanted = true;
+    _playMusicIfWanted();
+  }
+
+  /// Stop background music, including music that is still loading.
   Future<void> stopBackgroundMusic() async {
-    if (_isMusicPlaying || _musicInterrupted) {
-      try {
-        await _musicPlayer.stop();
-      } catch (e) {
-        debugPrint('AudioService: stopBackgroundMusic failed: $e');
-      }
-      _isMusicPlaying = false;
-      _musicInterrupted = false;
-    }
+    if (!_hasMusic) return;
+    _musicGeneration++;
+    _hasMusic = false;
+    _musicLoaded = false;
+    _musicWanted = false;
+    _isMusicPlaying = false;
+    await _stopPlayer(_musicPlayer, 'music');
   }
 
+  /// True while a running session's music is playing, or is only held back by
+  /// an interruption (see [isMusicInterrupted]).
   bool get isMusicPlaying => _isMusicPlaying;
 
   /// True when music is paused due to an external interruption and will
   /// resume once audio focus is returned.
-  bool get isMusicInterrupted => _musicInterrupted;
+  bool get isMusicInterrupted => _isMusicPlaying && _focusLost;
 
   /// Stop all audio.
   Future<void> stopAll() async {
@@ -365,6 +471,7 @@ class AudioService {
 
   Future<void> dispose() async {
     await _interruptionSubscription?.cancel();
+    await _noisySubscription?.cancel();
     await _bellPlayer.dispose();
     await _musicPlayer.dispose();
   }
