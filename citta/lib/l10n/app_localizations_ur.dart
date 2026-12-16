@@ -176,6 +176,27 @@ class AppLocalizationsUr extends AppLocalizations {
   String get settingsColorPalette => 'رنگ پیلیٹ';
 
   @override
+  String get paletteSage => 'سیج سبز';
+
+  @override
+  String get paletteOcean => 'سمندر';
+
+  @override
+  String get paletteLavender => 'لیونڈر';
+
+  @override
+  String get paletteClay => 'چکنی مٹی';
+
+  @override
+  String get paletteSlate => 'سلیٹ';
+
+  @override
+  String get paletteAmber => 'کہربا';
+
+  @override
+  String get paletteForest => 'جنگل';
+
+  @override
   String get settingsLanguageSystem => 'سسٹم ڈیفالٹ';
 
   @override

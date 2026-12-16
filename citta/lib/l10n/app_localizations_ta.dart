@@ -176,6 +176,27 @@ class AppLocalizationsTa extends AppLocalizations {
   String get settingsColorPalette => 'வண்ணத் தட்டு';
 
   @override
+  String get paletteSage => 'சேஜ் பச்சை';
+
+  @override
+  String get paletteOcean => 'பெருங்கடல்';
+
+  @override
+  String get paletteLavender => 'லாவெண்டர்';
+
+  @override
+  String get paletteClay => 'களிமண்';
+
+  @override
+  String get paletteSlate => 'ஸ்லேட்';
+
+  @override
+  String get paletteAmber => 'அம்பர்';
+
+  @override
+  String get paletteForest => 'காடு';
+
+  @override
   String get settingsLanguageSystem => 'கணினி இயல்புநிலை';
 
   @override

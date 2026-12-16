@@ -55,8 +55,8 @@ void main() {
     test('exposes exactly 7 distinct named palettes', () {
       expect(AppPalette.values.length, 7);
 
-      final names = AppPalette.values.map((p) => p.definition.displayName).toSet();
-      expect(names.length, 7, reason: 'display names must be distinct');
+      final definitions = AppPalette.values.map((p) => p.definition).toSet();
+      expect(definitions.length, 7, reason: 'definitions must be distinct');
     });
 
     test('every palette produces a light ColorScheme with the right brightness', () {

@@ -26,6 +26,7 @@ import 'package:citta/screens/settings/bells_section.dart';
 import 'package:citta/screens/settings/bg_music_section.dart';
 import 'package:citta/screens/settings/tags_section.dart';
 import 'package:citta/screens/settings/data_section.dart';
+import 'package:citta/screens/settings/palette_picker.dart';
 import 'package:citta/screens/settings/settings_widgets.dart';
 import 'package:citta/services/audio_service.dart';
 import 'package:citta/services/quote_service.dart';
@@ -293,11 +294,12 @@ void main() {
       await tester.tap(find.byType(ListTile).at(2));
       await tester.pump();
 
+      final en = lookupAppLocalizations(const Locale('en'));
       for (final palette in AppPalette.values) {
         expect(
             find.descendant(
                 of: find.byType(SimpleDialog),
-                matching: find.text(palette.definition.displayName)),
+                matching: find.text(localizedPaletteName(en, palette))),
             findsOneWidget);
       }
       // Each option previews 3 representative swatch colors.
@@ -721,6 +723,53 @@ void main() {
           of: find.byType(SimpleDialog), matching: find.text('None')));
       expect(text.style?.color, DarkAppColors.primary);
       expect(text.style?.color, isNot(AppColors.primary));
+    });
+  });
+
+  group('AppearanceSection — localized palette names', () {
+    late Directory tmpDir;
+    late AppState appState;
+    final hi = lookupAppLocalizations(const Locale('hi'));
+
+    setUp(() async {
+      tmpDir = Directory.systemTemp.createTempSync('citta_settings_test_');
+      appState = await _makeAndInit(tmpDir.path,
+          initialConfig: ConfigModel(colorPalette: 'ocean'));
+    });
+
+    tearDown(() => tmpDir.deleteSync(recursive: true));
+
+    testWidgets('current-value subtitle shows the translated name',
+        (tester) async {
+      await tester.pumpWidget(_localeWrap(
+          appState, const AppearanceSection(), const Locale('hi')));
+      await tester.pump();
+      expect(find.text(hi.paletteOcean), findsOneWidget);
+      expect(find.text('Ocean'), findsNothing);
+    });
+
+    testWidgets('picker lists every palette by its translated name',
+        (tester) async {
+      await tester.pumpWidget(_localeWrap(
+          appState, const AppearanceSection(), const Locale('hi')));
+      await tester.pump();
+      await tester.tap(find.text(hi.settingsColorPalette));
+      await tester.pump();
+      final titles = tester
+          .widgetList<ListTile>(find.descendant(
+              of: find.byType(SimpleDialog), matching: find.byType(ListTile)))
+          .map((tile) => (tile.title! as Text).data)
+          .toList();
+      expect(titles, [
+        hi.paletteSage,
+        hi.paletteOcean,
+        hi.paletteLavender,
+        hi.paletteClay,
+        hi.paletteSlate,
+        hi.paletteAmber,
+        hi.paletteForest,
+      ]);
+      expect(titles, isNot(contains('Sage')));
     });
   });
 

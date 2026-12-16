@@ -174,6 +174,27 @@ class AppLocalizationsBn extends AppLocalizations {
   String get settingsColorPalette => 'রঙের প্যালেট';
 
   @override
+  String get paletteSage => 'সেজ সবুজ';
+
+  @override
+  String get paletteOcean => 'মহাসাগর';
+
+  @override
+  String get paletteLavender => 'ল্যাভেন্ডার';
+
+  @override
+  String get paletteClay => 'কাদামাটি';
+
+  @override
+  String get paletteSlate => 'স্লেট';
+
+  @override
+  String get paletteAmber => 'অ্যাম্বার';
+
+  @override
+  String get paletteForest => 'অরণ্য';
+
+  @override
   String get settingsLanguageSystem => 'সিস্টেম ডিফল্ট';
 
   @override

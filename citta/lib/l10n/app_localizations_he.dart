@@ -176,6 +176,27 @@ class AppLocalizationsHe extends AppLocalizations {
   String get settingsColorPalette => 'פלטת צבעים';
 
   @override
+  String get paletteSage => 'מרווה';
+
+  @override
+  String get paletteOcean => 'אוקיינוס';
+
+  @override
+  String get paletteLavender => 'לבנדר';
+
+  @override
+  String get paletteClay => 'חימר';
+
+  @override
+  String get paletteSlate => 'צפחה';
+
+  @override
+  String get paletteAmber => 'ענבר';
+
+  @override
+  String get paletteForest => 'יער';
+
+  @override
   String get settingsLanguageSystem => 'ברירת מחדל של המערכת';
 
   @override

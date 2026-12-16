@@ -186,6 +186,27 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsColorPalette => 'Цветовая палитра';
 
   @override
+  String get paletteSage => 'Шалфей';
+
+  @override
+  String get paletteOcean => 'Океан';
+
+  @override
+  String get paletteLavender => 'Лаванда';
+
+  @override
+  String get paletteClay => 'Глина';
+
+  @override
+  String get paletteSlate => 'Сланец';
+
+  @override
+  String get paletteAmber => 'Янтарь';
+
+  @override
+  String get paletteForest => 'Лес';
+
+  @override
   String get settingsLanguageSystem => 'По умолчанию';
 
   @override

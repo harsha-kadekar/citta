@@ -1,7 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:citta/l10n/app_localizations.dart';
 import '../../providers/app_state.dart';
 import '../../theme/app_palette.dart';
+
+/// The localized display name of [palette].
+String localizedPaletteName(AppLocalizations l10n, AppPalette palette) {
+  return switch (palette) {
+    AppPalette.sage => l10n.paletteSage,
+    AppPalette.ocean => l10n.paletteOcean,
+    AppPalette.lavender => l10n.paletteLavender,
+    AppPalette.clay => l10n.paletteClay,
+    AppPalette.slate => l10n.paletteSlate,
+    AppPalette.amber => l10n.paletteAmber,
+    AppPalette.forest => l10n.paletteForest,
+  };
+}
 
 /// The list of selectable color palettes for the Settings → Appearance
 /// palette picker (issue #66). Mirrors [LanguagePickerOptions]'s shape:
@@ -15,6 +29,7 @@ class PalettePickerOptions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
+    final l10n = AppLocalizations.of(context)!;
     final current =
         AppPaletteStorage.fromStorageString(appState.config.colorPalette);
     return Column(
@@ -25,7 +40,7 @@ class PalettePickerOptions extends StatelessWidget {
             onPressed: () => onSelected(palette),
             child: ListTile(
               leading: _PaletteSwatch(palette: palette),
-              title: Text(palette.definition.displayName),
+              title: Text(localizedPaletteName(l10n, palette)),
               trailing: palette == current
                   ? Icon(Icons.check,
                       color: Theme.of(context).colorScheme.primary)

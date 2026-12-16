@@ -167,6 +167,41 @@
   "settingsColorPalette": "Color Palette",
   "@settingsColorPalette": {},
 
+  "paletteSage": "Sage",
+  "@paletteSage": {
+    "description": "Display name of a color palette in the palette picker: the grey-green color of the sage herb"
+  },
+
+  "paletteOcean": "Ocean",
+  "@paletteOcean": {
+    "description": "Display name of a color palette in the palette picker: the sea, a deep teal"
+  },
+
+  "paletteLavender": "Lavender",
+  "@paletteLavender": {
+    "description": "Display name of a color palette in the palette picker: the violet flower"
+  },
+
+  "paletteClay": "Clay",
+  "@paletteClay": {
+    "description": "Display name of a color palette in the palette picker: the reddish-brown earth"
+  },
+
+  "paletteSlate": "Slate",
+  "@paletteSlate": {
+    "description": "Display name of a color palette in the palette picker: the blue-grey stone"
+  },
+
+  "paletteAmber": "Amber",
+  "@paletteAmber": {
+    "description": "Display name of a color palette in the palette picker: the golden-brown resin"
+  },
+
+  "paletteForest": "Forest",
+  "@paletteForest": {
+    "description": "Display name of a color palette in the palette picker: the woods, a deep green"
+  },
+
   "settingsLanguageSystem": "System Default",
   "@settingsLanguageSystem": {},
 

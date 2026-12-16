@@ -183,6 +183,27 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsColorPalette => 'Tavolozza colori';
 
   @override
+  String get paletteSage => 'Salvia';
+
+  @override
+  String get paletteOcean => 'Oceano';
+
+  @override
+  String get paletteLavender => 'Lavanda';
+
+  @override
+  String get paletteClay => 'Argilla';
+
+  @override
+  String get paletteSlate => 'Ardesia';
+
+  @override
+  String get paletteAmber => 'Ambra';
+
+  @override
+  String get paletteForest => 'Foresta';
+
+  @override
   String get settingsLanguageSystem => 'Predefinito di sistema';
 
   @override

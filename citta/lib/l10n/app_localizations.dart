@@ -448,6 +448,48 @@ abstract class AppLocalizations {
   /// **'Color Palette'**
   String get settingsColorPalette;
 
+  /// Display name of a color palette in the palette picker: the grey-green color of the sage herb
+  ///
+  /// In en, this message translates to:
+  /// **'Sage'**
+  String get paletteSage;
+
+  /// Display name of a color palette in the palette picker: the sea, a deep teal
+  ///
+  /// In en, this message translates to:
+  /// **'Ocean'**
+  String get paletteOcean;
+
+  /// Display name of a color palette in the palette picker: the violet flower
+  ///
+  /// In en, this message translates to:
+  /// **'Lavender'**
+  String get paletteLavender;
+
+  /// Display name of a color palette in the palette picker: the reddish-brown earth
+  ///
+  /// In en, this message translates to:
+  /// **'Clay'**
+  String get paletteClay;
+
+  /// Display name of a color palette in the palette picker: the blue-grey stone
+  ///
+  /// In en, this message translates to:
+  /// **'Slate'**
+  String get paletteSlate;
+
+  /// Display name of a color palette in the palette picker: the golden-brown resin
+  ///
+  /// In en, this message translates to:
+  /// **'Amber'**
+  String get paletteAmber;
+
+  /// Display name of a color palette in the palette picker: the woods, a deep green
+  ///
+  /// In en, this message translates to:
+  /// **'Forest'**
+  String get paletteForest;
+
   /// No description provided for @settingsLanguageSystem.
   ///
   /// In en, this message translates to:
