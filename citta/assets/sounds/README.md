@@ -28,3 +28,16 @@ each one are recorded in [`ASSETS_LICENSES.md`](../../ASSETS_LICENSES.md).
   recordings. Also update the list
   above. `test/assets/asset_licenses_test.dart` fails if either drifts from
   the files actually present.
+- Even out its loudness, so that it isn't much louder or quieter than the other
+  bells. `test/assets/bell_loudness_test.dart` fails until this is done.
+  1. Add the file to `BELLS` in `scripts/even-bell-loudness.py` (in the
+     repository root) with the SHA-256 of the original recording and
+     `commit=None`.
+  2. Run `uv run scripts/even-bell-loudness.py --originals DIR`, where `DIR` is
+     a folder holding the original under its bundled file name. This rewrites
+     the bells and their measurements in `test/assets/bell_loudness.json`.
+  3. If the script changed the file, list the change under "Loudness changes" in
+     `ASSETS_LICENSES.md`.
+
+  Never edit a processed file by hand. Change its entry in the script and run it
+  again. `--check` measures the committed files without changing them.

@@ -1,0 +1,111 @@
+{
+  "comment": "Written by scripts/even-bell-loudness.py. Do not edit.",
+  "bells": {
+    "bell-meditation.mp3": {
+      "sha256": "980604172f093dd12dba632ff3c6598e02553fe52c6482b23f67fccbb9acc839",
+      "momentaryMaxLufs": -12.0,
+      "truePeakDb": -6.0,
+      "processing": {
+        "prepare": null,
+        "gainDb": -6.1,
+        "limited": false
+      }
+    },
+    "brass-bell.mp3": {
+      "sha256": "68163e1870b04e6b041ce768d368aabd4440610cca3b09e34ae6d4bee09f0eb1",
+      "momentaryMaxLufs": -12.0,
+      "truePeakDb": -7.1,
+      "processing": {
+        "prepare": null,
+        "gainDb": 8.4,
+        "limited": false
+      }
+    },
+    "bright-tibetan-bell.mp3": {
+      "sha256": "404951ffdddda98deae4b50e8846f36671f6b3bae59e820aa6e9ca4c8c42044d",
+      "momentaryMaxLufs": -12.0,
+      "truePeakDb": -1.7,
+      "processing": {
+        "prepare": "afade=t=in:d=0.003:curve=qsin,adelay=50:all=1",
+        "gainDb": 12.0,
+        "limited": false
+      }
+    },
+    "flat-tibetan-singing-bowl.mp3": {
+      "sha256": "4e9dfb2f6029c0b51a96731d27279b346833dcfa2de79912135640077b49f7e0",
+      "momentaryMaxLufs": -12.0,
+      "truePeakDb": -1.5,
+      "processing": {
+        "prepare": null,
+        "gainDb": 5.7,
+        "limited": true
+      }
+    },
+    "ghanta.mp3": {
+      "sha256": "b86d3783766fba21276339823f94edc5533e213df262355e9c32c8335eaf09d3",
+      "momentaryMaxLufs": -12.0,
+      "truePeakDb": -10.9,
+      "processing": {
+        "prepare": null,
+        "gainDb": -11.2,
+        "limited": false
+      }
+    },
+    "hindu-temple-bells.mp3": {
+      "sha256": "acd45dfcc1936cd94626fddf4279a2862897fbaebdd9e85082fccfb53e042a64",
+      "momentaryMaxLufs": -12.6,
+      "truePeakDb": -2.0,
+      "processing": null
+    },
+    "indian-temple-bell.mp3": {
+      "sha256": "b6bd27b8adc1f8bc0356f1770c6a2f18eb22faa739931dfa12215a7002540029",
+      "momentaryMaxLufs": -12.1,
+      "truePeakDb": -1.5,
+      "processing": {
+        "prepare": null,
+        "gainDb": 6.3,
+        "limited": true
+      }
+    },
+    "shiva-bells.mp3": {
+      "sha256": "9a4d00457bfd775c49fb0339b3e4cbfce050bf9462408fd86803f7edd184d67d",
+      "momentaryMaxLufs": -12.0,
+      "truePeakDb": -5.5,
+      "processing": {
+        "prepare": null,
+        "gainDb": -4.8,
+        "limited": false
+      }
+    },
+    "singing-bell.mp3": {
+      "sha256": "a89b3c087379040a1592a5349913369b5599d8bb8d4a589d6d48fee5a8ac1df9",
+      "momentaryMaxLufs": -12.0,
+      "truePeakDb": -1.5,
+      "processing": {
+        "prepare": null,
+        "gainDb": 7.9,
+        "limited": true
+      }
+    },
+    "temple-bells.mp3": {
+      "sha256": "2bba7199cabdbb643f629b6a0d292df173acc80bdd552986288befb2ea882df1",
+      "momentaryMaxLufs": -12.1,
+      "truePeakDb": -1.5,
+      "processing": {
+        "prepare": null,
+        "gainDb": 12.2,
+        "limited": true
+      }
+    },
+    "wind-chime.mp3": {
+      "sha256": "5a01e0c240707094e56f4ec9e574fc72730efd764571b99c6e0ed7edeade9842",
+      "momentaryMaxLufs": -12.0,
+      "truePeakDb": -5.3,
+      "processing": {
+        "prepare": null,
+        "gainDb": 19.2,
+        "limited": false
+      }
+    }
+  }
+}
