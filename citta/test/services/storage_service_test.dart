@@ -401,6 +401,52 @@ void main() {
 
       expect(await File('$path.bak_corrupt').readAsString(), 'corrupt2');
     });
+
+    // Issue #200: only a fresh install gets the new default palette.
+    group('palette without a usable config', () {
+      test('is Hoysala on a fresh install', () async {
+        expect((await service.loadConfig()).colorPalette, 'hoysala');
+      });
+
+      test('is Sage after a corrupt config, on every load until one is saved',
+          () async {
+        await File('${tempDir.path}/config.json').writeAsString('not json');
+
+        expect((await service.loadConfig()).colorPalette, 'sage');
+        // The corrupt file has been moved away, so this load finds none.
+        expect((await service.loadConfig()).colorPalette, 'sage');
+      });
+
+      // Releases before the language picker wrote config.json only once a
+      // setting changed, so a long-time user may have sessions but no config.
+      for (final name in [
+        'sessions.json',
+        'sessions.json.tmp',
+        'sessions.json.bak',
+        'sessions.json.bak_corrupt',
+        'user_quotes.json',
+        'in_progress_session.json',
+        'encryption_meta.json',
+      ]) {
+        test('is Sage when only $name was saved', () async {
+          await File('${tempDir.path}/$name').writeAsString('{}');
+
+          expect((await service.loadConfig()).colorPalette, 'sage');
+        });
+      }
+
+      // Startup may clear the only earlier file (here, an unusable session
+      // marker) before the language picker saves the first config.
+      test('stays Sage when the earlier data is gone by the next load',
+          () async {
+        final marker = File('${tempDir.path}/in_progress_session.json');
+        await marker.writeAsString('{}');
+        expect((await service.loadConfig()).colorPalette, 'sage');
+        await marker.delete();
+
+        expect((await service.loadConfig()).colorPalette, 'sage');
+      });
+    });
   });
 
   group('quoteSources legacy id migration (issue #139)', () {
@@ -2120,6 +2166,19 @@ void main() {
       expect(config.bellStart, ConfigModel.defaultBellStart);
       expect(config.bellEnd, ConfigModel.defaultBellEnd);
       expect(config.bellInterval, ConfigModel.defaultBellInterval);
+    });
+
+    test('keeps Sage when importing a backup that has no palette', () async {
+      final config = ConfigModel().toJson()..remove('colorPalette');
+      final data = {
+        'version': 1,
+        'config': config,
+        'sessions': <dynamic>[],
+      };
+
+      await service.importData(data, replaceAll: true);
+
+      expect((await service.loadConfig()).colorPalette, 'sage');
     });
 
     test('preserves bundled bell paths unchanged', () async {

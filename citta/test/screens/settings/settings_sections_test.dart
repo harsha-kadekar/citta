@@ -275,7 +275,8 @@ void main() {
     testWidgets('shows current palette name', (tester) async {
       await tester.pumpWidget(_wrap(appState, const AppearanceSection()));
       await tester.pump();
-      expect(find.textContaining('Sage', findRichText: true), findsOneWidget);
+      expect(
+          find.textContaining('Hoysala', findRichText: true), findsOneWidget);
     });
 
     testWidgets('tapping color palette tile opens picker dialog',

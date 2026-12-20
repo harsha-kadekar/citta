@@ -23,6 +23,11 @@ class StorageService {
   /// explicitly locked.
   SecretKey? _masterKey;
 
+  /// Set once [loadConfig] has seen that the app was used before. Startup
+  /// can clear the evidence (such as an in-progress session) before the first
+  /// config is saved, and the palette must not change in between.
+  bool _hasEarlierData = false;
+
   StorageService({CryptoService? cryptoService, SecureKeyCache? secureKeyCache})
       : _cryptoService = cryptoService ?? CryptoService(),
         _secureKeyCache = secureKeyCache ?? SecureStorageKeyCache();
@@ -147,7 +152,7 @@ class StorageService {
     await recoverIfNeeded(path);
     final file = File(path);
     if (!await file.exists()) {
-      return ConfigModel();
+      return await _findEarlierData() ? _lostConfig() : ConfigModel();
     }
     try {
       final content = await file.readAsString();
@@ -155,8 +160,37 @@ class StorageService {
       return ConfigModel.fromJson(json);
     } catch (_) {
       await _saveCorrupt(path);
-      return ConfigModel();
+      return _lostConfig();
     }
+  }
+
+  /// Defaults for someone who already used the app but has no readable
+  /// config. They keep the original palette rather than the one new installs
+  /// start with (issue #200).
+  ConfigModel _lostConfig() {
+    _hasEarlierData = true;
+    return ConfigModel(colorPalette: ConfigModel.legacyColorPalette);
+  }
+
+  /// Whether the app was used before, although there is no config file. It
+  /// may have been corrupt and moved away, or never written: releases before
+  /// the language picker wrote it only once a setting changed.
+  Future<bool> _findEarlierData() async {
+    if (_hasEarlierData) return true;
+    final paths = [
+      await _configPath,
+      await _sessionsPath,
+      await _userQuotesPath,
+      await _inProgressPath,
+      await _encryptionMetaPath,
+    ];
+    for (final path in paths) {
+      // Including what an interrupted write or a corrupt file leaves behind.
+      for (final suffix in ['', '.tmp', '.bak', '.bak_corrupt']) {
+        if (await File('$path$suffix').exists()) return true;
+      }
+    }
+    return false;
   }
 
   Future<void> saveConfig(ConfigModel config) async {

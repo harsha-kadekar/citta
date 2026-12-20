@@ -552,9 +552,9 @@ const _ilkalDark = PaletteColors(
 
 /// The set of curated, named color palettes the app can be themed with.
 ///
-/// [sage] is today's original (and current default) palette; the next six
-/// laid the groundwork for user-selectable theming (see issues #18-#20).
-/// [hoysala], [rangoli] and [ilkal] also come with decoration: see
+/// [sage] is the app's original palette; the next six laid the groundwork
+/// for user-selectable theming (see issues #18-#20). [hoysala], the default
+/// for new installs, [rangoli] and [ilkal] also come with decoration: see
 /// [PaletteColors.ornament].
 ///
 /// The names are stored in users' configs, so never rename one.
@@ -622,6 +622,8 @@ enum AppPalette {
 extension AppPaletteStorage on AppPalette {
   String toStorageString() => name;
 
+  /// An unknown id (for example from a newer release) falls back to Sage, the
+  /// original look, not to the decorated default for new installs.
   static AppPalette fromStorageString(
     String? value, {
     AppPalette fallback = AppPalette.sage,
