@@ -18,18 +18,11 @@ Widget _app(ThemeData theme) => MaterialApp(
       home: const Scaffold(body: QuoteCard(quote: _quote)),
     );
 
-/// The card's own surface [Container] — distinct from the smaller divider
-/// [Container] nested inside it, which has no [BoxDecoration.boxShadow].
+/// The card's own surface [Container].
 Finder _cardContainer() => find.byWidgetPredicate(
       (widget) =>
           widget is Container &&
           (widget.decoration as BoxDecoration?)?.boxShadow != null,
-    );
-
-/// The thin divider line between the original text and its translation,
-/// built with `Container(color: ...)` rather than a [BoxDecoration].
-Finder _dividerContainer() => find.byWidgetPredicate(
-      (widget) => widget is Container && widget.color != null,
     );
 
 void main() {
@@ -50,22 +43,22 @@ void main() {
     testWidgets('text styles use the light theme colors', (tester) async {
       await tester.pumpWidget(_app(AppTheme.lightTheme()));
 
-      final original = tester.widget<Text>(find.text(_quote.originalText));
-      expect(original.style?.color, AppColors.textPrimary);
-
-      final translation = tester.widget<Text>(find.text(_quote.translation));
-      expect(translation.style?.color, AppColors.textSecondary);
+      final text = tester.widget<Text>(find.text(_quote.translation));
+      expect(text.style?.color, AppColors.textPrimary);
 
       final reference = tester.widget<Text>(find.text('— ${_quote.reference}'));
       expect(reference.style?.color, AppColors.textHint);
     });
+  });
 
-    testWidgets('divider uses the light theme divider color', (tester) async {
-      await tester.pumpWidget(_app(AppTheme.lightTheme()));
+  testWidgets('quote text stays compact enough for small phones',
+      (tester) async {
+    // The home screen clips the top of a card that is too tall, so a larger
+    // text style cuts off the start of long quotes.
+    await tester.pumpWidget(_app(AppTheme.lightTheme()));
 
-      final divider = tester.widget<Container>(_dividerContainer());
-      expect(divider.color, AppColors.divider);
-    });
+    final style = tester.widget<Text>(find.text(_quote.translation)).style!;
+    expect(style.fontSize! * style.height!, lessThanOrEqualTo(21));
   });
 
   group('QuoteCard — dark theme colors', () {
@@ -86,28 +79,14 @@ void main() {
     testWidgets('text styles adapt to the dark theme', (tester) async {
       await tester.pumpWidget(_app(AppTheme.darkTheme()));
 
-      final original = tester.widget<Text>(find.text(_quote.originalText));
-      expect(original.style?.color, DarkAppColors.textPrimary);
-
-      final translation = tester.widget<Text>(find.text(_quote.translation));
-      expect(translation.style?.color, DarkAppColors.textSecondary);
+      final text = tester.widget<Text>(find.text(_quote.translation));
+      expect(text.style?.color, DarkAppColors.textPrimary);
 
       final reference = tester.widget<Text>(find.text('— ${_quote.reference}'));
       expect(reference.style?.color, DarkAppColors.textHint);
       expect(reference.style?.color, isNot(AppColors.textHint),
           reason: 'reference text must not stay pinned to the light-theme '
               'literal under dark theme');
-    });
-
-    testWidgets('divider adapts to the dark theme divider color',
-        (tester) async {
-      await tester.pumpWidget(_app(AppTheme.darkTheme()));
-
-      final divider = tester.widget<Container>(_dividerContainer());
-      expect(divider.color, DarkAppColors.divider);
-      expect(divider.color, isNot(AppColors.divider),
-          reason: 'divider must not stay pinned to the light-theme literal '
-              'under dark theme');
     });
   });
 }

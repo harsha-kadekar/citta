@@ -15,7 +15,7 @@ Citta est un outil personnel de suivi du dhyana (méditation). Local et minimali
 • Un calendrier des jours où vous avez pratiqué
 
 <b>Citations du jour</b>
-• Versets de la Bhagavad-Gita, des Yoga-Sutras, des Upanishads, du Ramayana, du Mahabharata et des subhashitas classiques, présentés en sanskrit original avec une traduction
+• Versets de la Bhagavad-Gita, des Yoga-Sutras, des Upanishads, du Ramayana, du Mahabharata et des subhashitas classiques, présentés en anglais, ou en sanskrit original lorsque l’application est en sanskrit
 • Ajoutez vos propres citations préférées
 
 <b>À votre image</b>

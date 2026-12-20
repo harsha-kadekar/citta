@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:citta/l10n/app_localizations.dart';
 import '../models/quote_model.dart';
+import '../utils/quote_display.dart';
 
 class SplashScreen extends StatelessWidget {
   final QuoteModel? quote;
@@ -56,33 +57,13 @@ class SplashScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 48),
                 if (quote != null) ...[
-                  // Original text
                   Text(
-                    quote!.originalText,
+                    quoteDisplayText(quote!, Localizations.localeOf(context)),
                     style: TextStyle(
                       fontSize: 18,
                       height: 1.8,
                       color: onBg.withValues(alpha: 0.85),
                       fontWeight: FontWeight.w600,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 24),
-                  // Divider
-                  Container(
-                    width: 40,
-                    height: 1,
-                    color: onBg.withValues(alpha: 0.3),
-                  ),
-                  const SizedBox(height: 24),
-                  // Translation
-                  Text(
-                    quote!.translation,
-                    style: TextStyle(
-                      fontSize: 15,
-                      height: 1.6,
-                      color: onBg.withValues(alpha: 0.7),
-                      fontStyle: FontStyle.italic,
                     ),
                     textAlign: TextAlign.center,
                   ),

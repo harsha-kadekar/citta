@@ -15,7 +15,7 @@ Citta è un diario personale di dhyana (meditazione). Funziona in locale ed è m
 • Una vista a calendario dei giorni in cui hai praticato
 
 <b>Citazioni quotidiane</b>
-• Versi dalla Bhagavad Gita, dagli Yoga Sutra, dalle Upanishad, dal Ramayana, dal Mahabharata e dai subhashita classici, nel sanscrito originale con una traduzione
+• Versi dalla Bhagavad Gita, dagli Yoga Sutra, dalle Upanishad, dal Ramayana, dal Mahabharata e dai subhashita classici, in inglese, o nel sanscrito originale quando l’app è impostata in sanscrito
 • Aggiungi le tue citazioni preferite
 
 <b>Su misura per te</b>
