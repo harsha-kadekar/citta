@@ -18,10 +18,11 @@ identifier) for works whose copyright has expired. A `+` joins the licenses of s
 
 ## Sounds (`assets/sounds/`)
 
-Each file is the freesound.org 128 kbps MP3 preview of the linked original,
+Each file comes from the freesound.org MP3 preview of the linked original,
 renamed to the filename the app expects (`AudioService.bundledSounds`).
 `indian-temple-bell.mp3` is also trimmed: it keeps the first 10 seconds, with
-a 1.5-second linear fade-out, re-encoded at 128 kbps CBR. CC0 permits
+a 1.5-second linear fade-out. Ten of the files were then changed to even out
+their loudness (see [Loudness changes](#loudness-changes)). CC0 permits
 modification.
 
 | File | Description | Source | Author | License |
@@ -37,6 +38,27 @@ modification.
 | `assets/sounds/singing-bell.mp3` | Singing bell hit | https://freesound.org/people/ryancacophony/sounds/202018/ | ryancacophony | CC0-1.0 |
 | `assets/sounds/temple-bells.mp3` | Bell at Daitoku-ji temple, Kyoto | https://freesound.org/people/nahmandub/sounds/131348/ | nahmandub | CC0-1.0 |
 | `assets/sounds/wind-chime.mp3` | Single wind-chime strike | https://freesound.org/people/jcdecha/sounds/235463/ | jcdecha | CC0-1.0 |
+
+### Loudness changes
+
+The bells below were modified for this project (issue #201) so that all bundled
+bells sound about equally loud. `scripts/even-bell-loudness.py` in the
+repository root made the changes from the original files and re-encoded them as
+variable-bitrate MP3. "Limited" means that short peaks are held down so they
+don't distort. Bells not listed here are the unchanged originals.
+
+| File | Change |
+|------|--------|
+| `bell-meditation.mp3` | 6.1 dB quieter |
+| `brass-bell.mp3` | 8.4 dB louder |
+| `bright-tibetan-bell.mp3` | 12.0 dB louder, 3 ms fade-in to soften a click at the start, after 50 ms of silence |
+| `flat-tibetan-singing-bowl.mp3` | 5.7 dB louder, limited |
+| `ghanta.mp3` | 11.2 dB quieter |
+| `indian-temple-bell.mp3` | 6.3 dB louder, limited |
+| `shiva-bells.mp3` | 4.8 dB quieter |
+| `singing-bell.mp3` | 7.9 dB louder, limited |
+| `temple-bells.mp3` | 12.2 dB louder, limited |
+| `wind-chime.mp3` | 19.2 dB louder |
 
 ## Data (`assets/data/`)
 
