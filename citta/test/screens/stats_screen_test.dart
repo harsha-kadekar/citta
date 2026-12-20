@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import 'package:citta/l10n/app_localizations.dart';
 import 'package:citta/l10n/fallback_localizations_delegate.dart';
+import 'package:citta/models/app_theme_mode.dart';
 import 'package:citta/models/config_model.dart';
 import 'package:citta/models/session_model.dart';
 import 'package:citta/models/timer_mode.dart';
@@ -18,6 +19,7 @@ import 'package:citta/services/audio_service.dart';
 import 'package:citta/services/quote_service.dart';
 import 'package:citta/services/stats_service.dart';
 import 'package:citta/services/storage_service.dart';
+import 'package:citta/theme/app_palette.dart';
 import 'package:citta/theme/app_theme.dart';
 import 'package:citta/widgets/calendar_view.dart';
 
@@ -119,6 +121,31 @@ Widget _darkTestApp(AppState appState) => ChangeNotifierProvider<AppState>.value
         ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: const StatsScreen(),
+      ),
+    );
+
+// Resolves the palette and theme mode from the config on every change, the
+// same way main.dart does.
+Widget _configThemedTestApp(AppState appState) =>
+    ChangeNotifierProvider<AppState>.value(
+      value: appState,
+      child: Consumer<AppState>(
+        builder: (context, appState, _) {
+          final palette =
+              AppPaletteStorage.fromStorageString(appState.config.colorPalette);
+          return MaterialApp(
+            theme: AppTheme.lightTheme(palette),
+            darkTheme: AppTheme.darkTheme(palette),
+            themeMode: AppTheme.themeMode(appState.config.themeMode),
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const StatsScreen(),
+          );
+        },
       ),
     );
 
@@ -295,6 +322,59 @@ void main() {
       expect(icon.color, isNot(AppColors.tertiary),
           reason:
               'the current-streak icon must not stay pinned to the light-theme literal under dark theme');
+    });
+  });
+
+  // Issue #196: text, hints and the average icon kept Sage's colors whichever
+  // palette was selected.
+  group('StatsScreen — switching palette while open', () {
+    late Directory tmpDir;
+    late AppState appState;
+
+    setUp(() async {
+      tmpDir = Directory.systemTemp.createTempSync('citta_stats_palette_test_');
+      appState = await _makeAndInit(tmpDir.path,
+          initialConfig: ConfigModel(themeMode: AppThemeMode.light));
+    });
+
+    tearDown(() => tmpDir.deleteSync(recursive: true));
+
+    Color? textColor(WidgetTester tester, String text) =>
+        tester.widget<Text>(find.text(text)).style?.color;
+
+    Color? averageIconColor(WidgetTester tester) =>
+        tester.widget<Icon>(find.byIcon(Icons.schedule)).color;
+
+    testWidgets('recolors the open screen, in light and then dark mode',
+        (tester) async {
+      await tester.pumpWidget(_configThemedTestApp(appState));
+      await tester.pumpAndSettle();
+
+      final l10n =
+          AppLocalizations.of(tester.element(find.byType(StatsScreen)))!;
+      final unit = l10n.statsDays(0);
+      expect(textColor(tester, l10n.statsAverage), AppColors.textHint);
+      expect(averageIconColor(tester), AppColors.accent);
+
+      await tester.runAsync(() => appState.mutateConfig(
+          (c) => c.copyWith(colorPalette: AppPalette.ocean.toStorageString())));
+      await tester.pumpAndSettle();
+
+      final light = AppPalette.ocean.definition.light;
+      expect(textColor(tester, l10n.statsAverage), light.textHint);
+      expect(tester.widget<Text>(find.text(unit).first).style?.color,
+          light.textSecondary);
+      expect(averageIconColor(tester), isNot(AppColors.accent));
+
+      await tester.runAsync(() => appState
+          .mutateConfig((c) => c.copyWith(themeMode: AppThemeMode.dark)));
+      await tester.pumpAndSettle();
+
+      final dark = AppPalette.ocean.definition.dark;
+      expect(textColor(tester, l10n.statsAverage), dark.textHint);
+      expect(tester.widget<Text>(find.text(unit).first).style?.color,
+          dark.textSecondary);
+      expect(averageIconColor(tester), isNot(DarkAppColors.accent));
     });
   });
 

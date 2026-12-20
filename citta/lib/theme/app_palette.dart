@@ -23,6 +23,10 @@ class PaletteColors {
   final Color onError;
   final Color cardShadow;
 
+  /// Muted neutral for an icon on [surface], such as the average on the stats
+  /// screen. Needs at least 3:1 contrast with [surface].
+  final Color accent;
+
   const PaletteColors({
     required this.primary,
     required this.onPrimary,
@@ -41,6 +45,7 @@ class PaletteColors {
     required this.error,
     required this.onError,
     required this.cardShadow,
+    required this.accent,
   });
 
   ColorScheme toColorScheme(Brightness brightness) {
@@ -102,6 +107,7 @@ const _sageLight = PaletteColors(
   error: AppColors.error,
   onError: Colors.white,
   cardShadow: AppColors.cardShadow,
+  accent: AppColors.accent,
 );
 
 const _sageDark = PaletteColors(
@@ -122,6 +128,7 @@ const _sageDark = PaletteColors(
   error: DarkAppColors.error,
   onError: Colors.black,
   cardShadow: DarkAppColors.cardShadow,
+  accent: DarkAppColors.accent,
 );
 
 const _oceanLight = PaletteColors(
@@ -142,6 +149,7 @@ const _oceanLight = PaletteColors(
   error: Color(0xFFB3423F),
   onError: Colors.white,
   cardShadow: Color(0x0F000000),
+  accent: Color(0xFF7A8F99),
 );
 
 const _oceanDark = PaletteColors(
@@ -162,6 +170,7 @@ const _oceanDark = PaletteColors(
   error: Color(0xFFD98784),
   onError: Colors.black,
   cardShadow: Color(0x30000000),
+  accent: Color(0xFFA3B8C0),
 );
 
 const _lavenderLight = PaletteColors(
@@ -182,6 +191,7 @@ const _lavenderLight = PaletteColors(
   error: Color(0xFFB85470),
   onError: Colors.white,
   cardShadow: Color(0x0F000000),
+  accent: Color(0xFF94849E),
 );
 
 const _lavenderDark = PaletteColors(
@@ -202,6 +212,7 @@ const _lavenderDark = PaletteColors(
   error: Color(0xFFD9899E),
   onError: Colors.black,
   cardShadow: Color(0x30000000),
+  accent: Color(0xFFB7A9C2),
 );
 
 const _clayLight = PaletteColors(
@@ -222,6 +233,7 @@ const _clayLight = PaletteColors(
   error: Color(0xFFB03B32),
   onError: Colors.white,
   cardShadow: Color(0x0F000000),
+  accent: Color(0xFFA08772),
 );
 
 const _clayDark = PaletteColors(
@@ -242,6 +254,7 @@ const _clayDark = PaletteColors(
   error: Color(0xFFDF9088),
   onError: Colors.black,
   cardShadow: Color(0x30000000),
+  accent: Color(0xFFC2AB9A),
 );
 
 const _slateLight = PaletteColors(
@@ -262,6 +275,7 @@ const _slateLight = PaletteColors(
   error: Color(0xFFB2453F),
   onError: Colors.white,
   cardShadow: Color(0x0F000000),
+  accent: Color(0xFF868C9E),
 );
 
 const _slateDark = PaletteColors(
@@ -282,6 +296,7 @@ const _slateDark = PaletteColors(
   error: Color(0xFFD98884),
   onError: Colors.black,
   cardShadow: Color(0x30000000),
+  accent: Color(0xFFABB0C0),
 );
 
 const _amberLight = PaletteColors(
@@ -302,6 +317,7 @@ const _amberLight = PaletteColors(
   error: Color(0xFFB2483A),
   onError: Colors.white,
   cardShadow: Color(0x0F000000),
+  accent: Color(0xFF9A8B63),
 );
 
 const _amberDark = PaletteColors(
@@ -322,6 +338,7 @@ const _amberDark = PaletteColors(
   error: Color(0xFFDC9084),
   onError: Colors.black,
   cardShadow: Color(0x30000000),
+  accent: Color(0xFFC0B389),
 );
 
 const _forestLight = PaletteColors(
@@ -342,6 +359,7 @@ const _forestLight = PaletteColors(
   error: Color(0xFFB04A3F),
   onError: Colors.white,
   cardShadow: Color(0x0F000000),
+  accent: Color(0xFF7F9080),
 );
 
 const _forestDark = PaletteColors(
@@ -362,6 +380,7 @@ const _forestDark = PaletteColors(
   error: Color(0xFFDA8F85),
   onError: Colors.black,
   cardShadow: Color(0x30000000),
+  accent: Color(0xFFA9B8A6),
 );
 
 /// The set of curated, named color palettes the app can be themed with.

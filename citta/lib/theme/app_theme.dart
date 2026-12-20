@@ -43,10 +43,12 @@ class DarkAppColors {
   static const Color cardShadow = Color(0x30000000);
 }
 
-/// The subset of [AppColors]/[DarkAppColors] that has no equivalent in
-/// [ColorScheme] and would otherwise need manual brightness branching at
-/// every call site.
-class AdaptiveColors {
+/// The selected palette's colors that have no equivalent in [ColorScheme].
+/// [AppTheme] installs them as a theme extension, so they follow the palette
+/// and brightness like the rest of the theme. Read them with
+/// `context.adaptiveColors`.
+@immutable
+class AdaptiveColors extends ThemeExtension<AdaptiveColors> {
   final Color surfaceVariant;
   final Color textPrimary;
   final Color textSecondary;
@@ -63,30 +65,77 @@ class AdaptiveColors {
     required this.accent,
   });
 
-  static const light = AdaptiveColors(
-    surfaceVariant: AppColors.surfaceVariant,
-    textPrimary: AppColors.textPrimary,
-    textSecondary: AppColors.textSecondary,
-    textHint: AppColors.textHint,
-    cardShadow: AppColors.cardShadow,
-    accent: AppColors.accent,
-  );
+  AdaptiveColors.fromPalette(PaletteColors colors)
+      : this(
+          surfaceVariant: colors.surfaceVariant,
+          textPrimary: colors.textPrimary,
+          textSecondary: colors.textSecondary,
+          textHint: colors.textHint,
+          cardShadow: colors.cardShadow,
+          accent: colors.accent,
+        );
 
-  static const dark = AdaptiveColors(
-    surfaceVariant: DarkAppColors.surfaceVariant,
-    textPrimary: DarkAppColors.textPrimary,
-    textSecondary: DarkAppColors.textSecondary,
-    textHint: DarkAppColors.textHint,
-    cardShadow: DarkAppColors.cardShadow,
-    accent: DarkAppColors.accent,
-  );
+  @override
+  AdaptiveColors copyWith({
+    Color? surfaceVariant,
+    Color? textPrimary,
+    Color? textSecondary,
+    Color? textHint,
+    Color? cardShadow,
+    Color? accent,
+  }) {
+    return AdaptiveColors(
+      surfaceVariant: surfaceVariant ?? this.surfaceVariant,
+      textPrimary: textPrimary ?? this.textPrimary,
+      textSecondary: textSecondary ?? this.textSecondary,
+      textHint: textHint ?? this.textHint,
+      cardShadow: cardShadow ?? this.cardShadow,
+      accent: accent ?? this.accent,
+    );
+  }
+
+  @override
+  AdaptiveColors lerp(covariant AdaptiveColors? other, double t) {
+    if (other == null) return this;
+    return AdaptiveColors(
+      surfaceVariant: Color.lerp(surfaceVariant, other.surfaceVariant, t)!,
+      textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,
+      textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
+      textHint: Color.lerp(textHint, other.textHint, t)!,
+      cardShadow: Color.lerp(cardShadow, other.cardShadow, t)!,
+      accent: Color.lerp(accent, other.accent, t)!,
+    );
+  }
+
+  // Compared by value: the theme is rebuilt on every AppState change, and
+  // ThemeData equality includes its extensions.
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AdaptiveColors &&
+          surfaceVariant == other.surfaceVariant &&
+          textPrimary == other.textPrimary &&
+          textSecondary == other.textSecondary &&
+          textHint == other.textHint &&
+          cardShadow == other.cardShadow &&
+          accent == other.accent;
+
+  @override
+  int get hashCode => Object.hash(surfaceVariant, textPrimary, textSecondary,
+      textHint, cardShadow, accent);
 }
 
 extension AdaptiveColorsExtension on BuildContext {
   bool get isDarkMode => Theme.of(this).brightness == Brightness.dark;
 
-  AdaptiveColors get adaptiveColors =>
-      isDarkMode ? AdaptiveColors.dark : AdaptiveColors.light;
+  /// The selected palette's colors, or Sage's under a theme that [AppTheme]
+  /// didn't build (such as a bare [MaterialApp] in a test).
+  AdaptiveColors get adaptiveColors {
+    final installed = Theme.of(this).extension<AdaptiveColors>();
+    if (installed != null) return installed;
+    final sage = AppPalette.sage.definition;
+    return AdaptiveColors.fromPalette(isDarkMode ? sage.dark : sage.light);
+  }
 }
 
 class AppTheme {
@@ -103,6 +152,7 @@ class AppTheme {
       useMaterial3: true,
       brightness: brightness,
       colorScheme: colors.toColorScheme(brightness),
+      extensions: [AdaptiveColors.fromPalette(colors)],
       dividerColor: colors.divider,
       scaffoldBackgroundColor: colors.background,
       appBarTheme: AppBarTheme(

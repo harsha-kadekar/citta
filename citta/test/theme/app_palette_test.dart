@@ -1,31 +1,10 @@
-import 'dart:math' as math;
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:citta/theme/app_palette.dart';
 import 'package:citta/theme/app_theme.dart';
 
-/// WCAG 2.x relative luminance / contrast ratio helpers, used to assert each
-/// new palette meets reasonable accessibility standards rather than trusting
-/// hand-picked hex values.
-double _relativeLuminance(Color color) {
-  double channel(double c) {
-    return c <= 0.03928 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
-  }
-
-  final r = channel(color.r);
-  final g = channel(color.g);
-  final b = channel(color.b);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-double _contrastRatio(Color a, Color b) {
-  final la = _relativeLuminance(a) + 0.05;
-  final lb = _relativeLuminance(b) + 0.05;
-  return la > lb ? la / lb : lb / la;
-}
+import '../support/contrast.dart';
 
 /// Checks contrast for the color pairs [PaletteColors] actually renders in
 /// the app: [AppTheme] draws `onPrimary` text on a `primary`-filled button
@@ -38,15 +17,15 @@ double _contrastRatio(Color a, Color b) {
 /// renders them as an actual on-screen pair (tertiary is a decorative
 /// "streak flame" accent, and secondary is never used as a fill).
 void _expectAccessibleContrast(PaletteColors colors) {
-  expect(_contrastRatio(colors.onPrimary, colors.primary), greaterThanOrEqualTo(4.5),
+  expect(contrastRatio(colors.onPrimary, colors.primary), greaterThanOrEqualTo(4.5),
       reason: 'onPrimary text on a primary-filled button is too low contrast');
-  expect(_contrastRatio(colors.textPrimary, colors.surface), greaterThanOrEqualTo(4.5),
+  expect(contrastRatio(colors.textPrimary, colors.surface), greaterThanOrEqualTo(4.5),
       reason: 'body text on surface is too low contrast');
-  expect(_contrastRatio(colors.textPrimary, colors.background), greaterThanOrEqualTo(4.5),
+  expect(contrastRatio(colors.textPrimary, colors.background), greaterThanOrEqualTo(4.5),
       reason: 'body text on background is too low contrast');
-  expect(_contrastRatio(colors.error, colors.surface), greaterThanOrEqualTo(4.5),
+  expect(contrastRatio(colors.error, colors.surface), greaterThanOrEqualTo(4.5),
       reason: 'error text/icon on surface is too low contrast');
-  expect(_contrastRatio(colors.secondary, colors.surface), greaterThanOrEqualTo(3.0),
+  expect(contrastRatio(colors.secondary, colors.surface), greaterThanOrEqualTo(3.0),
       reason: 'secondary icon color on surface is too low contrast');
 }
 
