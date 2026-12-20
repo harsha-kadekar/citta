@@ -287,7 +287,7 @@ void main() {
       expect(find.byType(SimpleDialog), findsOneWidget);
     });
 
-    testWidgets('palette picker lists all 7 palettes with swatch previews',
+    testWidgets('palette picker lists every palette with swatch previews',
         (tester) async {
       await tester.pumpWidget(_wrap(appState, const AppearanceSection()));
       await tester.pump();
@@ -768,6 +768,9 @@ void main() {
         hi.paletteSlate,
         hi.paletteAmber,
         hi.paletteForest,
+        'होयसल',
+        'रंगोली',
+        'इलकल',
       ]);
       expect(titles, isNot(contains('Sage')));
     });

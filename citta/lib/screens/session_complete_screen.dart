@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:citta/l10n/app_localizations.dart';
 import '../models/session_model.dart';
 import '../theme/adaptive_colors.dart';
+import '../theme/status_bar_style.dart';
 import '../utils/formatters.dart';
 import 'notes_screen.dart';
 
@@ -55,37 +57,42 @@ class _SessionCompleteScreenState extends State<SessionCompleteScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.check_circle_outline,
-                size: 80,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              const SizedBox(height: 24),
-              Text(
-                l10n.sessionComplete,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w500,
-                    ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                formatDuration(widget.session.duration),
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: context.adaptiveColors.textSecondary,
-                    ),
-              ),
-              const SizedBox(height: 40),
-              TextButton(
-                onPressed: _continue,
-                child: Text(l10n.actionContinue),
-              ),
-            ],
+    // Without an app bar, the status bar would keep the light icons that the
+    // home screen's red Rangoli app bar asked for.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: statusBarStyleOver(Theme.of(context).scaffoldBackgroundColor),
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.check_circle_outline,
+                  size: 80,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  l10n.sessionComplete,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w500,
+                      ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  formatDuration(widget.session.duration),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: context.adaptiveColors.textSecondary,
+                      ),
+                ),
+                const SizedBox(height: 40),
+                TextButton(
+                  onPressed: _continue,
+                  child: Text(l10n.actionContinue),
+                ),
+              ],
+            ),
           ),
         ),
       ),

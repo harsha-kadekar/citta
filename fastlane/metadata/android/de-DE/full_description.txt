@@ -19,7 +19,7 @@ Citta ist ein persönlicher Dhyana-Tracker (Meditation). Die App arbeitet lokal 
 • Fügen Sie Ihre eigenen Lieblingszitate hinzu
 
 <b>Ganz nach Ihrem Geschmack</b>
-• Helles, dunkles oder System-Design, mit 7 Farbpaletten
+• Helles, dunkles oder System-Design, mit 10 Farbpaletten
 • Oberfläche in 27 Sprachen verfügbar
 
 <b>Privat von Grund auf</b>

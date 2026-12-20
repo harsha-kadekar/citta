@@ -73,6 +73,14 @@ modification.
 | `assets/icon.png` | Launcher icon (used by `flutter_launcher_icons`) | Created for this project with AI assistance (Claude) | Harsha Kadekar | MIT |
 | `assets/icon_backup.png` | Earlier version of the launcher icon | Created for this project with AI assistance (Claude) | Harsha Kadekar | MIT |
 
+## Theme decoration (drawn in code)
+
+The Hoysala, Rangoli and Ilkal themes (issue #197) bundle no files. Their
+decoration is simple geometry written from scratch for this project in
+`lib/widgets/ornament_painters.dart` with AI assistance (Claude), not traced or
+copied from existing artwork, and is covered by the repository's MIT license.
+The colors are ones Harsha Kadekar chose for their own blog's themes.
+
 ## Fonts (`assets/fonts/`)
 
 No font files are bundled at present. The app uses system fonts, and the

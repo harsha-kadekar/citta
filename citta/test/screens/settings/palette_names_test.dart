@@ -8,18 +8,21 @@ void main() {
   group('localizedPaletteName', () {
     final en = lookupAppLocalizations(const Locale('en'));
 
-    test('keeps the existing English names', () {
+    test('has the expected English names', () {
       expect({
         for (final palette in AppPalette.values)
-          palette: localizedPaletteName(en, palette),
+          palette.name: localizedPaletteName(en, palette),
       }, {
-        AppPalette.sage: 'Sage',
-        AppPalette.ocean: 'Ocean',
-        AppPalette.lavender: 'Lavender',
-        AppPalette.clay: 'Clay',
-        AppPalette.slate: 'Slate',
-        AppPalette.amber: 'Amber',
-        AppPalette.forest: 'Forest',
+        'sage': 'Sage',
+        'ocean': 'Ocean',
+        'lavender': 'Lavender',
+        'clay': 'Clay',
+        'slate': 'Slate',
+        'amber': 'Amber',
+        'forest': 'Forest',
+        'hoysala': 'Hoysala',
+        'rangoli': 'Rangoli',
+        'ilkal': 'Ilkal',
       });
     });
 
@@ -36,10 +39,21 @@ void main() {
     });
 
     test('every non-English locale translates every palette name', () {
+      const latinScript = {'de', 'es', 'fr', 'it', 'pt'};
+      const properNames = {
+        AppPalette.hoysala,
+        AppPalette.rangoli,
+        AppPalette.ilkal,
+      };
       for (final locale in AppLocalizations.supportedLocales) {
         if (locale.languageCode == 'en') continue;
         final l10n = lookupAppLocalizations(locale);
         for (final palette in AppPalette.values) {
+          // Proper names, spelled the same in every Latin-script language.
+          if (latinScript.contains(locale.languageCode) &&
+              properNames.contains(palette)) {
+            continue;
+          }
           expect(localizedPaletteName(l10n, palette),
               isNot(localizedPaletteName(en, palette)),
               reason: '$locale/${palette.name} is still English');

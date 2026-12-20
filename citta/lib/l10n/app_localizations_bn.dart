@@ -195,6 +195,15 @@ class AppLocalizationsBn extends AppLocalizations {
   String get paletteForest => 'অরণ্য';
 
   @override
+  String get paletteHoysala => 'হোয়সল';
+
+  @override
+  String get paletteRangoli => 'রঙ্গোলি';
+
+  @override
+  String get paletteIlkal => 'ইলকল';
+
+  @override
   String get settingsLanguageSystem => 'সিস্টেম ডিফল্ট';
 
   @override

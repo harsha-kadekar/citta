@@ -197,6 +197,15 @@ class AppLocalizationsOr extends AppLocalizations {
   String get paletteForest => 'ଅରଣ୍ୟ';
 
   @override
+  String get paletteHoysala => 'ହୋୟସଳ';
+
+  @override
+  String get paletteRangoli => 'ରଙ୍ଗୋଲି';
+
+  @override
+  String get paletteIlkal => 'ଇଲକଲ';
+
+  @override
   String get settingsLanguageSystem => 'ସିଷ୍ଟମ ଡିଫଲ୍ଟ';
 
   @override

@@ -19,7 +19,7 @@ Citta est un outil personnel de suivi du dhyana (méditation). Local et minimali
 • Ajoutez vos propres citations préférées
 
 <b>À votre image</b>
-• Thème clair, sombre ou système, avec 7 palettes de couleurs
+• Thème clair, sombre ou système, avec 10 palettes de couleurs
 • Interface disponible en 27 langues
 
 <b>Confidentiel par conception</b>

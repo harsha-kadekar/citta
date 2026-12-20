@@ -202,6 +202,21 @@
     "description": "Display name of a color palette in the palette picker: the woods, a deep green"
   },
 
+  "paletteHoysala": "Hoysala",
+  "@paletteHoysala": {
+    "description": "Display name of a color palette in the palette picker: the Hoysala dynasty of medieval Karnataka, after the carved soapstone temples it built. A proper name: transliterate it"
+  },
+
+  "paletteRangoli": "Rangoli",
+  "@paletteRangoli": {
+    "description": "Display name of a color palette in the palette picker: floor art drawn with white powder on red earth. Use the language's own word for it if it has one"
+  },
+
+  "paletteIlkal": "Ilkal",
+  "@paletteIlkal": {
+    "description": "Display name of a color palette in the palette picker: the handloom sari with a crimson border from the town of Ilkal in Karnataka. A proper name: transliterate it"
+  },
+
   "settingsLanguageSystem": "System Default",
   "@settingsLanguageSystem": {},
 

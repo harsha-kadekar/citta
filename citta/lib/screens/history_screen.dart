@@ -289,7 +289,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             l10n.historyEmptyHint,
             style: TextStyle(
               fontSize: 14,
-              color: textHint.withValues(alpha: 0.7),
+              color: textHint,
             ),
             textAlign: TextAlign.center,
           ),

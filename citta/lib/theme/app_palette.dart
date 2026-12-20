@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
+import 'theme_ornament.dart';
 
 /// The full set of raw colors needed to build one brightness variant
 /// (light or dark) of a [AppPaletteDefinition].
@@ -17,6 +18,10 @@ class PaletteColors {
   final Color surfaceVariant;
   final Color textPrimary;
   final Color textSecondary;
+
+  /// Placeholders, captions and unselected navigation labels. Drawn on
+  /// [background], [surface] and [surfaceVariant], so it needs at least 4.5:1
+  /// contrast with all three.
   final Color textHint;
   final Color divider;
   final Color error;
@@ -26,6 +31,10 @@ class PaletteColors {
   /// Muted neutral for an icon on [surface], such as the average on the stats
   /// screen. Needs at least 3:1 contrast with [surface].
   final Color accent;
+
+  /// The decoration drawn on the opening screen, the home screen and the
+  /// timer, or null for a plain palette.
+  final ThemeOrnament? ornament;
 
   const PaletteColors({
     required this.primary,
@@ -46,6 +55,7 @@ class PaletteColors {
     required this.onError,
     required this.cardShadow,
     required this.accent,
+    this.ornament,
   });
 
   ColorScheme toColorScheme(Brightness brightness) {
@@ -144,7 +154,7 @@ const _oceanLight = PaletteColors(
   surfaceVariant: Color(0xFFE7EFF1),
   textPrimary: Color(0xFF20302F),
   textSecondary: Color(0xFF5A6E6D),
-  textHint: Color(0xFF95A4A3),
+  textHint: Color(0xFF5F6F6E),
   divider: Color(0xFFDCE6E8),
   error: Color(0xFFB3423F),
   onError: Colors.white,
@@ -165,7 +175,7 @@ const _oceanDark = PaletteColors(
   surfaceVariant: Color(0xFF2A3D3E),
   textPrimary: Color(0xFFE3EDEE),
   textSecondary: Color(0xFFAEC0C1),
-  textHint: Color(0xFF75898A),
+  textHint: Color(0xFF97A6A7),
   divider: Color(0xFF3A4F50),
   error: Color(0xFFD98784),
   onError: Colors.black,
@@ -186,7 +196,7 @@ const _lavenderLight = PaletteColors(
   surfaceVariant: Color(0xFFEEE8F5),
   textPrimary: Color(0xFF2A2530),
   textSecondary: Color(0xFF6C6472),
-  textHint: Color(0xFFA39CAB),
+  textHint: Color(0xFF6F6679),
   divider: Color(0xFFE2DAEB),
   error: Color(0xFFB85470),
   onError: Colors.white,
@@ -207,7 +217,7 @@ const _lavenderDark = PaletteColors(
   surfaceVariant: Color(0xFF34303E),
   textPrimary: Color(0xFFEAE5F0),
   textSecondary: Color(0xFFB6ADBF),
-  textHint: Color(0xFF7E7688),
+  textHint: Color(0xFF9E98A5),
   divider: Color(0xFF3F3A4A),
   error: Color(0xFFD9899E),
   onError: Colors.black,
@@ -228,7 +238,7 @@ const _clayLight = PaletteColors(
   surfaceVariant: Color(0xFFF1E7DF),
   textPrimary: Color(0xFF302420),
   textSecondary: Color(0xFF725F56),
-  textHint: Color(0xFFAB9A90),
+  textHint: Color(0xFF78655A),
   divider: Color(0xFFEADDD3),
   error: Color(0xFFB03B32),
   onError: Colors.white,
@@ -249,7 +259,7 @@ const _clayDark = PaletteColors(
   surfaceVariant: Color(0xFF3D2F2A),
   textPrimary: Color(0xFFF1E5DE),
   textSecondary: Color(0xFFC5B2A8),
-  textHint: Color(0xFF8C776C),
+  textHint: Color(0xFFA8978E),
   divider: Color(0xFF4A3A34),
   error: Color(0xFFDF9088),
   onError: Colors.black,
@@ -270,7 +280,7 @@ const _slateLight = PaletteColors(
   surfaceVariant: Color(0xFFE7ECF1),
   textPrimary: Color(0xFF23282F),
   textSecondary: Color(0xFF5E6874),
-  textHint: Color(0xFF98A1AB),
+  textHint: Color(0xFF616B77),
   divider: Color(0xFFDDE3E9),
   error: Color(0xFFB2453F),
   onError: Colors.white,
@@ -291,7 +301,7 @@ const _slateDark = PaletteColors(
   surfaceVariant: Color(0xFF30363E),
   textPrimary: Color(0xFFE7EBEF),
   textSecondary: Color(0xFFAFB8C2),
-  textHint: Color(0xFF78828D),
+  textHint: Color(0xFF979FA7),
   divider: Color(0xFF3A414A),
   error: Color(0xFFD98884),
   onError: Colors.black,
@@ -312,7 +322,7 @@ const _amberLight = PaletteColors(
   surfaceVariant: Color(0xFFF2E9D4),
   textPrimary: Color(0xFF2E2712),
   textSecondary: Color(0xFF6E6247),
-  textHint: Color(0xFFA89A78),
+  textHint: Color(0xFF74684B),
   divider: Color(0xFFEBDFBF),
   error: Color(0xFFB2483A),
   onError: Colors.white,
@@ -333,7 +343,7 @@ const _amberDark = PaletteColors(
   surfaceVariant: Color(0xFF3B331E),
   textPrimary: Color(0xFFF0E7D3),
   textSecondary: Color(0xFFC4B896),
-  textHint: Color(0xFF8C7F5D),
+  textHint: Color(0xFFA79B7A),
   divider: Color(0xFF4A3F27),
   error: Color(0xFFDC9084),
   onError: Colors.black,
@@ -354,7 +364,7 @@ const _forestLight = PaletteColors(
   surfaceVariant: Color(0xFFE6EFE5),
   textPrimary: Color(0xFF20291F),
   textSecondary: Color(0xFF57685A),
-  textHint: Color(0xFF93A594),
+  textHint: Color(0xFF5D705E),
   divider: Color(0xFFDCE7DA),
   error: Color(0xFFB04A3F),
   onError: Colors.white,
@@ -375,7 +385,7 @@ const _forestDark = PaletteColors(
   surfaceVariant: Color(0xFF2D372B),
   textPrimary: Color(0xFFE5EDE3),
   textSecondary: Color(0xFFAFBFAE),
-  textHint: Color(0xFF77897A),
+  textHint: Color(0xFF91A094),
   divider: Color(0xFF3A463A),
   error: Color(0xFFDA8F85),
   onError: Colors.black,
@@ -383,10 +393,171 @@ const _forestDark = PaletteColors(
   accent: Color(0xFFA9B8A6),
 );
 
+// The decorated themes (issue #197). Their colors are the ones the app's
+// author picked for the matching themes of their own blog.
+
+const _hoysalaLight = PaletteColors(
+  primary: Color(0xFF2C5546), // Soapstone green
+  onPrimary: Colors.white,
+  primaryLight: Color(0xFF5F8A78),
+  secondary: Color(0xFF7A5A2E),
+  onSecondary: Colors.white,
+  tertiary: Color(0xFFB5652A),
+  onTertiary: Colors.white,
+  background: Color(0xFFECEEEA),
+  surface: Color(0xFFF6F7F5),
+  surfaceVariant: Color(0xFFE1E5DF),
+  textPrimary: Color(0xFF1F2723),
+  textSecondary: Color(0xFF55615A),
+  textHint: Color(0xFF5B6861),
+  divider: Color(0xFFC3CBC4),
+  error: Color(0xFF9C3B36),
+  onError: Colors.white,
+  cardShadow: Color(0x0F000000),
+  accent: Color(0xFF4B6358),
+  ornament: ThemeOrnament(
+    style: OrnamentStyle.hoysala,
+    color: Color(0xFF4B6358),
+  ),
+);
+
+const _hoysalaDark = PaletteColors(
+  primary: Color(0xFFA5CDB9), // Pale soapstone
+  onPrimary: Color(0xFF12201A),
+  primaryLight: Color(0xFFC2DECF),
+  secondary: Color(0xFFD8B98A),
+  onSecondary: Colors.black,
+  tertiary: Color(0xFFE9A877),
+  onTertiary: Colors.black,
+  background: Color(0xFF161B19),
+  surface: Color(0xFF222926),
+  surfaceVariant: Color(0xFF2C3531),
+  textPrimary: Color(0xFFDFE5E0),
+  textSecondary: Color(0xFF9AA8A0),
+  textHint: Color(0xFF8F9F96),
+  divider: Color(0xFF36413C),
+  error: Color(0xFFE08D88),
+  onError: Colors.black,
+  cardShadow: Color(0x30000000),
+  accent: Color(0xFF8FAE9F),
+  ornament: ThemeOrnament(
+    style: OrnamentStyle.hoysala,
+    color: Color(0xFF8FAE9F),
+  ),
+);
+
+const _rangoliLight = PaletteColors(
+  primary: Color(0xFF7C2A1A), // Red earth
+  onPrimary: Colors.white,
+  primaryLight: Color(0xFFB0604E),
+  secondary: Color(0xFF8A5A12),
+  onSecondary: Colors.white,
+  tertiary: Color(0xFFC2571F),
+  onTertiary: Colors.white,
+  background: Color(0xFFFFFFFF),
+  surface: Color(0xFFF7F0EE),
+  surfaceVariant: Color(0xFFF0E4E0),
+  textPrimary: Color(0xFF2A1C19),
+  textSecondary: Color(0xFF6F5A55),
+  textHint: Color(0xFF78615C),
+  divider: Color(0xFFE4D5D1),
+  error: Color(0xFFA8322C),
+  onError: Colors.white,
+  cardShadow: Color(0x0F000000),
+  accent: Color(0xFF7C2A1A),
+  ornament: ThemeOrnament(
+    style: OrnamentStyle.rangoli,
+    color: Color(0xFF7C2A1A),
+    header: Color(0xFF7C2A1A),
+  ),
+);
+
+const _rangoliDark = PaletteColors(
+  primary: Color(0xFFF0A48F), // Pale red earth
+  onPrimary: Color(0xFF2A100A),
+  primaryLight: Color(0xFFF5C1B2),
+  secondary: Color(0xFFE3BD74),
+  onSecondary: Colors.black,
+  tertiary: Color(0xFFF0B07F),
+  onTertiary: Colors.black,
+  background: Color(0xFF1B1311),
+  surface: Color(0xFF2A1E1B),
+  surfaceVariant: Color(0xFF352723),
+  textPrimary: Color(0xFFEBDFDB),
+  textSecondary: Color(0xFFB09C96),
+  textHint: Color(0xFFA48D86),
+  divider: Color(0xFF453430),
+  error: Color(0xFFEF9A94),
+  onError: Colors.black,
+  cardShadow: Color(0x30000000),
+  accent: Color(0xFFF0A48F),
+  ornament: ThemeOrnament(
+    style: OrnamentStyle.rangoli,
+    color: Color(0xFFF0A48F),
+    header: Color(0xFF6B2416),
+  ),
+);
+
+const _ilkalLight = PaletteColors(
+  primary: Color(0xFFA3173A), // Sari-border crimson
+  onPrimary: Colors.white,
+  primaryLight: Color(0xFFC95F79),
+  secondary: Color(0xFF39408A),
+  onSecondary: Colors.white,
+  tertiary: Color(0xFFB85A16),
+  onTertiary: Colors.white,
+  background: Color(0xFFFCFCFE),
+  surface: Color(0xFFEEEFF7),
+  surfaceVariant: Color(0xFFE4E6F2),
+  textPrimary: Color(0xFF1E2146),
+  textSecondary: Color(0xFF5C6083),
+  textHint: Color(0xFF606489),
+  divider: Color(0xFFD5D7E6),
+  error: Color(0xFF8F3A12),
+  onError: Colors.white,
+  cardShadow: Color(0x0F000000),
+  accent: Color(0xFFA3173A),
+  ornament: ThemeOrnament(
+    style: OrnamentStyle.ilkal,
+    color: Color(0xFFA3173A),
+    edge: Color(0xFFA3173A),
+  ),
+);
+
+const _ilkalDark = PaletteColors(
+  primary: Color(0xFFFF93A8), // Pale crimson
+  onPrimary: Color(0xFF33060F),
+  primaryLight: Color(0xFFFFB8C5),
+  secondary: Color(0xFFA9B1F5),
+  onSecondary: Colors.black,
+  tertiary: Color(0xFFF0B37E),
+  onTertiary: Colors.black,
+  background: Color(0xFF14162B),
+  surface: Color(0xFF20233F),
+  surfaceVariant: Color(0xFF2A2E52),
+  textPrimary: Color(0xFFDFE1F2),
+  textSecondary: Color(0xFF9FA3C6),
+  textHint: Color(0xFF9297BE),
+  divider: Color(0xFF353A60),
+  error: Color(0xFFF2A27C),
+  onError: Colors.black,
+  cardShadow: Color(0x30000000),
+  accent: Color(0xFFFF93A8),
+  ornament: ThemeOrnament(
+    style: OrnamentStyle.ilkal,
+    color: Color(0xFFFF93A8),
+    edge: Color(0xFFB8244A),
+  ),
+);
+
 /// The set of curated, named color palettes the app can be themed with.
 ///
-/// [sage] is today's original (and current default) palette; the other six
-/// lay the groundwork for user-selectable theming (see issues #18-#20).
+/// [sage] is today's original (and current default) palette; the next six
+/// laid the groundwork for user-selectable theming (see issues #18-#20).
+/// [hoysala], [rangoli] and [ilkal] also come with decoration: see
+/// [PaletteColors.ornament].
+///
+/// The names are stored in users' configs, so never rename one.
 enum AppPalette {
   sage,
   ocean,
@@ -394,7 +565,10 @@ enum AppPalette {
   clay,
   slate,
   amber,
-  forest;
+  forest,
+  hoysala,
+  rangoli,
+  ilkal;
 
   AppPaletteDefinition get definition => switch (this) {
         AppPalette.sage => const AppPaletteDefinition(
@@ -424,6 +598,18 @@ enum AppPalette {
         AppPalette.forest => const AppPaletteDefinition(
             light: _forestLight,
             dark: _forestDark,
+          ),
+        AppPalette.hoysala => const AppPaletteDefinition(
+            light: _hoysalaLight,
+            dark: _hoysalaDark,
+          ),
+        AppPalette.rangoli => const AppPaletteDefinition(
+            light: _rangoliLight,
+            dark: _rangoliDark,
+          ),
+        AppPalette.ilkal => const AppPaletteDefinition(
+            light: _ilkalLight,
+            dark: _ilkalDark,
           ),
       };
 }

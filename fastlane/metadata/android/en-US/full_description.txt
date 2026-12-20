@@ -19,7 +19,7 @@ Citta is a personal dhyana (meditation) tracker. It is local-first and minimalis
 • Add your own favorite quotes
 
 <b>Make it yours</b>
-• Light, dark or system theme, with 7 color palettes
+• Light, dark or system theme, with 10 color palettes
 • Interface available in 27 languages
 
 <b>Private by design</b>

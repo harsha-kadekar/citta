@@ -188,6 +188,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get paletteForest => '森林';
 
   @override
+  String get paletteHoysala => '曷萨拉';
+
+  @override
+  String get paletteRangoli => '兰戈利';
+
+  @override
+  String get paletteIlkal => '伊尔卡尔';
+
+  @override
   String get settingsLanguageSystem => '系统默认';
 
   @override

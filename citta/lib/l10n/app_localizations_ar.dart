@@ -207,6 +207,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get paletteForest => 'غابة';
 
   @override
+  String get paletteHoysala => 'هويسالا';
+
+  @override
+  String get paletteRangoli => 'رانغولي';
+
+  @override
+  String get paletteIlkal => 'إلكال';
+
+  @override
   String get settingsLanguageSystem => 'افتراضي النظام';
 
   @override

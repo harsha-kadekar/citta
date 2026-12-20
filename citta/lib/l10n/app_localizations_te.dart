@@ -197,6 +197,15 @@ class AppLocalizationsTe extends AppLocalizations {
   String get paletteForest => 'అడవి';
 
   @override
+  String get paletteHoysala => 'హోయసల';
+
+  @override
+  String get paletteRangoli => 'రంగవల్లి';
+
+  @override
+  String get paletteIlkal => 'ఇల్కల్';
+
+  @override
   String get settingsLanguageSystem => 'సిస్టమ్ డిఫాల్ట్';
 
   @override

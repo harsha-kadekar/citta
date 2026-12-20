@@ -207,6 +207,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get paletteForest => 'Лес';
 
   @override
+  String get paletteHoysala => 'Хойсала';
+
+  @override
+  String get paletteRangoli => 'Ранголи';
+
+  @override
+  String get paletteIlkal => 'Илкал';
+
+  @override
   String get settingsLanguageSystem => 'По умолчанию';
 
   @override

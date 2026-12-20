@@ -189,6 +189,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get paletteForest => '森';
 
   @override
+  String get paletteHoysala => 'ホイサラ';
+
+  @override
+  String get paletteRangoli => 'ランゴリ';
+
+  @override
+  String get paletteIlkal => 'イルカル';
+
+  @override
   String get settingsLanguageSystem => 'システムのデフォルト';
 
   @override

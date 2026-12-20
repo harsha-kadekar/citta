@@ -204,6 +204,15 @@ class AppLocalizationsGu extends AppLocalizations {
   String get paletteForest => 'વન';
 
   @override
+  String get paletteHoysala => 'હોયસલ';
+
+  @override
+  String get paletteRangoli => 'રંગોળી';
+
+  @override
+  String get paletteIlkal => 'ઇલકલ';
+
+  @override
   String get settingsLanguageSystem => 'સિસ્ટમ ડિફૉલ્ટ';
 
   @override
