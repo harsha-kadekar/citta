@@ -32,7 +32,8 @@ each one are recorded in [`ASSETS_LICENSES.md`](../../ASSETS_LICENSES.md).
   bells. `test/assets/bell_loudness_test.dart` fails until this is done.
   1. Add the file to `BELLS` in `scripts/even-bell-loudness.py` (in the
      repository root) with the SHA-256 of the original recording and
-     `commit=None`.
+     `commit=None`. If it starts with a long silence, or right on the strike,
+     set `prepare` as the other entries do.
   2. Run `uv run scripts/even-bell-loudness.py --originals DIR`, where `DIR` is
      a folder holding the original under its bundled file name. This rewrites
      the bells and their measurements in `test/assets/bell_loudness.json`.

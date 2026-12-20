@@ -21,9 +21,9 @@ identifier) for works whose copyright has expired. A `+` joins the licenses of s
 Each file comes from the freesound.org MP3 preview of the linked original,
 renamed to the filename the app expects (`AudioService.bundledSounds`).
 `indian-temple-bell.mp3` is also trimmed: it keeps the first 10 seconds, with
-a 1.5-second linear fade-out. Ten of the files were then changed to even out
-their loudness (see [Loudness changes](#loudness-changes)). CC0 permits
-modification.
+a 1.5-second linear fade-out. All eleven files were then changed to even out
+their loudness, and two of them to remove a long silent start (see
+[Loudness changes](#loudness-changes)). CC0 permits modification.
 
 | File | Description | Source | Author | License |
 |------|-------------|--------|--------|---------|
@@ -42,18 +42,19 @@ modification.
 ### Loudness changes
 
 The bells below were modified for this project (issue #201) so that all bundled
-bells sound about equally loud. `scripts/even-bell-loudness.py` in the
-repository root made the changes from the original files and re-encoded them as
-variable-bitrate MP3. "Limited" means that short peaks are held down so they
-don't distort. Bells not listed here are the unchanged originals.
+bells sound about equally loud, and start promptly (issue #204).
+`scripts/even-bell-loudness.py` in the repository root made the changes from the
+original files and re-encoded them as variable-bitrate MP3. "Limited" means that
+short peaks are held down so they don't distort.
 
 | File | Change |
 |------|--------|
 | `bell-meditation.mp3` | 6.1 dB quieter |
 | `brass-bell.mp3` | 8.4 dB louder |
 | `bright-tibetan-bell.mp3` | 12.0 dB louder, 3 ms fade-in to soften a click at the start, after 50 ms of silence |
-| `flat-tibetan-singing-bowl.mp3` | 5.7 dB louder, limited |
-| `ghanta.mp3` | 11.2 dB quieter |
+| `flat-tibetan-singing-bowl.mp3` | 5.9 dB louder, limited, after 50 ms of silence |
+| `ghanta.mp3` | First 1.77 s (near-silence) cut, 20 ms fade-in, 11.0 dB quieter |
+| `hindu-temple-bells.mp3` | First 9.385 s (near-silence) cut, 20 ms fade-in, 0.6 dB louder, limited |
 | `indian-temple-bell.mp3` | 6.3 dB louder, limited |
 | `shiva-bells.mp3` | 4.8 dB quieter |
 | `singing-bell.mp3` | 7.9 dB louder, limited |
