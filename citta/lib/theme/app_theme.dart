@@ -17,7 +17,7 @@ class AppColors {
   static const Color surfaceVariant = Color(0xFFF0EBE5);
   static const Color textPrimary = Color(0xFF2C2C2C);
   static const Color textSecondary = Color(0xFF6B6B6B);
-  static const Color textHint = Color(0xFFA0A0A0);
+  static const Color textHint = Color(0xFF6A6A6A);
   static const Color divider = Color(0xFFE5E0DA);
   static const Color error = Color(0xFFB85450);
   static const Color cardShadow = Color(0x0F000000);
@@ -37,7 +37,7 @@ class DarkAppColors {
   static const Color surfaceVariant = Color(0xFF333333);
   static const Color textPrimary = Color(0xFFE8E4E0);
   static const Color textSecondary = Color(0xFFB0ACA8);
-  static const Color textHint = Color(0xFF787470);
+  static const Color textHint = Color(0xFF9E9A97);
   static const Color divider = Color(0xFF3D3D3D);
   static const Color error = Color(0xFFCF6B67);
   static const Color cardShadow = Color(0x30000000);
@@ -152,7 +152,10 @@ class AppTheme {
       useMaterial3: true,
       brightness: brightness,
       colorScheme: colors.toColorScheme(brightness),
-      extensions: [AdaptiveColors.fromPalette(colors)],
+      extensions: [
+        AdaptiveColors.fromPalette(colors),
+        if (colors.ornament case final ornament?) ornament,
+      ],
       dividerColor: colors.divider,
       scaffoldBackgroundColor: colors.background,
       appBarTheme: AppBarTheme(

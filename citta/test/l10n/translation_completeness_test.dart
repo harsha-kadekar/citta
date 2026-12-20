@@ -131,7 +131,13 @@ const _sameWords = <String, Set<String>>{
   'it': {'homeMin', 'settingsTimer', 'encryptionPasswordLabel'},
 };
 
+// Names from Karnataka used for color palettes (issue #197), spelled the same
+// in every Latin-script language.
+const _paletteProperNames = {'paletteHoysala', 'paletteRangoli', 'paletteIlkal'};
+
 final Set<(String, String)> _allowedSameAsEnglish = {
+  for (final locale in ['de', 'es', 'fr', 'it', 'pt'])
+    for (final key in _paletteProperNames) (locale, key),
   for (final locale in _sameLanguageNames.keys)
     for (final key in _sanskritTerms) (locale, key),
   for (final MapEntry(key: locale, value: keys) in _sameLanguageNames.entries)

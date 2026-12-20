@@ -10,6 +10,8 @@ import '../services/audio_service.dart';
 import '../services/timer_service.dart';
 import '../models/session_model.dart';
 import '../theme/adaptive_colors.dart';
+import '../theme/theme_ornament.dart';
+import '../widgets/ornaments.dart';
 import '../widgets/quote_card.dart';
 import '../widgets/timer_display.dart';
 import '../widgets/timer_controls.dart';
@@ -40,6 +42,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // disk, so a crash mid-session loses at most this much progress without
   // needing the app to be backgrounded first.
   static const _checkpointIntervalSeconds = 30;
+
+  static const _bodyPadding = 24.0;
+  static const _startButtonSize = 160.0;
+  static const _startButtonGap = 16.0;
+  static const _quoteGap = 16.0;
 
   late TimerService _timerService;
   // Kept for dispose(), where the context can no longer be read.
@@ -295,117 +302,186 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _timerService.state == TimerState.paused;
     final textSecondary = context.adaptiveColors.textSecondary;
     final colorScheme = Theme.of(context).colorScheme;
+    final ornament = context.ornament;
+    final header = ornament?.header;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          _title,
-          style: const TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.0,
-          ),
-        ),
-      ),
-      body: ListenableBuilder(
-        listenable: _timerService,
-        builder: (context, _) {
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                children: [
-                  // Quote card (hidden during session), aligned to the bottom
-                  // of the top flex section. SingleChildScrollView clips the
-                  // card on narrow-height viewports without a layout error.
-                  Expanded(
-                    child: SingleChildScrollView(
-                      reverse: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      child: !isSessionActive && quote != null
-                          ? Padding(
-                              padding:
-                                  const EdgeInsets.only(top: 8, bottom: 16),
-                              child: QuoteCard(quote: quote),
-                            )
-                          : const SizedBox.shrink(),
-                    ),
-                  ),
-                  // Timer display
-                  if (isSessionActive ||
-                      _timerService.state == TimerState.completed) ...[
-                    TimerDisplay(timerService: _timerService),
-                    const SizedBox(height: 40),
-                    TimerControls(
-                      timerService: _timerService,
-                      onPause: _pauseSession,
-                      onResume: _resumeSession,
-                      onStop: _stopSession,
-                    ),
-                  ] else ...[
-                    // Idle state — show start button
-                    if (_showPreSessionConfig)
-                      PreSessionConfig(
-                        // PreSessionConfig is only visible after setState, so
-                        // reading a snapshot here is always fresh enough.
-                        config: context.read<AppState>().config,
-                        adHocMode: _adHocMode,
-                        adHocDuration: _adHocDuration,
-                        onModeChanged: (mode) =>
-                            setState(() => _adHocMode = mode),
-                        onDurationChanged: (dur) =>
-                            setState(() => _adHocDuration = dur),
-                        onStart: _startSession,
-                        onCancel: () =>
-                            setState(() => _showPreSessionConfig = false),
-                      )
-                    else ...[
-                      _buildStartButton(colorScheme, l10n),
-                      const SizedBox(height: 16),
-                      TextButton.icon(
-                        onPressed: () =>
-                            setState(() => _showPreSessionConfig = true),
-                        icon: Icon(
-                          Icons.tune,
-                          size: 14,
-                          color: textSecondary,
-                        ),
-                        label: Text(
-                          _getConfigSummary(timerMode, countdownDuration, l10n),
-                          style: TextStyle(
-                            color: textSecondary,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                  const Spacer(),
-                ],
+    return OrnamentEdge(
+      child: Scaffold(
+        appBar: AppBar(
+          backgroundColor: header,
+          // No tint on the red when a tall quote scrolls under the bar.
+          scrolledUnderElevation: header == null ? null : 0,
+          flexibleSpace: header == null
+              ? null
+              : OrnamentHeaderDots(color: ornament!.onHeader),
+          title: Padding(
+            padding: ornamentTitlePadding(ornament),
+            child: Text(
+              _title,
+              style: TextStyle(
+                color: header == null ? null : ornament!.onHeader,
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.0,
               ),
             ),
-          );
-        },
+          ),
+        ),
+        body: ListenableBuilder(
+          listenable: _timerService,
+          builder: (context, _) {
+            final summary =
+                _getConfigSummary(timerMode, countdownDuration, l10n);
+            final start = ornament != null &&
+                    _timerService.state == TimerState.idle &&
+                    !_showPreSessionConfig
+                ? _buildOrnamentedStart(ornament, colorScheme, l10n, quote,
+                    _buildSummaryButton(summary, textSecondary))
+                : null;
+            return SafeArea(
+              child: Padding(
+                padding: ornamentPadding(ornament, horizontal: _bodyPadding),
+                child: start ??
+                    Column(
+                      children: [
+                        // Quote card (hidden during session), aligned to the bottom
+                        // of the top flex section. SingleChildScrollView clips the
+                        // card on narrow-height viewports without a layout error.
+                        Expanded(
+                          child: _buildTopRegion(
+                              context, ornament, isSessionActive ? null : quote),
+                        ),
+                        // Timer display
+                        if (isSessionActive ||
+                            _timerService.state == TimerState.completed) ...[
+                          TimerDisplay(timerService: _timerService),
+                          const SizedBox(height: 40),
+                          TimerControls(
+                            timerService: _timerService,
+                            onPause: _pauseSession,
+                            onResume: _resumeSession,
+                            onStop: _stopSession,
+                          ),
+                        ] else ...[
+                          // Idle state — show start button
+                          if (_showPreSessionConfig)
+                            PreSessionConfig(
+                              // PreSessionConfig is only visible after setState, so
+                              // reading a snapshot here is always fresh enough.
+                              config: context.read<AppState>().config,
+                              adHocMode: _adHocMode,
+                              adHocDuration: _adHocDuration,
+                              onModeChanged: (mode) =>
+                                  setState(() => _adHocMode = mode),
+                              onDurationChanged: (dur) =>
+                                  setState(() => _adHocDuration = dur),
+                              onStart: _startSession,
+                              onCancel: () =>
+                                  setState(() => _showPreSessionConfig = false),
+                            )
+                          else ...[
+                            _buildStartButton(colorScheme, l10n, false),
+                            const SizedBox(height: _startButtonGap),
+                            _buildSummaryButton(summary, textSecondary),
+                          ],
+                        ],
+                        const Spacer(),
+                      ],
+                    ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
 
-  Widget _buildStartButton(ColorScheme colorScheme, AppLocalizations l10n) {
+  /// The quote card, at the bottom of the area it gets. A card that is too
+  /// tall for it is clipped at the top, without a layout error.
+  Widget _buildQuoteArea(QuoteModel? quote) {
+    return SingleChildScrollView(
+      reverse: true,
+      physics: const NeverScrollableScrollPhysics(),
+      child: quote != null
+          ? Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: _quoteGap),
+              child: QuoteCard(quote: quote),
+            )
+          : const SizedBox.shrink(),
+    );
+  }
+
+  /// The quote card above the timer or the options panel, plus the
+  /// decoration in a decorated theme.
+  Widget _buildTopRegion(
+      BuildContext context, ThemeOrnament? ornament, QuoteModel? quote) {
+    final quoteArea = _buildQuoteArea(quote);
+    if (ornament == null) return quoteArea;
+    return OrnamentedTopRegion(
+      ornament: ornament,
+      ring: _timerService.state == TimerState.idle
+          ? null
+          : TimerDisplay.ornamentRing(context, _timerService, ornament.style),
+      horizontalPadding: _bodyPadding,
+      contentGap: _quoteGap,
+      content: quoteArea,
+    );
+  }
+
+  /// The body before a session in a decorated theme, which places the Begin
+  /// button lower than a plain palette does.
+  Widget _buildOrnamentedStart(
+    ThemeOrnament ornament,
+    ColorScheme colorScheme,
+    AppLocalizations l10n,
+    QuoteModel? quote,
+    Widget summaryButton,
+  ) {
+    return OrnamentedStartArea(
+      ornament: ornament,
+      ring: OrnamentRingTarget(
+        extent: _startButtonSize,
+        radius: _startButtonSize / 2,
+        maxOverhang: ornament.style == OrnamentStyle.ilkal ? 30 : 38,
+        dots: true,
+      ),
+      horizontalPadding: _bodyPadding,
+      contentGap: _quoteGap,
+      captionGap: _startButtonGap,
+      content: _buildQuoteArea(quote),
+      button: _buildStartButton(colorScheme, l10n, true),
+      caption: summaryButton,
+    );
+  }
+
+  Widget _buildSummaryButton(String summary, Color color) {
+    return TextButton.icon(
+      onPressed: () => setState(() => _showPreSessionConfig = true),
+      icon: Icon(Icons.tune, size: 14, color: color),
+      label: Text(summary, style: TextStyle(color: color, fontSize: 13)),
+    );
+  }
+
+  Widget _buildStartButton(
+      ColorScheme colorScheme, AppLocalizations l10n, bool ornamented) {
     return GestureDetector(
       onTap: _startSession,
       child: Container(
-        width: 160,
-        height: 160,
+        width: _startButtonSize,
+        height: _startButtonSize,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: colorScheme.primary,
-          boxShadow: [
-            BoxShadow(
-              color: colorScheme.primary.withValues(alpha: 0.3),
-              blurRadius: 20,
-              offset: const Offset(0, 8),
-            ),
-          ],
+          // The shadow would smudge the line work around the button.
+          boxShadow: ornamented
+              ? null
+              : [
+                  BoxShadow(
+                    color: colorScheme.primary.withValues(alpha: 0.3),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
         ),
         child: Center(
           child: Text(

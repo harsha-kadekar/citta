@@ -14,6 +14,9 @@ String localizedPaletteName(AppLocalizations l10n, AppPalette palette) {
     AppPalette.slate => l10n.paletteSlate,
     AppPalette.amber => l10n.paletteAmber,
     AppPalette.forest => l10n.paletteForest,
+    AppPalette.hoysala => l10n.paletteHoysala,
+    AppPalette.rangoli => l10n.paletteRangoli,
+    AppPalette.ilkal => l10n.paletteIlkal,
   };
 }
 

@@ -205,6 +205,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get paletteForest => 'Floresta';
 
   @override
+  String get paletteHoysala => 'Hoysala';
+
+  @override
+  String get paletteRangoli => 'Rangoli';
+
+  @override
+  String get paletteIlkal => 'Ilkal';
+
+  @override
   String get settingsLanguageSystem => 'Padrão do sistema';
 
   @override

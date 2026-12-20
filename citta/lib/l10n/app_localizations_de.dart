@@ -197,6 +197,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get paletteForest => 'Wald';
 
   @override
+  String get paletteHoysala => 'Hoysala';
+
+  @override
+  String get paletteRangoli => 'Rangoli';
+
+  @override
+  String get paletteIlkal => 'Ilkal';
+
+  @override
   String get settingsLanguageSystem => 'Systemsprache';
 
   @override

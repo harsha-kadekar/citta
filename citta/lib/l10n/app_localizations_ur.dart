@@ -197,6 +197,15 @@ class AppLocalizationsUr extends AppLocalizations {
   String get paletteForest => 'جنگل';
 
   @override
+  String get paletteHoysala => 'ہوئسل';
+
+  @override
+  String get paletteRangoli => 'رنگولی';
+
+  @override
+  String get paletteIlkal => 'اِلکل';
+
+  @override
   String get settingsLanguageSystem => 'سسٹم ڈیفالٹ';
 
   @override

@@ -198,6 +198,15 @@ class AppLocalizationsKn extends AppLocalizations {
   String get paletteForest => 'ಕಾಡು';
 
   @override
+  String get paletteHoysala => 'ಹೊಯ್ಸಳ';
+
+  @override
+  String get paletteRangoli => 'ರಂಗೋಲಿ';
+
+  @override
+  String get paletteIlkal => 'ಇಳಕಲ್';
+
+  @override
   String get settingsLanguageSystem => 'ವ್ಯವಸ್ಥೆ ಡಿಫಾಲ್ಟ್';
 
   @override

@@ -197,6 +197,15 @@ class AppLocalizationsTcy extends AppLocalizations {
   String get paletteForest => 'ಕಾಡ್';
 
   @override
+  String get paletteHoysala => 'ಹೊಯ್ಸಳ';
+
+  @override
+  String get paletteRangoli => 'ರಂಗೋಲಿ';
+
+  @override
+  String get paletteIlkal => 'ಇಳಕಲ್';
+
+  @override
   String get settingsLanguageSystem => 'ಸಿಸ್ಟಮ್ ಡೀಫಾಲ್ಟ್';
 
   @override

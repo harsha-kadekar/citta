@@ -31,11 +31,72 @@ void _expectAccessibleContrast(PaletteColors colors) {
 
 void main() {
   group('AppPalette', () {
-    test('exposes exactly 7 distinct named palettes', () {
-      expect(AppPalette.values.length, 7);
+    test('exposes exactly 10 distinct named palettes', () {
+      expect(AppPalette.values.length, 10);
 
       final definitions = AppPalette.values.map((p) => p.definition).toSet();
-      expect(definitions.length, 7, reason: 'definitions must be distinct');
+      expect(definitions.length, 10, reason: 'definitions must be distinct');
+    });
+
+    // The names are stored in users' configs, so they must never change.
+    test('adds the decorated themes after the seven plain palettes', () {
+      expect(AppPalette.values.map((p) => p.toStorageString()), [
+        'sage',
+        'ocean',
+        'lavender',
+        'clay',
+        'slate',
+        'amber',
+        'forest',
+        'hoysala',
+        'rangoli',
+        'ilkal',
+      ]);
+    });
+
+    // Hints are real text: placeholders, captions, unselected navigation
+    // labels. They are drawn on all three surfaces (issue #197).
+    for (final palette in AppPalette.values) {
+      for (final (mode, colors) in [
+        ('light', palette.definition.light),
+        ('dark', palette.definition.dark),
+      ]) {
+        test('${palette.name} $mode hints are readable on every surface', () {
+          for (final (name, surface) in [
+            ('background', colors.background),
+            ('surface', colors.surface),
+            ('surfaceVariant', colors.surfaceVariant),
+          ]) {
+            expect(contrastRatio(colors.textHint, surface),
+                greaterThanOrEqualTo(4.5),
+                reason: 'textHint on $name');
+          }
+        });
+      }
+    }
+
+    // The decorated themes use these as text: the "PAUSED" label
+    // (secondary), text buttons (primary) and error messages.
+    test('decorated themes: accent-colored text is readable everywhere', () {
+      for (final id in ['hoysala', 'rangoli', 'ilkal']) {
+        final palette = AppPaletteStorage.fromStorageString(id);
+        expect(palette.name, id);
+        for (final colors in [
+          palette.definition.light,
+          palette.definition.dark,
+        ]) {
+          for (final text in [colors.primary, colors.secondary, colors.error]) {
+            for (final surface in [
+              colors.background,
+              colors.surface,
+              colors.surfaceVariant,
+            ]) {
+              expect(contrastRatio(text, surface), greaterThanOrEqualTo(4.5),
+                  reason: '$id: $text on $surface');
+            }
+          }
+        }
+      }
     });
 
     test('every palette produces a light ColorScheme with the right brightness', () {
@@ -70,7 +131,7 @@ void main() {
       }
     });
 
-    // The 6 newly authored palettes must clear a real accessibility bar.
+    // Every palette but `sage` must clear a real accessibility bar.
     // `sage` (the pre-existing default, see below) is intentionally excluded
     // here: its colors are frozen exactly as shipped today (some of which
     // pre-date this issue and fall slightly short, e.g. its secondary icon

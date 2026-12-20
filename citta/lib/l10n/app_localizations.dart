@@ -490,6 +490,24 @@ abstract class AppLocalizations {
   /// **'Forest'**
   String get paletteForest;
 
+  /// Display name of a color palette in the palette picker: the Hoysala dynasty of medieval Karnataka, after the carved soapstone temples it built. A proper name: transliterate it
+  ///
+  /// In en, this message translates to:
+  /// **'Hoysala'**
+  String get paletteHoysala;
+
+  /// Display name of a color palette in the palette picker: floor art drawn with white powder on red earth. Use the language's own word for it if it has one
+  ///
+  /// In en, this message translates to:
+  /// **'Rangoli'**
+  String get paletteRangoli;
+
+  /// Display name of a color palette in the palette picker: the handloom sari with a crimson border from the town of Ilkal in Karnataka. A proper name: transliterate it
+  ///
+  /// In en, this message translates to:
+  /// **'Ilkal'**
+  String get paletteIlkal;
+
   /// No description provided for @settingsLanguageSystem.
   ///
   /// In en, this message translates to:

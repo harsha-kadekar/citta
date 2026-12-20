@@ -17,6 +17,7 @@ import 'package:citta/services/audio_service.dart';
 import 'package:citta/services/quote_service.dart';
 import 'package:citta/services/stats_service.dart';
 import 'package:citta/services/storage_service.dart';
+import 'package:citta/theme/adaptive_colors.dart';
 
 // ---------------------------------------------------------------------------
 // Test doubles
@@ -242,6 +243,19 @@ void main() {
     });
 
     tearDown(() => tmpDir.deleteSync(recursive: true));
+
+    // Issue #197: the hint was drawn at 70% opacity, which left it below the
+    // contrast its palette color is chosen for.
+    testWidgets('9. the empty-state hint uses the full hint color',
+        (tester) async {
+      await tester.pumpWidget(_testApp(appState));
+      await tester.pump();
+
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      final hint = find.text(l10n.historyEmptyHint);
+      expect(tester.widget<Text>(hint).style?.color,
+          tester.element(hint).adaptiveColors.textHint);
+    });
 
     testWidgets('6. empty state is shown when there are no sessions', (tester) async {
       await tester.pumpWidget(_testApp(appState));

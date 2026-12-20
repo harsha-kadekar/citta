@@ -19,7 +19,7 @@ Citta es un registro personal de dhyana (meditación). Funciona en local y es mi
 • Añade tus propias citas favoritas
 
 <b>A tu manera</b>
-• Tema claro, oscuro o del sistema, con 7 paletas de colores
+• Tema claro, oscuro o del sistema, con 10 paletas de colores
 • Interfaz disponible en 27 idiomas
 
 <b>Privada desde el diseño</b>

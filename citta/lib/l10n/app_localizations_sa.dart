@@ -197,6 +197,15 @@ class AppLocalizationsSa extends AppLocalizations {
   String get paletteForest => 'वनम्';
 
   @override
+  String get paletteHoysala => 'होयसलः';
+
+  @override
+  String get paletteRangoli => 'रङ्गवल्ली';
+
+  @override
+  String get paletteIlkal => 'इलकलम्';
+
+  @override
   String get settingsLanguageSystem => 'व्यवस्था-पूर्वनिर्धारितम्';
 
   @override

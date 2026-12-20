@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/quote_model.dart';
 import '../theme/adaptive_colors.dart';
+import '../theme/theme_ornament.dart';
 import '../utils/quote_display.dart';
 
 class QuoteCard extends StatelessWidget {
@@ -12,21 +13,36 @@ class QuoteCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final adaptiveColors = context.adaptiveColors;
+    final ornament = context.ornament;
+    final radius = BorderRadius.circular(switch (ornament?.style) {
+      null => 12,
+      OrnamentStyle.rangoli => 14,
+      OrnamentStyle.hoysala || OrnamentStyle.ilkal => 4,
+    });
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: adaptiveColors.cardShadow,
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        borderRadius: radius,
+        boxShadow: ornament != null
+            ? null
+            : [
+                BoxShadow(
+                  color: adaptiveColors.cardShadow,
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
       ),
+      // In the foreground, where the border doesn't take room from the text.
+      foregroundDecoration: ornament == null
+          ? null
+          : BoxDecoration(
+              borderRadius: radius,
+              border: Border.all(color: Theme.of(context).dividerColor),
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [

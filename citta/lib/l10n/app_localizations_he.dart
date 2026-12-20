@@ -197,6 +197,15 @@ class AppLocalizationsHe extends AppLocalizations {
   String get paletteForest => 'יער';
 
   @override
+  String get paletteHoysala => 'הויסאלה';
+
+  @override
+  String get paletteRangoli => 'רנגולי';
+
+  @override
+  String get paletteIlkal => 'אילקל';
+
+  @override
   String get settingsLanguageSystem => 'ברירת מחדל של המערכת';
 
   @override

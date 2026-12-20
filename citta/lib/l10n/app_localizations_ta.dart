@@ -197,6 +197,15 @@ class AppLocalizationsTa extends AppLocalizations {
   String get paletteForest => 'காடு';
 
   @override
+  String get paletteHoysala => 'ஹொய்சாள';
+
+  @override
+  String get paletteRangoli => 'ரங்கோலி';
+
+  @override
+  String get paletteIlkal => 'இல்கல்';
+
+  @override
   String get settingsLanguageSystem => 'கணினி இயல்புநிலை';
 
   @override
