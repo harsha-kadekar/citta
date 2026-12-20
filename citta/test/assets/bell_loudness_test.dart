@@ -5,9 +5,10 @@ import 'package:citta/services/audio_service.dart';
 import 'package:cryptography/dart.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Keeps the bundled bells about equally loud (issue #201).
+/// Keeps the bundled bells about equally loud (issue #201) and starting
+/// promptly (issue #204).
 ///
-/// Measuring loudness needs an audio decoder, so CI doesn't do it. Instead
+/// Measuring them needs an audio decoder, so CI doesn't do it. Instead
 /// `scripts/even-bell-loudness.py` records each file's measurements next to
 /// its hash, and these tests check the recorded numbers and that they belong
 /// to the files actually present.
@@ -19,6 +20,9 @@ const _licensesDoc = 'ASSETS_LICENSES.md';
 const _targetLufs = -12.0;
 const _toleranceLu = 1.0;
 const _maxTruePeakDb = -1.0;
+
+/// When a bell first comes within 20 dB of its loudest 10 ms.
+const _maxFirstSoundSeconds = 0.6;
 
 const _rerun = 'Run scripts/even-bell-loudness.py (assets/sounds/README.md).';
 
@@ -66,12 +70,27 @@ void main() {
     }
   });
 
-  test('the fade-in of the default start bell is not skipped by the app', () {
+  test('every bell is heard right away', () {
+    for (final bell in bells.keys) {
+      expect(number(bell, 'firstSoundSeconds'),
+          lessThanOrEqualTo(_maxFirstSoundSeconds),
+          reason: '$bell starts with a long silence. Trim it in the script.');
+    }
+  });
+
+  test('bells that start suddenly have silence first', () {
     // AudioService seeks 1 ms in before playing, and the player may drop the
-    // whole MP3 frame (26 ms) that holds that point.
-    final processing = bells['bright-tibetan-bell.mp3']!['processing'] as Map;
-    final delay = RegExp(r'adelay=(\d+)').firstMatch(processing['prepare']);
-    expect(int.parse(delay?.group(1) ?? '0'), greaterThan(26));
+    // whole MP3 frame (26 ms) that holds that point. Starting in the middle of
+    // a strike clicks.
+    for (final bell in [
+      'bright-tibetan-bell.mp3',
+      'flat-tibetan-singing-bowl.mp3',
+    ]) {
+      final processing = bells[bell]!['processing'] as Map;
+      final delay =
+          RegExp(r'adelay=(\d+)').firstMatch('${processing['prepare']}');
+      expect(int.parse(delay?.group(1) ?? '0'), greaterThan(26), reason: bell);
+    }
   });
 
   test('$_licensesDoc lists exactly the bells whose loudness was changed', () {

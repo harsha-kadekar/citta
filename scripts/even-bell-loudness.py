@@ -3,7 +3,8 @@
 # requires-python = ">=3.12"
 # dependencies = ["imageio-ffmpeg==0.6.0"]
 # ///
-"""Evens out the loudness of the bundled bells (issue #201).
+"""Evens out the loudness of the bundled bells (issue #201) and trims silent
+starts (issue #204).
 
 Usage:
   uv run scripts/even-bell-loudness.py          # rebuild the bells and manifest
@@ -33,6 +34,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from array import array
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -46,6 +48,7 @@ FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 TARGET_LUFS = -12.0
 TOLERANCE_LU = 1.0  # An original already this close is left as it is.
 MAX_TRUE_PEAK_DB = -1.0
+MAX_FIRST_SOUND_SECONDS = 0.6
 LIMIT_DB = -1.5  # Leaves room for the MP3 encoder to overshoot a little.
 ORIGINALS_COMMIT = "453a3adae333482d140dc3be7a950ad576a13fff"
 
@@ -76,13 +79,20 @@ BELLS = {
         prepare="afade=t=in:d=0.003:curve=qsin,adelay=50:all=1",
     ),
     "flat-tibetan-singing-bowl.mp3": Bell(
-        "fa4bb994d3283a24f69260284fda7275d4df196143584e6448408e17e44104dc"
+        "fa4bb994d3283a24f69260284fda7275d4df196143584e6448408e17e44104dc",
+        # Starts right on the strike, so the app's seek would cut into it.
+        prepare="adelay=50:all=1",
     ),
     "ghanta.mp3": Bell(
-        "8f3566c435cbcaf41c2e06411ecd2c89084678767e0405294af2cfde9efc7b45"
+        "8f3566c435cbcaf41c2e06411ecd2c89084678767e0405294af2cfde9efc7b45",
+        # The first strike is at 1.818 s.
+        prepare="atrim=start=1.77,asetpts=PTS-STARTPTS,afade=t=in:d=0.02",
     ),
     "hindu-temple-bells.mp3": Bell(
-        "acd45dfcc1936cd94626fddf4279a2862897fbaebdd9e85082fccfb53e042a64"
+        "acd45dfcc1936cd94626fddf4279a2862897fbaebdd9e85082fccfb53e042a64",
+        # The first strike is at 9.440 s. Cutting at 9.39 would leave 15 extra
+        # samples at the end, because of how MP3 stores the length.
+        prepare="atrim=start=9.385,asetpts=PTS-STARTPTS,afade=t=in:d=0.02",
     ),
     "indian-temple-bell.mp3": Bell(
         "3f80e0db39afd37a0c0c6808dd9bc5152e2ae0d9360c4c5e1331c60a71a38de1"
@@ -158,6 +168,24 @@ def sample_count(path: Path, channels: int, filters: str = "") -> int:
     return len(result.stdout) // (2 * channels)
 
 
+def first_sound_seconds(path: Path, channels: int) -> float:
+    """When the bell first comes within 20 dB of its loudest 10 ms."""
+    rate, _ = stream_format(path)
+    mono = "pan=mono|c0=0.5*c0+0.5*c1" if channels == 2 else "anull"
+    pcm = ffmpeg("-i", path, "-af", mono, "-f", "s16le", "-").stdout
+    samples = array("h", pcm)
+    if sys.byteorder == "big":
+        samples.byteswap()
+    window = rate // 100
+    energy = [
+        sum(s * s for s in samples[i : i + window])
+        for i in range(0, len(samples) - window + 1, window)
+    ]
+    loudest = max(energy)
+    first = next(i for i, e in enumerate(energy) if e * 100 >= loudest)
+    return round(first * window / rate, 2)
+
+
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -229,6 +257,7 @@ def problems_with(name: str, path: Path, original: Path) -> tuple[dict, list[str
     _, channels = stream_format(path)
     loudness, peak = measure(path, channels)
     samples = sample_count(path, channels)
+    first_sound = first_sound_seconds(path, channels)
     _, source_channels = stream_format(original)
     expected = sample_count(original, source_channels, BELLS[name].prepare or "")
     problems = []
@@ -236,6 +265,8 @@ def problems_with(name: str, path: Path, original: Path) -> tuple[dict, list[str
         problems.append("loudness out of range")
     if peak > MAX_TRUE_PEAK_DB:
         problems.append("peaks too high")
+    if first_sound > MAX_FIRST_SOUND_SECONDS:
+        problems.append("starts with a long silence")
     if channels != source_channels:
         problems.append("channel count changed")
     if samples != expected:
@@ -244,6 +275,7 @@ def problems_with(name: str, path: Path, original: Path) -> tuple[dict, list[str
         "sha256": sha256(path.read_bytes()),
         "momentaryMaxLufs": loudness,
         "truePeakDb": peak,
+        "firstSoundSeconds": first_sound,
     }
     return measured, problems
 
@@ -252,6 +284,7 @@ def report(name: str, measured: dict, problems: list[str]) -> None:
     print(
         f"{name:31} {measured['momentaryMaxLufs']:6.1f} LUFS"
         f"  peak {measured['truePeakDb']:6.1f} dB"
+        f"  first sound {measured['firstSoundSeconds']:5.2f} s"
         f"  {'; '.join(problems) or 'ok'}"
     )
 
