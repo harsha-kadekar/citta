@@ -15,7 +15,7 @@ Citta ist ein persönlicher Dhyana-Tracker (Meditation). Die App arbeitet lokal 
 • Eine Kalenderansicht der Tage, an denen Sie praktiziert haben
 
 <b>Tägliche Zitate</b>
-• Verse aus der Bhagavad Gita, den Yoga-Sutras, den Upanishaden, dem Ramayana, dem Mahabharata und klassischen Subhashitas, im Sanskrit-Original mit Übersetzung
+• Verse aus der Bhagavad Gita, den Yoga-Sutras, den Upanishaden, dem Ramayana, dem Mahabharata und klassischen Subhashitas, auf Englisch oder, wenn die App auf Sanskrit eingestellt ist, im Sanskrit-Original
 • Fügen Sie Ihre eigenen Lieblingszitate hinzu
 
 <b>Ganz nach Ihrem Geschmack</b>

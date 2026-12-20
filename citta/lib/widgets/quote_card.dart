@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/quote_model.dart';
 import '../theme/adaptive_colors.dart';
+import '../utils/quote_display.dart';
 
 class QuoteCard extends StatelessWidget {
   final QuoteModel quote;
@@ -29,32 +30,12 @@ class QuoteCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Original text
           Text(
-            quote.originalText,
+            quoteDisplayText(quote, Localizations.localeOf(context)),
             style: TextStyle(
-              fontSize: 15,
-              height: 1.7,
+              fontSize: 14,
+              height: 1.5,
               color: adaptiveColors.textPrimary,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 12),
-          // Divider
-          Container(
-            width: 30,
-            height: 1,
-            color: Theme.of(context).dividerColor,
-          ),
-          const SizedBox(height: 12),
-          // Translation
-          Text(
-            quote.translation,
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.6,
-              color: adaptiveColors.textSecondary,
-              fontStyle: FontStyle.italic,
             ),
             textAlign: TextAlign.center,
           ),
