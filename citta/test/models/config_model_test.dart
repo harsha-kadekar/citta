@@ -250,11 +250,12 @@ void main() {
     });
 
     test('ConfigModel.fromJson with no tags key produces a config == to the default', () {
-      // hasCompletedLanguageSelection and hasCompletedFirstTimeSetup are
-      // seeded explicitly here because an absent key means something
-      // different for those fields specifically (see the fromJson tests
-      // below) — this test is about tags.
+      // hasCompletedLanguageSelection, hasCompletedFirstTimeSetup and
+      // colorPalette are seeded explicitly here because an absent key means
+      // something different for those fields specifically (see the fromJson
+      // tests below) — this test is about tags.
       final config = ConfigModel.fromJson(<String, dynamic>{
+        'colorPalette': ConfigModel.defaultColorPalette,
         'hasCompletedLanguageSelection': false,
         'hasCompletedFirstTimeSetup': false,
       });
@@ -358,8 +359,9 @@ void main() {
       expect(ConfigModel().hasCompletedFirstTimeSetup, isFalse);
     });
 
-    test('default colorPalette matches today\'s current look ("sage")', () {
-      expect(ConfigModel().colorPalette, equals('sage'));
+    // Issue #200: a bare ConfigModel() is what a fresh install starts from.
+    test('default colorPalette is Hoysala', () {
+      expect(ConfigModel().colorPalette, equals('hoysala'));
       expect(ConfigModel().colorPalette, equals(ConfigModel.defaultColorPalette));
     });
   });
@@ -466,9 +468,17 @@ void main() {
       expect(restored.colorPalette, equals('ocean'));
     });
 
-    test('fromJson defaults colorPalette when the key is absent', () {
-      final config = ConfigModel.fromJson(<String, dynamic>{});
-      expect(config.colorPalette, equals(ConfigModel.defaultColorPalette));
+    // Issue #200: JSON without a palette predates palettes, when Sage was the
+    // only look. It must not pick up the default for new installs.
+    test('fromJson keeps Sage when colorPalette is absent or null', () {
+      expect(ConfigModel.fromJson(<String, dynamic>{}).colorPalette, 'sage');
+      expect(ConfigModel.fromJson({'colorPalette': null}).colorPalette, 'sage');
+    });
+
+    test('fromJson keeps a saved Sage palette', () {
+      final restored =
+          ConfigModel.fromJson(ConfigModel(colorPalette: 'sage').toJson());
+      expect(restored.colorPalette, 'sage');
     });
   });
 

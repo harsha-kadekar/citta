@@ -29,11 +29,16 @@ class ConfigModel {
   static const AppLanguage defaultLanguage = AppLanguage.system;
   static const bool defaultHasCompletedLanguageSelection = false;
   static const bool defaultHasCompletedFirstTimeSetup = false;
-  // Matches AppPalette.sage (lib/theme/app_palette.dart), today's original
-  // look. Stored as a plain string id rather than the AppPalette enum so
-  // this model layer doesn't depend on the theme layer; resolving the id to
-  // a palette is the UI's job (see issue #19).
-  static const String defaultColorPalette = 'sage';
+  // The palette a fresh install starts with: AppPalette.hoysala
+  // (lib/theme/app_palette.dart). Stored as a plain string id rather than
+  // the AppPalette enum so this model layer doesn't depend on the theme
+  // layer; resolving the id to a palette is the UI's job (see issue #19).
+  static const String defaultColorPalette = 'hoysala';
+  // The palette for existing data that doesn't name one: AppPalette.sage, the
+  // app's only look before palettes existed. Kept apart from
+  // defaultColorPalette so changing the default for new installs never
+  // changes an existing user's look (issue #200).
+  static const String legacyColorPalette = 'sage';
   static const List<String> defaultTags = ['calm', 'restless', 'deep', 'distracted'];
   // Ids of the bundled quote sources enabled for selection. Each must equal
   // a `source` value in assets/data/quotes.json (enforced by
@@ -145,7 +150,7 @@ class ConfigModel {
           fallback: defaultThemeMode),
       language: AppLanguageStorage.fromStorageString(json['language'] as String?,
           fallback: defaultLanguage),
-      colorPalette: json['colorPalette'] as String? ?? defaultColorPalette,
+      colorPalette: json['colorPalette'] as String? ?? legacyColorPalette,
       // Absent (not merely false) means this JSON was decoded from a real
       // config.json/import predating this field — a genuinely fresh
       // install never reaches fromJson (see StorageService.loadConfig,

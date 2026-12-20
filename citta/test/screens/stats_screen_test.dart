@@ -334,7 +334,9 @@ void main() {
     setUp(() async {
       tmpDir = Directory.systemTemp.createTempSync('citta_stats_palette_test_');
       appState = await _makeAndInit(tmpDir.path,
-          initialConfig: ConfigModel(themeMode: AppThemeMode.light));
+          initialConfig: ConfigModel(
+              themeMode: AppThemeMode.light,
+              colorPalette: AppPalette.sage.toStorageString()));
     });
 
     tearDown(() => tmpDir.deleteSync(recursive: true));
