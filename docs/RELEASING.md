@@ -241,5 +241,6 @@ Copy this into the release PR description and tick each item.
 | `v0.2.0` | `0.2.0+2` | Debug-signed, old applicationId. |
 | `v0.2.1` | `0.2.1+3` | Debug-signed, old applicationId. |
 | `v0.3.0` | `0.3.0+4` | First release signed with the release key. |
+| `v0.4.0` | `0.4.0+5` | First release built reproducibly at F-Droid's build paths; first one submitted to F-Droid. |
 
 The next release's build number is the last row's `N` + 1.

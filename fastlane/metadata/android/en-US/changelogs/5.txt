@@ -1,0 +1,7 @@
+- New decorated themes: Hoysala (now the default for new installs), Rangoli and Ilkal
+- Your chosen palette now applies across the whole app, with translated palette names
+- Quotes are shown in the app's language only
+- Bells play reliably, start without a silent gap and are evenly loud
+- Background music stops when a session pauses or ends
+- Fixes to plural forms in several languages
+- Builds are now reproducible, ready for F-Droid
