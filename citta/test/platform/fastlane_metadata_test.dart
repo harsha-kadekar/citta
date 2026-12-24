@@ -395,6 +395,41 @@ void main() {
           reason: 'Google Play rejects a feature graphic over 15 MB');
     });
 
+    // Issue #169: Google Play requires at least two phone screenshots, F-Droid
+    // shows them in order, and the issue asks for at least four (light and
+    // dark). Play wants 24-bit PNGs without alpha, and rejects a screenshot
+    // whose sides are under 320 or over 3840 pixels, or whose long side is
+    // more than twice the short side.
+    test('at least 4 portrait phone screenshots within Google Play limits', () {
+      final dir = Directory('$_enUs/images/phoneScreenshots');
+      expect(dir.existsSync(), isTrue, reason: '${dir.path} is missing');
+      final files = dir.listSync().whereType<File>().toList();
+      expect(files.length, greaterThanOrEqualTo(4));
+      for (final file in files) {
+        final name = file.uri.pathSegments.last;
+        final bytes = file.readAsBytesSync();
+        final size = pngSize(bytes);
+        expect(size, isNotNull, reason: '$name must be a PNG');
+        expect((pngBitDepth(bytes), pngColorType(bytes)), (8, 2),
+            reason: '$name must be a 24-bit PNG without alpha, as Google '
+                'Play requires');
+        final (width, height) = size!;
+        expect(height, greaterThan(width), reason: '$name must be portrait');
+        expect(width, greaterThanOrEqualTo(320), reason: '$name is too small');
+        expect(height, lessThanOrEqualTo(3840), reason: '$name is too large');
+        expect(height, lessThanOrEqualTo(2 * width),
+            reason: '$name is taller than 2:1, which Google Play rejects');
+        expect(bytes.length, lessThanOrEqualTo(8 * 1024 * 1024),
+            reason: 'Google Play rejects a screenshot over 8 MB');
+      }
+      final numbers = files
+          .map((f) => int.parse(f.uri.pathSegments.last.split('.').first))
+          .toList()
+        ..sort();
+      expect(numbers, List.generate(numbers.length, (i) => i + 1),
+          reason: 'screenshots must be numbered 1..n with no gaps');
+    });
+
     test('phone screenshots, if any, are numbered PNG or JPEG files', () {
       final dir = Directory('$_enUs/images/phoneScreenshots');
       if (!dir.existsSync()) return;

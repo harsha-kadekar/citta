@@ -149,6 +149,47 @@ language's graphics. A `supply` upload sends release notes only for the
 languages that have a `changelogs/<N>.txt`, so the other languages get no
 translated "What's new" text.
 
+## Phone screenshots
+
+`fastlane/metadata/android/en-US/images/phoneScreenshots/1.png` to `12.png`
+(issue #169) show Home, a session, session notes, History, Stats and the
+palette picker, in Hoysala light (1–6) and dark (7–12). F-Droid shows them in
+that order for every language. Retake them when one of these screens changes
+noticeably:
+
+1. Write a made-up journal: `scripts/screenshot-sample-journal.py
+   /tmp/citta_export_sample.json` (fixed seed, nothing personal), and
+   `adb push` it to the phone's `Download/`.
+2. Clear Citta's data (`adb shell pm clear com.hkadekar.citta`; export first
+   if the phone holds a real journal), finish first-run setup in English, and
+   import the file from Settings → Import Data.
+3. Set the screen to 2:1, which Google Play requires, and turn on demo mode
+   for a clean status bar:
+
+   ```sh
+   adb shell wm size 1080x2160
+   adb shell settings put global sysui_demo_allowed 1
+   demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@"; }
+   demo enter
+   demo clock -e hhmm 1200
+   demo battery -e level 100 -e plugged false
+   demo network -e wifi show -e level 4
+   demo network -e mobile show -e datatype none -e level 4
+   ```
+
+   Pixel phones still show other apps' notification icons in demo mode:
+   cover them, or clear the notifications first.
+4. Capture each screen with `adb exec-out screencap -p > N.png`, and save
+   the final images as 24-bit PNGs without alpha (RGB), which Play requires.
+5. Undo everything: `demo exit`,
+   `adb shell settings put global sysui_demo_allowed 0`,
+   `adb shell wm size reset`, delete the sample file from `Download/`, and
+   clear Citta's data again.
+
+`citta/test/platform/fastlane_metadata_test.dart` checks that there are at
+least four, numbered 1..n, portrait 24-bit PNGs, within Play's size limits
+and at most 2:1.
+
 ## Release checklist
 
 Copy this into the release PR description and tick each item.
