@@ -212,4 +212,6 @@ the date in the Backups table once it passes.
   (`apksigner rotate`), and Play App Signing supports an upload key reset or
   app signing key upgrade. Update this doc, the script constant and the
   F-Droid metadata to the new fingerprint, and keep the old key in the
-  lineage.
+  lineage. A rotated APK lists the old key under V1–V3 and the new one under
+  V3.1, and `scripts/verify-release-key.sh` refuses any APK with two keys, so
+  it also has to learn to check the V3.1 signer.

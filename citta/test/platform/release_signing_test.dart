@@ -99,6 +99,28 @@ void _fakeApksigner(Directory dir, List<String> signers) {
   Process.runSync('chmod', ['+x', file.path]);
 }
 
+/// Writes an executable fake `apksigner` into [dir] that prints [stdout]
+/// (and [stderr], if given) verbatim, for output formats other than the
+/// `Signer #N` one [_fakeApksigner] writes.
+void _fakeApksignerOutput(Directory dir, String stdout, {String stderr = ''}) {
+  final file = File('${dir.path}/apksigner')
+    ..writeAsStringSync("#!/bin/sh\ncat <<'EOF'\n$stdout\nEOF\n"
+        "cat >&2 <<'EOF'\n$stderr\nEOF\n");
+  Process.runSync('chmod', ['+x', file.path]);
+}
+
+/// The lines apksigner 0.9 (build-tools 37) prints for one signer in
+/// [scheme], e.g. `V2 Signer: certificate SHA-256 digest: <hex>` (issue #210).
+String _schemeSigner(String scheme, String sha256, {int? index}) {
+  final label = index == null ? '$scheme Signer:' : '$scheme Signer #$index:';
+  return [
+    '$label certificate DN: CN=Citta test',
+    '$label certificate SHA-256 digest: $sha256',
+    '$label certificate SHA-1 digest: ${'12' * 20}',
+    '$label certificate MD5 digest: ${'34' * 16}',
+  ].join('\n');
+}
+
 void main() {
   group('Release signing key documentation', () {
     late String doc;
@@ -191,12 +213,15 @@ void main() {
 
         setUp(() => bin = Directory('${tmp.path}/bin')..createSync());
 
-        ProcessResult runApk(String name) {
+        ProcessResult runApk(String name, {Map<String, String>? env}) {
           final apk = '${tmp.path}/$name';
           File(apk).writeAsStringSync('not really an apk');
           return _runScript(
             [apk],
-            env: {'PATH': '${bin.path}:${Platform.environment['PATH']}'},
+            env: {
+              'PATH': '${bin.path}:${Platform.environment['PATH']}',
+              ...?env,
+            },
           );
         }
 
@@ -229,6 +254,172 @@ void main() {
           final result = runApk('app-release.apk');
           expect(result.exitCode, 2);
           expect(result.stderr, contains('expected exactly one signer'));
+        });
+
+        group('apksigner 0.9 output (V<n> Signer:, issue #210)', () {
+          test('reads real build-tools 37.0.0 apksigner output', () {
+            // Recorded verbatim from the release dry run on GitHub's runner
+            // (run 51713424932, build-tools 37.0.0, apksigner 0.9), which
+            // signs with a throwaway key.
+            const dryRunCert =
+                'c29f9dc6a4b8740a6f1b1adaf90bb13742f6a4c2b7c17f41038a7dfd4636cae1';
+            _fakeApksignerOutput(bin, '''
+V2 Signer: certificate DN: CN=Citta release dry run
+V2 Signer: certificate SHA-256 digest: $dryRunCert
+V2 Signer: certificate SHA-1 digest: 9e1cc0f53e4a90f8e2aefc2b1e305450b70d9d00
+V2 Signer: certificate MD5 digest: 2c95b83dd4bb7bdaddbf8135d0378b2b''');
+            final result = runApk('app-release.apk',
+                env: {'CITTA_EXPECTED_CERT_SHA256': dryRunCert});
+            expect(result.exitCode, 0,
+                reason: '${result.stdout}${result.stderr}');
+            expect(result.stdout, contains('NOT the Citta release key'));
+          });
+
+          test('accepts one V2 signer matching the release key', () {
+            _fakeApksignerOutput(bin, _schemeSigner('V2', _certSha256));
+            final result = runApk('app-release.apk');
+            expect(result.exitCode, 0,
+                reason: '${result.stdout}${result.stderr}');
+            expect(result.stdout, contains('signed with the Citta release key'));
+          });
+
+          test('counts the same key under V2 and V3 as one signer', () {
+            _fakeApksignerOutput(
+              bin,
+              '${_schemeSigner('V2', _certSha256)}\n'
+              '${_schemeSigner('V3', _certSha256)}',
+            );
+            final result = runApk('app-release.apk');
+            expect(result.exitCode, 0,
+                reason: '${result.stdout}${result.stderr}');
+          });
+
+          test('ignores apksigner warnings on stderr', () {
+            _fakeApksignerOutput(
+              bin,
+              _schemeSigner('V2', _certSha256),
+              stderr: 'WARNING: META-INF/x.txt not protected by signature.',
+            );
+            final result = runApk('app-release.apk');
+            expect(result.exitCode, 0,
+                reason: '${result.stdout}${result.stderr}');
+          });
+
+          test('rejects one V2 signer that is not the release key', () {
+            _fakeApksignerOutput(bin, _schemeSigner('V2', 'ab' * 32));
+            final result = runApk('app-release.apk');
+            expect(result.exitCode, 1);
+            expect(result.stdout, contains('MISMATCH'));
+          });
+
+          test('refuses different keys under different schemes', () {
+            _fakeApksignerOutput(
+              bin,
+              '${_schemeSigner('V2', _certSha256)}\n'
+              '${_schemeSigner('V3', 'ab' * 32)}',
+            );
+            final result = runApk('app-release.apk');
+            expect(result.exitCode, 2);
+            expect(result.stderr, contains('expected exactly one signer'));
+          });
+
+          test('refuses a signer line in a format it does not know', () {
+            _fakeApksignerOutput(
+              bin,
+              '${_schemeSigner('V2', _certSha256)}\n'
+              'V3.1 Signer (minSdkVersion=33, maxSdkVersion=2147483647) '
+              'certificate SHA-256 digest: ${'ab' * 32}',
+            );
+            final result = runApk('app-release.apk');
+            expect(result.exitCode, 2);
+            expect(result.stderr, contains('unrecognised signer line'));
+            expect(result.stderr, contains('V3.1 Signer (minSdkVersion=33'));
+          });
+
+          test('parses stdout alone, so a warning cannot split a line', () {
+            // A stderr warning written mid-line must not hide the V3 signer.
+            final file = File('${bin.path}/apksigner')
+              ..writeAsStringSync('#!/bin/sh\n'
+                  "printf '%s\\n' 'V2 Signer: certificate SHA-256 digest: "
+                  "$_certSha256'\n"
+                  "printf 'V3 Signer: cer'\n"
+                  "printf 'WARNING: META-INF/x not protected\\n' >&2\n"
+                  "printf 'tificate SHA-256 digest: ${'ab' * 32}\\n'\n");
+            Process.runSync('chmod', ['+x', file.path]);
+            final result = runApk('app-release.apk');
+            expect(result.exitCode, 2);
+            expect(result.stderr, contains('expected exactly one signer'));
+          });
+
+          for (final line in [
+            '  V3.1 Signer certificate SHA-256 digest (minSdk=33): ',
+            'V3.1 Signer: certificate SHA256 digest: ',
+            'Signer #2 in lineage certificate SHA-256 digest: ',
+          ]) {
+            test('refuses an unknown digest line: "${line.trim()}"', () {
+              _fakeApksignerOutput(
+                bin,
+                '${_schemeSigner('V2', _certSha256)}\n$line${'ab' * 32}',
+              );
+              final result = runApk('app-release.apk');
+              expect(result.exitCode, 2);
+              expect(result.stderr, contains('unrecognised signer line'));
+            });
+          }
+
+          test('ignores public key digest lines', () {
+            _fakeApksignerOutput(
+              bin,
+              '${_schemeSigner('V2', _certSha256)}\n'
+              'V2 Signer: public key SHA-256 digest: ${'cd' * 32}\n'
+              'Signer #1 public key SHA-256 digest: ${'cd' * 32}',
+            );
+            final result = runApk('app-release.apk');
+            expect(result.exitCode, 0,
+                reason: '${result.stdout}${result.stderr}');
+          });
+
+          test('ignores the source stamp signer', () {
+            _fakeApksignerOutput(
+              bin,
+              '${_schemeSigner('V2', _certSha256)}\n'
+              'Source Stamp Signer: certificate SHA-256 digest: ${'ab' * 32}',
+            );
+            final result = runApk('app-release.apk');
+            expect(result.exitCode, 0,
+                reason: '${result.stdout}${result.stderr}');
+          });
+
+          test('counts one key listed twice under one scheme as one signer',
+              () {
+            _fakeApksignerOutput(
+              bin,
+              '${_schemeSigner('V3', _certSha256, index: 1)}\n'
+              '${_schemeSigner('V3', _certSha256, index: 2)}',
+            );
+            final result = runApk('app-release.apk');
+            expect(result.exitCode, 0,
+                reason: '${result.stdout}${result.stderr}');
+          });
+
+          test('refuses two keys under one scheme', () {
+            _fakeApksignerOutput(
+              bin,
+              '${_schemeSigner('V2', _certSha256, index: 1)}\n'
+              '${_schemeSigner('V2', 'ab' * 32, index: 2)}',
+            );
+            final result = runApk('app-release.apk');
+            expect(result.exitCode, 2);
+            expect(result.stderr, contains('expected exactly one signer'));
+          });
+        });
+
+        test('shows the apksigner output when it finds no signer', () {
+          _fakeApksignerOutput(bin, 'Verifies\nsome unexpected format');
+          final result = runApk('app-release.apk');
+          expect(result.exitCode, 2);
+          expect(result.stderr, contains('found 0'));
+          expect(result.stderr, contains('some unexpected format'));
         });
       });
 

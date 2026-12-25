@@ -10,7 +10,8 @@
 # from $KEYSTORE_PASSWORD; when it's unset, keytool prompts only if stdin is a
 # terminal.
 # APKs: apksigner is looked up on PATH, then under $ANDROID_HOME (default
-# ~/Android/Sdk) build-tools. The APK must have exactly one signer.
+# ~/Android/Sdk) build-tools. The APK must have exactly one signer (one key,
+# even when it signs under several schemes).
 # App bundles (.aab): checked with `keytool -printcert -jarfile`.
 #
 # Exit status: 0 on match, 1 on mismatch, 2 on usage or tool errors.
@@ -30,6 +31,8 @@ file="$1"
 [[ -f "$file" ]] || die "file not found: $file"
 
 normalize() { tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]'; }
+# Like normalize, but keeps one value per line.
+normalize_lines() { tr -d ':[:blank:]' | tr '[:upper:]' '[:lower:]'; }
 
 find_apksigner() {
   if command -v apksigner >/dev/null 2>&1; then
@@ -50,11 +53,41 @@ ext=$(tr '[:upper:]' '[:lower:]' <<<"${file##*.}")
 case "$ext" in
   apk)
     apksigner=$(find_apksigner) || die "apksigner not found (install Android build-tools)"
-    out=$("$apksigner" verify --print-certs "$file" 2>/dev/null) \
-      || die "apksigner could not verify $file"
-    digests=$(sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' <<<"$out")
+    # Keep stderr apart: a warning written mid-line could split a signer line
+    # in a merged stream and hide that signer from the parser below.
+    errfile=$(mktemp)
+    trap 'rm -f "$errfile"' EXIT
+    out=$("$apksigner" verify --print-certs "$file" 2>"$errfile") \
+      || die "apksigner could not verify $file:"$'\n'"$out"$'\n'"$(cat "$errfile")"
+    # apksigner up to build-tools 36 prints "Signer #1 certificate SHA-256
+    # digest: <hex>"; 0.9 (build-tools 37) prints one block per signature
+    # scheme, "V2 Signer: certificate SHA-256 digest: <hex>", or
+    # "V2 Signer #1: ..." for several signers (issue #210). Each line becomes
+    # "<scheme>|<digest>" (an empty scheme for the old format), so the
+    # scheme is kept apart from the digest.
+    signers=$(sed -nE 's/^(V[0-9.]+ )?Signer( #[0-9]+)?:? certificate SHA-256 digest: /\1|/p' <<<"$out")
+    # Fail closed on any digest line in a format not read above, so an unknown
+    # format can't hide a second signer. The source stamp isn't an APK signer,
+    # and a signer's public key digest (printed with -v) isn't a second key.
+    unknown=$(grep -iE 'SHA-?256.*digest' <<<"$out" \
+      | grep -vE '^(V[0-9.]+ )?Signer( #[0-9]+)?:? certificate SHA-256 digest: ' \
+      | grep -vE '^(V[0-9.]+ )?Signer( #[0-9]+)?:? public key SHA-256 digest: ' \
+      | grep -v '^Source Stamp Signer' || true)
+    [[ -z "$unknown" ]] \
+      || die "unrecognised signer line from $apksigner:"$'\n'"$unknown"
+    # Count keys, not lines: one key listed under several schemes, or several
+    # times in one scheme, is one signer. A key-rotated APK (old key under
+    # V1-V3, new under V3.1) has two and is refused; see "If the key is lost or
+    # compromised" in docs/android-signing-key.md.
+    digests=$(cut -d'|' -f2- <<<"$signers" | normalize_lines | sort -u)
     count=$(grep -c . <<<"$digests" || true)
-    [[ "$count" -eq 1 ]] || die "expected exactly one signer in $file, found $count"
+    if [[ "$count" -ne 1 ]]; then
+      echo "apksigner: $apksigner ($("$apksigner" --version 2>&1 || true))" >&2
+      echo "apksigner output:" >&2
+      echo "$out" >&2
+      cat "$errfile" >&2
+      die "expected exactly one signer in $file, found $count"
+    fi
     actual=$(normalize <<<"$digests")
     ;;
   aab)
