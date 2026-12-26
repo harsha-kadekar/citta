@@ -3,7 +3,11 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'flutter_version_pin_test.dart'
-    show newestBuildEntry, recipeList, recipeValue;
+    show
+        enabledBuildEntries,
+        newestVersionEntries,
+        recipeList,
+        recipeValue;
 
 // Issue #116: fdroid/metadata/com.hkadekar.citta.yml is the fdroiddata
 // metadata file for Citta, and scripts/fdroid-local-build.sh runs it through
@@ -21,6 +25,43 @@ const _enUsTitlePath = '../fastlane/metadata/android/en-US/title.txt';
 const _pubspecPath = 'pubspec.yaml';
 const _appGradlePath = 'android/app/build.gradle.kts';
 final _scriptPath = File('../scripts/fdroid-local-build.sh').absolute.path;
+
+/// Issue #214: F-Droid builds one APK per ABI. Each ABI's Flutter
+/// `--target-platform` and the digit its versionCode ends in
+/// (`versionCode * 10 + digit`, so a newer release always sorts higher).
+const splitAbis = {
+  'armeabi-v7a': (platform: 'android-arm', digit: 1),
+  'arm64-v8a': (platform: 'android-arm64', digit: 2),
+  'x86_64': (platform: 'android-x64', digit: 3),
+};
+
+/// The ABI a build [entry] builds, from its `output:` APK's name.
+String _abiOf(String entry) {
+  final output = recipeValue(entry, 'output') ?? '';
+  final abi = RegExp(r'/app-([\w-]+)-release\.apk$').firstMatch(output)?.group(1);
+  expect(splitAbis.keys, contains(abi), reason: 'output: $output');
+  return abi!;
+}
+
+/// Where the GitHub release publishes [abi]'s APK, as fdroidserver's
+/// `binary:` reads it (`%v` is the versionName).
+String releaseApkUrl(String abi) =>
+    'https://github.com/harsha-kadekar/citta/releases/download/v%v/'
+    'app-$abi-release.apk';
+/// [metadata] with its newest version's per-ABI entries replaced by one
+/// universal entry, as the recipe was before issue #214.
+String universalRecipe(String metadata) {
+  final entries = newestVersionEntries(metadata);
+  final start = metadata.indexOf(entries.first);
+  final end = metadata.indexOf(entries.last) + entries.last.length;
+  final entry = entries.first
+      .replaceFirst(RegExp(r'output: .*'),
+          'output: build/app/outputs/flutter-apk/app-release.apk')
+      .replaceFirst(RegExp(r' --split-per-abi --target-platform=\S+'), '')
+      .replaceFirst(RegExp(r'    binary: .*\n'), '');
+  return metadata.replaceRange(start, end, entry);
+}
+
 final _repoRoot = Directory('..').absolute.uri.normalizePath().toFilePath();
 
 /// `bash` from the test runner's PATH, as in flutter_version_pin_test.dart.
@@ -195,8 +236,20 @@ Map<String, String> _fdroidCalls(String log) {
   return calls;
 }
 
-ProcessResult _emitIn(Directory repo) => Process.runSync(
-    _bash!, ['${repo.path}/scripts/fdroid-local-build.sh', '--emit-metadata']);
+ProcessResult _emitIn(Directory repo, [List<String> args = const []]) =>
+    Process.runSync(_bash!, [
+      '${repo.path}/scripts/fdroid-local-build.sh',
+      '--emit-metadata',
+      ...args,
+    ]);
+
+/// The newest enabled build entry of [metadata] that builds [abi]'s APK.
+String _entryFor(String metadata, String abi) => enabledBuildEntries(metadata)
+    .lastWhere((e) => (recipeValue(e, 'output') ?? '').endsWith('/app-$abi-release.apk'));
+
+/// The index, among [metadata]'s enabled build entries, of [abi]'s newest.
+int _indexFor(String metadata, String abi) =>
+    enabledBuildEntries(metadata).lastIndexOf(_entryFor(metadata, abi));
 
 void main() {
   late String metadata;
@@ -244,12 +297,16 @@ void main() {
           'https://github.com/harsha-kadekar/citta/issues');
     });
 
-    test('CurrentVersion is the newest build entry', () {
-      final newest = newestBuildEntry(metadata);
+    test('CurrentVersion is the newest version, at its highest versionCode',
+        () {
+      final newest = newestVersionEntries(metadata);
       expect(topValue(metadata, 'CurrentVersion'),
-          recipeValue(newest, 'versionName'));
+          recipeValue(newest.last, 'versionName'));
+      final codes = [
+        for (final e in newest) int.parse(recipeValue(e, 'versionCode')!),
+      ];
       expect(topValue(metadata, 'CurrentVersionCode'),
-          recipeValue(newest, 'versionCode'));
+          '${codes.reduce((a, b) => a > b ? a : b)}');
     });
 
     test('builds a release tag, never a branch', () {
@@ -259,17 +316,111 @@ void main() {
     });
 
     test('builds an unsigned release APK where flutter puts it', () {
-      final entry = newestBuildEntry(metadata);
-      expect(recipeValue(entry, 'subdir'), 'citta');
-      expect(recipeValue(entry, 'output'),
-          'build/app/outputs/flutter-apk/app-release.apk');
-      final build = recipeList(entry, 'build');
-      final apk = build.indexWhere(
-          (c) => c.startsWith(r'$$flutter$$/bin/flutter build apk --release'));
-      expect(apk, isNonNegative);
-      expect(build.indexOf('export CITTA_ALLOW_UNSIGNED=1'),
-          allOf(isNonNegative, lessThan(apk)),
-          reason: 'without the bypass the Gradle guard (#112) fails the build');
+      for (final entry in newestVersionEntries(metadata)) {
+        expect(recipeValue(entry, 'subdir'), 'citta');
+        expect(recipeValue(entry, 'output'),
+            matches(RegExp(r'^build/app/outputs/flutter-apk/app-[\w-]+-release\.apk$')));
+        final build = recipeList(entry, 'build');
+        final apk = build.indexWhere(
+            (c) => c.startsWith(r'$$flutter$$/bin/flutter build apk --release'));
+        expect(apk, isNonNegative);
+        expect(build.indexOf('export CITTA_ALLOW_UNSIGNED=1'),
+            allOf(isNonNegative, lessThan(apk)),
+            reason: 'without the bypass the Gradle guard (#112) fails the build');
+      }
+    });
+
+    // Issue #214: one APK per ABI instead of a universal one. F-Droid has no
+    // split support of its own: each ABI is a build entry with its own
+    // versionCode, and VercodeOperation makes checkupdates add all three.
+    group('one APK per ABI', () {
+      late List<String> entries;
+      setUp(() => entries = newestVersionEntries(metadata));
+
+      test('the newest version has one build entry per ABI, in order', () {
+        expect([for (final e in entries) _abiOf(e)], splitAbis.keys.toList());
+      });
+
+      test('each ABI\'s versionCode is the base code times 10 plus its digit',
+          () {
+        final codes = [
+          for (final e in entries) int.parse(recipeValue(e, 'versionCode')!),
+        ];
+        final base = codes.first ~/ 10;
+        expect(base, isPositive);
+        expect(codes, [for (final a in splitAbis.values) base * 10 + a.digit]);
+      });
+
+      test('each entry builds only its own ABI', () {
+        for (final e in entries) {
+          final abi = _abiOf(e);
+          expect(recipeList(e, 'build').last,
+              r'$$flutter$$/bin/flutter build apk --release --split-per-abi '
+              '--target-platform=${splitAbis[abi]!.platform}',
+              reason: abi);
+        }
+      });
+
+      test('each entry is checked against its own GitHub release APK', () {
+        expect(topValue(metadata, 'Binaries'), isNull,
+            reason: 'one Binaries URL cannot name three APKs');
+        for (final e in entries) {
+          expect(recipeValue(e, 'binary'), releaseApkUrl(_abiOf(e)));
+        }
+      });
+
+      test('the entries differ only in their ABI', () {
+        String common(String e) {
+          final abi = _abiOf(e);
+          return e
+              .replaceAll(RegExp(r'versionCode: \d+'), 'versionCode: N')
+              .replaceAll(abi, '<abi>')
+              .replaceAll(splitAbis[abi]!.platform, '<platform>');
+        }
+
+        expect({for (final e in entries) common(e)}, hasLength(1));
+      });
+
+      test('VercodeOperation adds every ABI on an update', () {
+        expect(recipeList(metadata, 'VercodeOperation'),
+            [for (final a in splitAbis.values) '10 * %c + ${a.digit}']);
+      });
+
+      test('Gradle gives each ABI\'s APK the same versionCode', () {
+        final gradle = File(_appGradlePath).readAsStringSync();
+        final map = RegExp(r'val abiCodes = mapOf\(([^)]*)\)')
+            .firstMatch(gradle)
+            ?.group(1);
+        expect(map, isNotNull, reason: 'no abiCodes map in $_appGradlePath');
+        expect(
+            {
+              for (final m in RegExp(r'"([\w-]+)" to (\d+)').allMatches(map!))
+                m.group(1)!: int.parse(m.group(2)!),
+            },
+            {for (final e in splitAbis.entries) e.key: e.value.digit});
+        // The base is N * 10 and each ABI's APK adds its digit.
+        expect(gradle, contains('versionCode = flutter.versionCode * 10'));
+        expect(gradle,
+            contains('versionCodeOverride = variant.versionCode + abiVersionCode'));
+      });
+
+      // A universal APK or an app bundle (Google Play) has no ABI filter, so
+      // it keeps the base code. Left at N it would be lower than every split
+      // APK, and a phone with F-Droid's build could never update from Play.
+      test('a universal build or app bundle outranks every earlier release',
+          () {
+        final gradle = File(_appGradlePath).readAsStringSync();
+        final defaultConfig = RegExp(r'defaultConfig \{([^}]*)\}')
+            .firstMatch(gradle)!
+            .group(1)!;
+        expect(defaultConfig,
+            matches(RegExp(r'^\s*versionCode = flutter\.versionCode \* 10\s*$',
+                multiLine: true)));
+        // N * 10 is above every ABI's (N - 1) * 10 + digit.
+        final highest =
+            splitAbis.values.map((a) => a.digit).reduce((a, b) => a > b ? a : b);
+        expect(highest, lessThan(10));
+      });
     });
 
     // fdroidserver deletes the signingConfigs block from build.gradle.kts
@@ -395,25 +546,22 @@ void main() {
             reason: '${result.run.stdout}\n${result.run.stderr}');
 
         final calls = _fdroidCalls(result.log);
-        expect(calls.keys, [
-          'readmeta',
-          'lint com.hkadekar.citta',
-          'build -v -l --no-tarball com.hkadekar.citta',
-        ]);
+        // The fake repo's pubspec is 1.2.3+7; arm64-v8a is the default ABI.
+        const build = 'build -v --no-tarball com.hkadekar.citta:72';
+        expect(calls.keys, ['readmeta', 'lint com.hkadekar.citta', build]);
         expect(calls['lint com.hkadekar.citta']!.trim(), metadata.trim(),
             reason: 'lint must see the file exactly as committed');
         final head =
             (_git(repo.path, ['rev-parse', 'HEAD']).stdout as String).trim();
-        expect(
-            buildValues(
-                calls['build -v -l --no-tarball com.hkadekar.citta']!, 'commit'),
-            [head]);
+        final commits = buildValues(calls[build]!, 'commit');
+        expect(commits.where((c) => c == head), hasLength(1));
+        expect(commits.indexOf(head), _indexFor(metadata, 'arm64-v8a'));
         expect(result.run.stdout as String,
-            contains('unsigned/com.hkadekar.citta_7.apk'));
+            contains('unsigned/com.hkadekar.citta_72.apk'));
       });
 
       test("fails rather than report an earlier run's APK", () {
-        File('${sandbox.path}/work/env/unsigned/com.hkadekar.citta_7.apk')
+        File('${sandbox.path}/work/env/unsigned/com.hkadekar.citta_72.apk')
           ..createSync(recursive: true)
           ..writeAsStringSync('stale');
 
@@ -447,7 +595,8 @@ void main() {
         final repo = _unquote(topValue(out, 'Repo')!);
         expect(Directory(repo).resolveSymbolicLinksSync(),
             Directory(_repoRoot).resolveSymbolicLinksSync());
-        expect(buildValues(out, 'commit'), [head]);
+        expect(recipeValue(_entryFor(out, 'arm64-v8a'), 'commit'), head);
+        expect(buildValues(out, 'commit').where((c) => c == head), hasLength(1));
       });
 
       test('takes the version from the commit\'s pubspec.yaml', () {
@@ -455,22 +604,25 @@ void main() {
         expect(run.exitCode, 0, reason: run.stderr as String);
         final out = run.stdout as String;
         final [name, code] = pubspecVersion.split('+');
+        final entry = _entryFor(out, 'arm64-v8a');
 
-        expect(buildValues(out, 'versionName'), [name]);
-        expect(buildValues(out, 'versionCode'), [code]);
+        expect(recipeValue(entry, 'versionName'), name);
+        expect(recipeValue(entry, 'versionCode'), '${code}2');
         expect(topValue(out, 'CurrentVersion'), name);
-        expect(topValue(out, 'CurrentVersionCode'), code);
+        expect(topValue(out, 'CurrentVersionCode'), '${code}2',
+            reason: 'the code fdroid build is asked for');
       });
 
       test('keeps the recipe itself unchanged', () {
         final run = _runScript(['--emit-metadata']);
         expect(run.exitCode, 0, reason: run.stderr as String);
-        final out = run.stdout as String;
+        final out = _entryFor(run.stdout as String, 'arm64-v8a');
+        final committed = _entryFor(metadata, 'arm64-v8a');
         for (final key in ['srclibs', 'prebuild', 'scandelete', 'build']) {
-          expect(recipeList(out, key), recipeList(metadata, key), reason: key);
+          expect(recipeList(out, key), recipeList(committed, key), reason: key);
         }
-        expect(recipeValue(out, 'subdir'), recipeValue(metadata, 'subdir'));
-        expect(recipeValue(out, 'output'), recipeValue(metadata, 'output'));
+        expect(recipeValue(out, 'subdir'), recipeValue(committed, 'subdir'));
+        expect(recipeValue(out, 'output'), recipeValue(committed, 'output'));
       });
 
       // Issue #111: with Binaries set, `fdroid build` downloads the release
@@ -483,7 +635,9 @@ void main() {
         final run = _emitIn(repo);
         expect(run.exitCode, 0, reason: run.stderr as String);
         final out = run.stdout as String;
-        expect(topValue(metadata, 'Binaries'), isNotNull);
+        expect(buildValues(metadata, 'binary'), isNotEmpty);
+        expect(buildValues(out, 'binary'), isEmpty,
+            reason: 'no entry may be checked against a release APK');
         expect(topValue(out, 'Binaries'), isNull);
         expect(topValue(out, 'AllowedAPKSigningKeys'),
             topValue(metadata, 'AllowedAPKSigningKeys'));
@@ -502,7 +656,7 @@ void main() {
             recipeList(metadata, 'build'));
       });
 
-      test('points only the newest build entry at the ref', () {
+      test('points only the ABI\'s newest build entry at the ref', () {
         const older = '  - versionName: 0.4.0\n'
             '    versionCode: 5\n'
             '    commit: v0.4.0\n'
@@ -516,9 +670,70 @@ void main() {
         final out = run.stdout as String;
         final head = (_git(repo.path, ['rev-parse', 'HEAD']).stdout as String)
             .trim();
-        expect(buildValues(out, 'versionName'), ['0.4.0', '1.2.3']);
-        expect(buildValues(out, 'versionCode'), ['5', '7']);
-        expect(buildValues(out, 'commit'), ['v0.4.0', head]);
+        final names = buildValues(metadata, 'versionName');
+        final codes = buildValues(metadata, 'versionCode');
+        final commits = buildValues(metadata, 'commit');
+        final arm64 = _indexFor(metadata, 'arm64-v8a');
+        expect(buildValues(out, 'versionName'),
+            ['0.4.0', ...names..[arm64] = '1.2.3']);
+        expect(buildValues(out, 'versionCode'), ['5', ...codes..[arm64] = '72']);
+        expect(buildValues(out, 'commit'), ['v0.4.0', ...commits..[arm64] = head]);
+      });
+
+      test('--abi points that ABI\'s entry at the ref instead', () {
+        final repo = _fakeRepo(metadata);
+        addTearDown(() => repo.deleteSync(recursive: true));
+
+        final run = _emitIn(repo, ['--abi', 'x86_64']);
+        expect(run.exitCode, 0, reason: run.stderr as String);
+        final out = run.stdout as String;
+        final head = (_git(repo.path, ['rev-parse', 'HEAD']).stdout as String)
+            .trim();
+        final entry = _entryFor(out, 'x86_64');
+        expect(recipeValue(entry, 'versionCode'), '73');
+        expect(recipeValue(entry, 'commit'), head);
+        expect(topValue(out, 'CurrentVersionCode'), '73');
+        expect(recipeValue(_entryFor(out, 'arm64-v8a'), 'commit'),
+            isNot(head));
+      });
+
+      test('never falls back to an older version\'s entry for the ABI', () {
+        // The newest version drops x86_64; an older one still has it.
+        final older = universalRecipe(metadata)
+            .replaceFirst(RegExp(r'versionName: \S+'), 'versionName: 0.0.1')
+            .replaceFirst('app-release.apk', 'app-x86_64-release.apk');
+        final olderEntry = newestVersionEntries(older).single;
+        final x86 = _entryFor(metadata, 'x86_64');
+        final dropped = metadata
+            .replaceFirst(x86, '')
+            .replaceFirst('Builds:\n', 'Builds:\n$olderEntry');
+        final repo = _fakeRepo(dropped);
+        addTearDown(() => repo.deleteSync(recursive: true));
+
+        final run = _emitIn(repo, ['--abi', 'x86_64']);
+        expect(run.exitCode, 2, reason: '${run.stdout}\n${run.stderr}');
+        expect(run.stderr as String, contains('x86_64'));
+      });
+
+      test('refuses an ABI the recipe has no entry for', () {
+        final repo = _fakeRepo(metadata);
+        addTearDown(() => repo.deleteSync(recursive: true));
+
+        final run = _emitIn(repo, ['--abi', 'mips']);
+        expect(run.exitCode, 2, reason: run.stderr as String);
+        expect(run.stderr as String, contains('mips'));
+      });
+
+      test('points a universal entry (a ref before #214) at the ref as is',
+          () {
+        final repo = _fakeRepo(universalRecipe(metadata));
+        addTearDown(() => repo.deleteSync(recursive: true));
+
+        final run = _emitIn(repo);
+        expect(run.exitCode, 0, reason: run.stderr as String);
+        final out = run.stdout as String;
+        expect(buildValues(out, 'versionCode'), ['7']);
+        expect(topValue(out, 'CurrentVersionCode'), '7');
       });
 
       test('keeps a checkout path with " #" or ": " in it whole', () {
@@ -549,9 +764,13 @@ void main() {
         final out = run.stdout as String;
         final head = (_git(repo.path, ['rev-parse', 'HEAD']).stdout as String)
             .trim();
-        expect(buildValues(out, 'versionName'), ['1.2.3', '9.9.9']);
-        expect(buildValues(out, 'versionCode'), ['7', '99']);
-        expect(buildValues(out, 'commit'), [head, 'v9.9.9']);
+        final names = buildValues(metadata, 'versionName');
+        final codes = buildValues(metadata, 'versionCode');
+        final commits = buildValues(metadata, 'commit');
+        final arm64 = _indexFor(metadata, 'arm64-v8a');
+        expect(buildValues(out, 'versionName'), [...names..[arm64] = '1.2.3', '9.9.9']);
+        expect(buildValues(out, 'versionCode'), [...codes..[arm64] = '72', '99']);
+        expect(buildValues(out, 'commit'), [...commits..[arm64] = head, 'v9.9.9']);
       });
 
       test('keeps backslashes in the checkout path', () {

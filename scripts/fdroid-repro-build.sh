@@ -4,13 +4,14 @@
 # See docs/fdroid-build.md.
 #
 # Usage:
-#   scripts/fdroid-repro-build.sh --out APK [--ref REF] [--key-properties FILE]
+#   scripts/fdroid-repro-build.sh --out APK [--abi ABI] [--ref REF] [--key-properties FILE]
 #
 # It clones REF of this checkout into $CITTA_BUILD_ROOT/com.hkadekar.citta,
 # which must not exist yet, and Flutter into $CITTA_BUILD_ROOT/srclib/flutter
 # (kept between runs, like fdroidserver's srclib). It then runs the prebuild
 # and build commands of the newest enabled build entry of
-# fdroid/metadata/com.hkadekar.citta.yml as committed at REF, the way
+# fdroid/metadata/com.hkadekar.citta.yml as committed at REF (with --abi, the
+# newest one whose output is app-ABI-release.apk), the way
 # fdroidserver does: joined with "; " under `bash -e -u -o pipefail`, in the
 # entry's subdir, with $$flutter$$ replaced by the srclib's path and
 # SOURCE_DATE_EPOCH set to REF's commit time. Finally it copies the entry's
@@ -19,6 +20,10 @@
 # examples and tools, which the app build doesn't use; docs/fdroid-build.md).
 #
 #   --out APK              where to copy the built APK
+#   --abi ABI              build the entry for this ABI (armeabi-v7a,
+#                          arm64-v8a or x86_64: the recipe has one entry per
+#                          ABI, issue #214). Required when the newest version
+#                          has more than one entry.
 #   --ref REF              commit to build (default HEAD)
 #   --key-properties FILE  copy FILE to android/key.properties before
 #                          building, so the release is signed with that key;
@@ -47,12 +52,14 @@ usage() { awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' 
 
 ref=HEAD
 out=""
+abi=""
 key_props=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -h|--help) usage; exit 0 ;;
     --out) [[ $# -ge 2 ]] || die "--out needs a value"; out="$2"; shift 2 ;;
     --ref) [[ $# -ge 2 ]] || die "--ref needs a value"; ref="$2"; shift 2 ;;
+    --abi) [[ $# -ge 2 ]] || die "--abi needs a value"; abi="$2"; shift 2 ;;
     --key-properties)
       [[ $# -ge 2 ]] || die "--key-properties needs a value"
       key_props="$2"; shift 2 ;;
@@ -61,6 +68,7 @@ while [[ $# -gt 0 ]]; do
 done
 [[ -n "$out" ]] || die "--out is required (see --help)"
 [[ -z "$key_props" || -f "$key_props" ]] || die "not a file: $key_props"
+[[ -z "$abi" || "$abi" =~ ^[A-Za-z0-9_-]+$ ]] || die "not an ABI name: $abi"
 
 root="${CITTA_BUILD_ROOT:-$FDROID_BUILD_ROOT}"
 [[ "$root" == /* ]] || die "CITTA_BUILD_ROOT must be an absolute path: $root"
@@ -80,13 +88,43 @@ commit=$(git -C "$repo_root" rev-parse --verify --quiet "$ref^{commit}") ||
 metadata=$(git -C "$repo_root" show "$commit:$METADATA" 2>/dev/null) ||
   fail "$ref has no $METADATA"
 
-# The newest enabled build entry (the one `fdroid build -l` builds; an entry
-# with `disable:` is skipped), as scripts/fdroid-local-build.sh picks it.
-entry=$(printf '%s\n' "$metadata" | awk '
-  /^  - versionName:/ { if (cur != "" && !off) last = cur; cur = $0 "\n"; off = 0; next }
-  /^[^ ]/ { if (cur != "" && !off) last = cur; cur = ""; next }
+# The newest enabled build entry (an entry with `disable:` is skipped), or
+# with --abi the newest version's enabled entry whose output is
+# app-ABI-release.apk; an older version's entry never stands in for it. The
+# newest version has one entry per ABI (issue #214), so without --abi it
+# prints "#several" when that version has more than one.
+entry=$(printf '%s\n' "$metadata" | ABI="$abi" awk '
+  function close_entry() { if (cur != "" && !off) { n++; ent[n] = cur; name[n] = vn } }
+  /^  - versionName:/ {
+    close_entry(); cur = $0 "\n"; off = 0
+    vn = $0; sub(/^  - versionName:[[:space:]]*/, "", vn); next
+  }
+  /^[^ ]/ { close_entry(); cur = ""; next }
   cur != "" { if ($0 ~ /^    disable:/) off = 1; cur = cur $0 "\n" }
-  END { if (cur != "" && !off) last = cur; printf "%s", last }')
+  END {
+    close_entry()
+    abi = ENVIRON["ABI"]
+    if (abi != "") {
+      for (i = n; i >= 1 && name[i] == name[n]; i--)
+        if (match(ent[i], "\n    output:[ \t]*[^\n]*/app-" abi "-release\\.apk[ \t]*\n")) {
+          printf "%s", ent[i]; exit
+        }
+      exit
+    }
+    if (n == 0) exit
+    same = 0
+    for (i = 1; i <= n; i++) if (name[i] == name[n]) same++
+    if (same > 1) { print "#several"; exit }
+    printf "%s", ent[n]
+  }')
+if [[ "$entry" == "#several" ]]; then
+  die "the newest version in $METADATA at $ref has one build entry per ABI;" \
+    "pass --abi (armeabi-v7a, arm64-v8a or x86_64)"
+fi
+if [[ -z "$entry" && -n "$abi" ]]; then
+  die "the newest version in $METADATA at $ref has no enabled build entry" \
+    "for ABI $abi (no output app-$abi-release.apk)"
+fi
 [[ -n "$entry" ]] || fail "$METADATA at $ref has no enabled build entry"
 
 # The scalar `key:` of the entry.

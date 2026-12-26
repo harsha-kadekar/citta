@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'fdroid_metadata_test.dart' show fdroidMetadataPath, topValue;
+import 'fdroid_metadata_test.dart'
+    show fdroidMetadataPath, releaseApkUrl, splitAbis, topValue, universalRecipe;
+import 'flutter_version_pin_test.dart' show newestVersionEntries, recipeValue;
 import 'nonfree_dependencies_test.dart' show workflowJob, workflowStep;
 
 // Issue #111: F-Droid ships the developer's signature only when the APK it
@@ -32,8 +34,6 @@ const _appId = 'com.hkadekar.citta';
 const _buildRoot = '/home/vagrant/build';
 const _appDir = '$_buildRoot/$_appId';
 const _sdkPath = '/opt/android-sdk';
-const _binariesUrl =
-    'https://github.com/harsha-kadekar/citta/releases/download/v%v/app-release.apk';
 
 /// `bash` from the test runner's PATH, as in flutter_version_pin_test.dart.
 final String? _bash = () {
@@ -96,8 +96,15 @@ class _Sandbox {
         'KEY=\$(test -f android/key.properties && cat android/key.properties)"'
         ' >> "$log"\n'
         'if [ "\$1 \$2" = "build apk" ]; then\n'
+        '  name=app-release.apk\n'
+        '  for a in "\$@"; do case "\$a" in\n'
+        '    --target-platform=android-arm) name=app-armeabi-v7a-release.apk ;;\n'
+        '    --target-platform=android-arm64) name=app-arm64-v8a-release.apk ;;\n'
+        '    --target-platform=android-x64) name=app-x86_64-release.apk ;;\n'
+        '  esac; done\n'
         '  mkdir -p build/app/outputs/flutter-apk\n'
-        '  cat version.txt > build/app/outputs/flutter-apk/app-release.apk\n'
+        '  cat version.txt > "build/app/outputs/flutter-apk/\$name"\n'
+        '  echo "\$name" >> "$log.apks"\n'
         'fi\n');
     _git(flutter.path, ['init', '-q']);
     _git(flutter.path, ['add', '.']);
@@ -136,8 +143,16 @@ void main() {
   setUp(() => metadata = File(fdroidMetadataPath).readAsStringSync());
 
   group('F-Droid metadata', () {
-    test('verifies F-Droid\'s build against the GitHub release APK', () {
-      expect(topValue(metadata, 'Binaries'), _binariesUrl);
+    test('verifies each of F-Droid\'s builds against its GitHub release APK',
+        () {
+      final entries = newestVersionEntries(metadata);
+      expect(entries, hasLength(splitAbis.length));
+      for (final e in entries) {
+        expect(recipeValue(e, 'binary'),
+            releaseApkUrl(RegExp(r'app-([\w-]+)-release\.apk$')
+                .firstMatch(recipeValue(e, 'output')!)!
+                .group(1)!));
+      }
     });
 
     test('allows only the release signing key', () {
@@ -152,7 +167,12 @@ void main() {
 
   group('release CI job', () {
     late String job;
-    setUpAll(() => job = workflowJob(File(_pipelinePath).readAsStringSync(), 'release'));
+    late String publishJob;
+    setUpAll(() {
+      final pipeline = File(_pipelinePath).readAsStringSync();
+      job = workflowJob(pipeline, 'release');
+      publishJob = workflowJob(pipeline, 'publish');
+    });
 
     int indexOf(Pattern p, [int start = 0]) {
       final i = job.indexOf(p, start);
@@ -170,6 +190,25 @@ void main() {
           reason: 'one signed and one unsigned build of the tag');
       return steps;
     }
+
+    // Issue #214: one leg per ABI, each building, checking and comparing
+    // only its own APK, as F-Droid builds each ABI's entry on its own.
+    test('runs one leg per ABI the metadata builds', () {
+      final matrix = RegExp(r'^\s+matrix:\s*\n\s+abi:\s*\[([^\]]*)\]',
+              multiLine: true)
+          .firstMatch(job);
+      expect(matrix, isNotNull, reason: 'no matrix.abi list');
+      expect(matrix!.group(1)!.split(',').map((a) => a.trim()).toList(),
+          splitAbis.keys.toList());
+      expect(job, matches(RegExp(r'^\s+fail-fast:\s*true\s*$', multiLine: true)),
+          reason: 'one failed ABI must stop the release');
+      expect(job,
+          matches(RegExp(r'^\s+ABI:\s*\$\{\{\s*matrix\.abi\s*\}\}\s*$',
+              multiLine: true)));
+      for (final step in buildSteps()) {
+        expect(step, contains('--abi "\$ABI"'));
+      }
+    });
 
     test('builds the published APK only with fdroid-repro-build.sh', () {
       expect(job, isNot(contains('flutter build apk --release')),
@@ -210,10 +249,12 @@ void main() {
       final wipe = indexOf('rm -rf $_appDir', signed);
       final unsigned = indexOf('scripts/fdroid-repro-build.sh', wipe);
       final compare = indexOf('apksigcopier compare', unsigned);
-      final publish = indexOf('action-gh-release', compare);
-      expect([signed, wipe, unsigned, compare, publish], orderedEquals([
-        signed, wipe, unsigned, compare, publish,
+      // The leg hands its APK to the publish job only after comparing it.
+      final keep = indexOf('name: publish-', compare);
+      expect([signed, wipe, unsigned, compare, keep], orderedEquals([
+        signed, wipe, unsigned, compare, keep,
       ]..sort()));
+      expect(publishJob, contains('action-gh-release'));
       expect(job, matches(RegExp(r'apksigcopier==\d+\.\d+\.\d+')),
           reason: 'pin the comparison tool');
     });
@@ -222,15 +263,39 @@ void main() {
       final signedOut = RegExp(r'--out\s+"?([^"\s]+)"?')
           .firstMatch(buildSteps().first)!
           .group(1)!;
-      expect(signedOut, endsWith('/app-release.apk'),
-          reason: 'Binaries: names app-release.apk');
+      expect(signedOut, r'release-apk/app-$ABI-release.apk',
+          reason: 'each entry\'s binary: names app-<abi>-release.apk');
       final compare = workflowStep(job, indexOf('apksigcopier compare'));
       expect(compare, contains('compare "$signedOut" --unsigned'));
       expect(workflowStep(job, indexOf('scripts/verify-release-key.sh')),
           contains('scripts/verify-release-key.sh "$signedOut"'));
-      final publish = workflowStep(job, indexOf('action-gh-release'));
-      expect(publish, contains(signedOut));
-      expect(publish, isNot(contains('flutter-apk/app-release.apk')));
+
+      // The leg hands the APK it checked to the publish job, and only that.
+      final keep = workflowStep(job, indexOf('name: publish-'));
+      expect(keep, contains('actions/upload-artifact'));
+      expect(keep,
+          contains(r'release-apk/app-${{ matrix.abi }}-release.apk'));
+      expect(keep, isNot(contains('release-check/')));
+
+      final publish = workflowStep(publishJob, publishJob.indexOf('action-gh-release'));
+      for (final abi in splitAbis.keys) {
+        expect(publish, contains('dist/app-$abi-release.apk'));
+      }
+      expect(publish, contains('dist/app-debug.apk'));
+      expect(publish, isNot(contains('app-release.apk')),
+          reason: 'no universal APK (issue #214)');
+      expect(publish,
+          matches(RegExp(r'fail_on_unmatched_files:\s*true')),
+          reason: 'a missing ABI must fail the release');
+    });
+
+    test('publishes only after every leg passed', () {
+      expect(publishJob, matches(RegExp(r'^    needs:\s*release\s*$', multiLine: true)));
+      final download = workflowStep(publishJob, publishJob.indexOf('actions/download-artifact'));
+      expect(download, matches(RegExp(r'pattern:\s*publish-\*')));
+      expect(download, matches(RegExp(r'merge-multiple:\s*true')));
+      expect(download, matches(RegExp(r'path:\s*dist\s*$', multiLine: true)));
+      expect(publishJob, isNot(contains('secrets.')));
     });
 
     test('starts the second build cold, without the signing key', () {
@@ -296,7 +361,9 @@ void main() {
     test('RELEASING.md says the release asset is what F-Droid checks', () {
       final doc = File(_releasingPath).readAsStringSync();
       expect(doc, contains('apksigcopier'));
-      expect(doc, contains('app-release.apk'));
+      for (final abi in splitAbis.keys) {
+        expect(doc, contains('app-$abi-release.apk'));
+      }
     });
   });
 
@@ -333,7 +400,7 @@ void main() {
     test('refuses to build over an earlier build', () {
       final old = File('${box.root}/$_appId/marker')
         ..createSync(recursive: true);
-      final run = box.run(['--out', '${box.dir.path}/o.apk']);
+      final run = box.run(['--abi', 'arm64-v8a', '--out', '${box.dir.path}/o.apk']);
       expect(run.exitCode, 2, reason: _reason(run));
       expect(run.stderr as String, contains('already exists'));
       expect(old.existsSync(), isTrue, reason: 'it must not delete it');
@@ -343,10 +410,10 @@ void main() {
     test('runs the recipe at the ref, at the build root, unsigned', () {
       // An uncommitted change must not be built.
       File('${box.repo}/citta/version.txt').writeAsStringSync('dirty\n');
-      final out = '${box.dir.path}/out/app-release.apk';
+      final out = '${box.dir.path}/out/app-arm64-v8a-release.apk';
       // A GitHub runner points these at its own NDK; fdroidserver's server
       // doesn't, so none of them may reach the build.
-      final run = box.run(['--out', out], env: {
+      final run = box.run(['--abi', 'arm64-v8a', '--out', out], env: {
         'ANDROID_NDK_HOME': '/runner/ndk',
         'ANDROID_NDK_ROOT': '/runner/ndk',
         'ANDROID_NDK_LATEST_HOME': '/runner/ndk',
@@ -367,7 +434,8 @@ void main() {
             '| PUB_CACHE=$app/.pub-cache | UNSIGNED= | SDE=$epoch | NDK= | KEY=',
         'flutter pub get --enforce-lockfile | pwd=$app '
             '| PUB_CACHE=$app/.pub-cache | UNSIGNED=1 | SDE=$epoch | NDK= | KEY=',
-        'flutter build apk --release | pwd=$app '
+        'flutter build apk --release --split-per-abi '
+            '--target-platform=android-arm64 | pwd=$app '
             '| PUB_CACHE=$app/.pub-cache | UNSIGNED=1 | SDE=$epoch | NDK= | KEY=',
       ]);
       // Flutter is the srclib F-Droid uses, at the tag mise.toml pins.
@@ -382,7 +450,7 @@ void main() {
         ..writeAsStringSync('storeFile=/nonexistent/throwaway.jks\n');
       final run = box.run([
         '--key-properties', props.path, //
-        '--out', '${box.dir.path}/o.apk',
+        '--abi', 'arm64-v8a', '--out', '${box.dir.path}/o.apk',
       ]);
       expect(run.exitCode, 0, reason: _reason(run));
       expect(box.calls.last, contains('KEY=storeFile=/nonexistent/throwaway.jks'));
@@ -392,27 +460,27 @@ void main() {
     });
 
     test('stops at the first failing recipe command, as fdroidserver does', () {
-      final broken = metadata.replaceFirst(
+      final broken = metadata.replaceAll(
           r'      - $$flutter$$/bin/flutter config --no-analytics',
           '      - false\n'
           r'      - $$flutter$$/bin/flutter config --no-analytics');
       expect(broken, isNot(metadata));
       final b = _Sandbox(broken);
       addTearDown(b.delete);
-      final run = b.run(['--out', '${b.dir.path}/o.apk']);
+      final run = b.run(['--abi', 'arm64-v8a', '--out', '${b.dir.path}/o.apk']);
       expect(run.exitCode, 1, reason: _reason(run));
       expect(b.calls, isEmpty);
       expect(File('${b.dir.path}/o.apk').existsSync(), isFalse);
     });
 
     test('refuses fdroidserver placeholders it does not fill in', () {
-      final other = metadata.replaceFirst(
+      final other = metadata.replaceAll(
           r'      - $$flutter$$/bin/flutter build apk --release',
           r'      - $$flutter$$/bin/flutter build apk --release $$NDK$$');
       expect(other, isNot(metadata));
       final b = _Sandbox(other);
       addTearDown(b.delete);
-      final run = b.run(['--out', '${b.dir.path}/o.apk']);
+      final run = b.run(['--abi', 'arm64-v8a', '--out', '${b.dir.path}/o.apk']);
       expect(run.exitCode, 1, reason: _reason(run));
       expect(run.stderr as String, contains(r'$$NDK$$'));
     });
@@ -431,13 +499,74 @@ void main() {
           'AutoUpdateMode:');
       final b = _Sandbox(disabled);
       addTearDown(b.delete);
-      final run = b.run(['--out', '${b.dir.path}/o.apk']);
+      final run = b.run(['--abi', 'arm64-v8a', '--out', '${b.dir.path}/o.apk']);
       expect(run.exitCode, 0, reason: _reason(run));
       expect(File('${b.dir.path}/o.apk').readAsStringSync(), 'committed\n');
     });
 
+    // Issue #214: the newest version has one build entry per ABI.
+    test('--abi builds that ABI\'s newest entry, and only that APK', () {
+      for (final MapEntry(key: abi, value: (:platform, digit: _))
+          in splitAbis.entries) {
+        final b = _Sandbox(metadata);
+        addTearDown(b.delete);
+        final out = '${b.dir.path}/o.apk';
+        final run = b.run(['--abi', abi, '--out', out]);
+        expect(run.exitCode, 0, reason: '$abi: ${_reason(run)}');
+        expect(b.calls.last,
+            startsWith('flutter build apk --release --split-per-abi '
+                '--target-platform=$platform |'),
+            reason: abi);
+        expect(File('${b.log}.apks').readAsLinesSync(), ['app-$abi-release.apk']);
+        expect(File(out).readAsStringSync(), 'committed\n');
+      }
+    });
+
+    test('refuses an ABI the recipe has no entry for', () {
+      final run = box.run(['--abi', 'mips', '--out', '${box.dir.path}/o.apk']);
+      expect(run.exitCode, 2, reason: _reason(run));
+      expect(run.stderr as String, contains('mips'));
+      expect(box.calls, isEmpty);
+    });
+
+    test('never falls back to an older version\'s entry for the ABI', () {
+      // The newest version drops x86_64; an older one still has it.
+      final entries = newestVersionEntries(metadata);
+      final x86 = entries.last;
+      expect(x86, contains('app-x86_64-release.apk'));
+      final older = x86
+          .replaceFirst(RegExp(r'versionName: \S+'), 'versionName: 0.0.1')
+          .replaceFirst(RegExp(r'versionCode: \d+'), 'versionCode: 3');
+      final dropped = metadata
+          .replaceFirst(x86, '')
+          .replaceFirst('Builds:\n', 'Builds:\n$older');
+      final b = _Sandbox(dropped);
+      addTearDown(b.delete);
+      final run = b.run(['--abi', 'x86_64', '--out', '${b.dir.path}/o.apk']);
+      expect(run.exitCode, 2, reason: _reason(run));
+      expect(run.stderr as String, contains('x86_64'));
+      expect(b.calls, isEmpty);
+    });
+
+    test('asks for --abi when the newest version has several entries', () {
+      final run = box.run(['--out', '${box.dir.path}/o.apk']);
+      expect(run.exitCode, 2, reason: _reason(run));
+      expect(run.stderr as String, contains('--abi'));
+      expect(box.calls, isEmpty);
+    });
+
+    test('builds a recipe with a single universal entry without --abi', () {
+      final universal = universalRecipe(metadata);
+      final b = _Sandbox(universal);
+      addTearDown(b.delete);
+      final run = b.run(['--out', '${b.dir.path}/o.apk']);
+      expect(run.exitCode, 0, reason: _reason(run));
+      expect(b.calls.last, startsWith('flutter build apk --release |'));
+      expect(File('${b.dir.path}/o.apk').readAsStringSync(), 'committed\n');
+    });
+
     test('refuses F-Droid\'s build root without F-Droid\'s SDK path', () {
-      final run = box.run(['--out', '${box.dir.path}/o.apk'],
+      final run = box.run(['--abi', 'arm64-v8a', '--out', '${box.dir.path}/o.apk'],
           env: {'CITTA_BUILD_ROOT': '', 'ANDROID_HOME': '/elsewhere/sdk'});
       expect(run.exitCode, 2, reason: _reason(run));
       expect(run.stderr as String, contains(_sdkPath));
@@ -446,7 +575,7 @@ void main() {
 
     test('refuses a build root the unquoted recipe would split', () {
       for (final name in ['a&b', 'a b', r'a$b']) {
-        final run = box.run(['--out', '${box.dir.path}/o.apk'],
+        final run = box.run(['--abi', 'arm64-v8a', '--out', '${box.dir.path}/o.apk'],
             env: {'CITTA_BUILD_ROOT': '${box.dir.path}/$name'});
         expect(run.exitCode, 2, reason: '$name: ${_reason(run)}');
         expect(run.stderr as String, contains('CITTA_BUILD_ROOT'));
@@ -462,7 +591,7 @@ void main() {
       // Left over from an earlier build; fdroidserver cleans a srclib.
       final stale = File('$flutter/bin/cache/stale')
         ..createSync(recursive: true);
-      final run = box.run(['--out', '${box.dir.path}/o.apk']);
+      final run = box.run(['--abi', 'arm64-v8a', '--out', '${box.dir.path}/o.apk']);
       expect(run.exitCode, 0, reason: _reason(run));
       expect(run.stderr as String, isNot(contains('could not fetch')));
       expect(

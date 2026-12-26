@@ -46,7 +46,8 @@ the metadata file for the fdroiddata merge request (issue #116). That file is
 the only copy: this page explains it but doesn't repeat it. `versionName`,
 `versionCode` and `commit` there are placeholders: use the first release tag
 F-Droid should build, and keep `CurrentVersion`/`CurrentVersionCode` equal to
-that entry.
+that version and its highest versionCode (see
+[One APK per ABI](#one-apk-per-abi)).
 
 **Before the fdroiddata merge request, cut that release.** The placeholder
 `v0.4.0` doesn't exist yet, and no existing tag can be built: `v0.1.0` to
@@ -58,6 +59,28 @@ That release must also come from the reproducible `release` job (#111), so
 tag it only after #111 is merged: `Binaries` applies to every build entry,
 and an APK built the old way (in the runner's workspace) can never match
 F-Droid's build.
+
+### One APK per ABI
+
+F-Droid asked for one APK per ABI instead of a universal one (fdroiddata
+merge request !64185, issue #214): each is about 25 MB, against 62 MB for
+the universal APK, which carries every ABI's native code. F-Droid has no
+split support of its own, so the newest version has three build entries,
+identical except for:
+
+| Entry | `versionCode` | Builds | `output` and `binary` |
+|---|---|---|---|
+| armeabi-v7a | `N * 10 + 1` | `--split-per-abi --target-platform=android-arm` | `app-armeabi-v7a-release.apk` |
+| arm64-v8a | `N * 10 + 2` | `--split-per-abi --target-platform=android-arm64` | `app-arm64-v8a-release.apk` |
+| x86_64 | `N * 10 + 3` | `--split-per-abi --target-platform=android-x64` | `app-x86_64-release.apk` |
+
+`N` is the `+N` build number of `citta/pubspec.yaml`. Gradle sets the same
+codes (`abiCodes` in `citta/android/app/build.gradle.kts`, replacing
+Flutter's own `1000 * digit + N`), and `VercodeOperation` (`10 * %c + 1`,
+`+ 2`, `+ 3`) makes F-Droid's auto-update add all three entries for each new
+tag. `CurrentVersionCode` is the highest of them. Because the ABI digit comes
+last, every APK of a release outranks every APK of the one before
+([RELEASING.md](RELEASING.md#versioning-rules)).
 
 What each part does:
 
@@ -93,9 +116,11 @@ What each part does:
   checks it against ours (see [Reproducible builds](#reproducible-builds)).
   Without this, the Gradle build refuses a release build that has no
   `android/key.properties`.
-- **`Binaries` / `AllowedAPKSigningKeys`**: F-Droid downloads the GitHub
-  release's `app-release.apk` for the version it built (`%v` is the
-  `versionName`), copies its signature onto its own unsigned build, and
+- **`binary` / `AllowedAPKSigningKeys`**: for each build entry, F-Droid
+  downloads the GitHub release's APK for that ABI
+  (`app-<abi>-release.apk`, from the entry's `binary:` URL; `%v` is the
+  `versionName`). A single top-level `Binaries` URL can't name three APKs.
+  It copies that APK's signature onto its own unsigned build, and
   publishes that only if it verifies and the signer is the release key in
   `AllowedAPKSigningKeys` ([android-signing-key.md](android-signing-key.md)).
   F-Droid users then get our signature, so they can switch between F-Droid
@@ -112,7 +137,8 @@ is checked against the wrapper's own cases. It also checks that the recipe
 never hardcodes a Flutter tag or runs a `flutter` or `dart` other than the
 srclib's. `citta/test/platform/fdroid_metadata_test.dart` keeps the rest of
 the metadata file consistent with the repo (license, app name, repository,
-current version). The tests read the newest `Builds` entry, the one `fdroid build -l` builds.
+current version, one entry per ABI). The tests read the newest version's
+`Builds` entries.
 When you change the recipe, keep each list item an unquoted
 one-line command with no trailing comment, which is the form the tests (and
 later tooling such as #111's) read.
@@ -131,8 +157,9 @@ build-tools version that has `apksigner`, `aapt2` and `zipalign`, git, network a
 work dir (the first run filled 3.8 GB), plus Gradle's own cache.
 
 ```sh
-scripts/fdroid-local-build.sh                # build HEAD
-scripts/fdroid-local-build.sh --ref v0.4.0   # build a tag
+scripts/fdroid-local-build.sh                # build HEAD's arm64-v8a APK
+scripts/fdroid-local-build.sh --ref v0.4.1   # build a tag
+scripts/fdroid-local-build.sh --abi x86_64   # another ABI's APK (an emulator)
 scripts/fdroid-local-build.sh --install      # also install it on a device
 ```
 
@@ -146,11 +173,13 @@ What it does:
 2. Runs `fdroid readmeta` and `fdroid lint com.hkadekar.citta` on
    `fdroid/metadata/com.hkadekar.citta.yml` as committed at the ref being
    tested (the working tree's copy only if the ref predates the file).
-3. Points the newest enabled build entry (the one `fdroid build -l` builds)
-   at that ref, cloned from this checkout,
-   with the `versionName`/`versionCode` from the ref's `citta/pubspec.yaml`
-   (`--emit-metadata` prints this file). It then runs
-   `fdroid build -v -l --no-tarball com.hkadekar.citta`. Both the source and
+3. Points the `--abi` ABI's newest enabled build entry (arm64-v8a by
+   default) at that ref, cloned from this checkout, with the `versionName`
+   from the ref's `citta/pubspec.yaml` and versionCode `N * 10` plus the
+   ABI's digit (`--emit-metadata` prints this file). A ref from before
+   #214, whose recipe has one universal entry, builds that entry with
+   versionCode `N`. It then runs
+   `fdroid build -v --no-tarball com.hkadekar.citta:<versionCode>`. Both the source and
    the recipe come from the ref, so commit a recipe change before testing it.
    The ref must be on a branch or tag, because fdroidserver only fetches
    those into its reused clone.
@@ -228,8 +257,10 @@ F-Droid's build server uses:
 into `/home/vagrant/build/com.hkadekar.citta` (which must not exist yet) and
 Flutter into the srclib path. It then runs the `prebuild` and `build` lines
 of the newest enabled entry in
-[`fdroid/metadata/com.hkadekar.citta.yml`](../fdroid/metadata/com.hkadekar.citta.yml),
-as committed at the ref, the way fdroidserver runs them: joined with `; `
+[`fdroid/metadata/com.hkadekar.citta.yml`](../fdroid/metadata/com.hkadekar.citta.yml)
+for the ABI given with `--abi` (the one whose `output` is
+`app-<abi>-release.apk`; without `--abi` it refuses a newest version with
+more than one entry), as committed at the ref, the way fdroidserver runs them: joined with `; `
 under `bash -e -u -o pipefail`, with `$$flutter$$` filled in and
 `SOURCE_DATE_EPOCH` set to the commit time. With `--key-properties FILE` it
 signs the build with that key, and it removes its copy of the file afterwards.
@@ -239,7 +270,8 @@ the default build root it refuses to run unless `ANDROID_HOME` is
 `/opt/android-sdk`.
 
 The tag-triggered `release` job in `.github/workflows/ci.yml` uses it,
-through the steps in `.github/workflows/release-pipeline.yml`:
+through the steps in `.github/workflows/release-pipeline.yml`. They run once
+per ABI, in parallel legs, each building and checking only its own APK:
 
 1. It points `/opt/android-sdk` at the runner's SDK and builds the tag,
    signed with the release key. The privacy-manifest and signing-key checks
@@ -253,8 +285,11 @@ through the steps in `.github/workflows/release-pipeline.yml`:
    clones, as F-Droid will. (Gradle's download cache in `~/.gradle` is
    kept.)
 3. It runs `apksigcopier compare <signed> --unsigned <unsigned>`, the check
-   F-Droid runs, and publishes the signed APK as `app-release.apk` only if
-   it passes. A release that isn't reproducible never reaches GitHub.
+   F-Droid runs, and hands the signed APK on only if it passes.
+4. Once all three legs pass, the `publish` job creates the GitHub Release
+   with the three `app-<abi>-release.apk` files and `app-debug.apk`, and no
+   universal APK. If any leg fails, nothing is published. A release that
+   isn't reproducible never reaches GitHub.
 
 A [release dry run](RELEASING.md#release-dry-run) runs these steps on any
 ref without a tag push, signed with a throwaway key, and never publishes. Run it
@@ -272,10 +307,11 @@ rm -f /tmp/android-sdk && ln -s ~/Android/Sdk /tmp/android-sdk   # your real SDK
 export ANDROID_HOME=/tmp/android-sdk CITTA_BUILD_ROOT=/tmp/citta-repro
 REF=HEAD                                 # or a release tag, e.g. vX.Y.Z
 rm -rf /tmp/citta-repro                  # start each build cold
-scripts/fdroid-repro-build.sh --ref "$REF" --out /tmp/one/app-release.apk
+ABI=arm64-v8a                            # or armeabi-v7a, x86_64
+scripts/fdroid-repro-build.sh --abi "$ABI" --ref "$REF" --out "/tmp/one/app-$ABI-release.apk"
 rm -rf /tmp/citta-repro
-scripts/fdroid-repro-build.sh --ref "$REF" --out /tmp/two/app-release.apk
-cmp /tmp/one/app-release.apk /tmp/two/app-release.apk && echo identical
+scripts/fdroid-repro-build.sh --abi "$ABI" --ref "$REF" --out "/tmp/two/app-$ABI-release.apk"
+cmp "/tmp/one/app-$ABI-release.apk" "/tmp/two/app-$ABI-release.apk" && echo identical
 ```
 
 Deleting the whole build root also deletes the Flutter srclib, so each
@@ -306,8 +342,8 @@ The script also skips two fdroidserver steps that edit the source:
   APK is the same. But a dependency that started to need such a file would
   fail only on F-Droid. `scripts/fdroid-local-build.sh` runs the scan.
 
-`scripts/fdroid-local-build.sh` leaves `Binaries` out of the metadata it
-builds with. It builds at other paths, often at a ref that isn't released,
+`scripts/fdroid-local-build.sh` leaves `Binaries` and every entry's `binary`
+out of the metadata it builds with. It builds at other paths, often at a ref that isn't released,
 so a comparison with the release APK would always fail.
 
 If the `release` job fails at the comparison, run `diffoscope` (or unzip
