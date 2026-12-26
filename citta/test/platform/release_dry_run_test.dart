@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fdroid_metadata_test.dart' show splitAbis;
 import 'nonfree_dependencies_test.dart' show workflowJob, workflowStep;
 
 // Issue #178: the release steps (signed build at F-Droid's paths, privacy,
@@ -154,10 +155,12 @@ void main() {
   late String ci;
   late String pipeline;
   late String job;
+  late String publishJob;
   setUpAll(() {
     ci = File(_ciPath).readAsStringSync();
     pipeline = File(_pipelinePath).readAsStringSync();
     job = workflowJob(pipeline, 'release');
+    publishJob = workflowJob(pipeline, 'publish');
   });
 
   int indexOf(Pattern p, [int start = 0]) {
@@ -246,7 +249,7 @@ void main() {
               m.group(1),
           ],
           ['workflow_call']);
-      expect(_jobNames(pipeline), ['release']);
+      expect(_jobNames(pipeline), ['release', 'publish']);
     });
 
     test('takes a required ref and publish flag, and optional secrets', () {
@@ -272,9 +275,78 @@ void main() {
     });
 
     test('publishes only when asked to, and only on a tag push', () {
-      expect(RegExp('action-gh-release').allMatches(job), hasLength(1));
-      expect(job, isNot(contains('gh release')));
-      expect(_stepIf(stepOf('action-gh-release')), 'inputs.publish && $_tagPush');
+      expect(RegExp('action-gh-release').allMatches(pipeline), hasLength(1));
+      expect(publishJob, contains('action-gh-release'));
+      expect(pipeline, isNot(contains('gh release')));
+      expect(_jobValue(publishJob, 'if'), 'inputs.publish && $_tagPush');
+    });
+
+    // Issue #214: each ABI's leg hands its checked APK to the publish job.
+    test('hands the checked APKs on only when publishing', () {
+      final keep = [
+        for (final m in RegExp('name: publish-').allMatches(job))
+          workflowStep(job, m.start),
+      ];
+      expect(keep, hasLength(2), reason: 'the release APK and the debug APK');
+      expect(_stepIf(keep[0]), 'inputs.publish');
+      expect(_stepIf(keep[1]), "inputs.publish && matrix.abi == 'arm64-v8a'");
+      expect(keep[1], contains('citta/build/app/outputs/flutter-apk/app-debug.apk'));
+      for (final step in keep) {
+        expect(step, contains('actions/upload-artifact'));
+        expect(step, matches(RegExp(r'retention-days:\s*1\b')));
+        expect(step, matches(RegExp(r'if-no-files-found:\s*error')));
+      }
+    });
+
+    // A ref from before #214 has one universal build entry, and its
+    // fdroid-repro-build.sh has no --abi: fail at once, saying why.
+    test('refuses a ref whose recipe has no entry for the leg\'s ABI',
+        skip: _skipWithout(['git', 'grep']), () {
+      const check = 'name: Check the ref builds one APK per ABI';
+      expect(indexOf(check), lessThan(indexOf('scripts/fdroid-repro-build.sh')));
+      final script = _runScript(stepOf(check));
+      ProcessResult runIn(String output, String abi) {
+        final dir = Directory.systemTemp.createTempSync('citta_dry_run_abi_');
+        addTearDown(() => dir.deleteSync(recursive: true));
+        File('${dir.path}/fdroid/metadata/com.hkadekar.citta.yml')
+          ..createSync(recursive: true)
+          ..writeAsStringSync('Builds:\n  - versionName: 1.0.0\n'
+              '    output: build/app/outputs/flutter-apk/$output\n');
+        _git(dir.path, ['init', '-q']);
+        _git(dir.path, ['add', '.']);
+        _git(dir.path, ['commit', '-q', '-m', 'one']);
+        return Process.runSync(_bash!, ['-e', '-c', script],
+            workingDirectory: dir.path,
+            environment: {
+              'ABI': abi,
+              'GIT_CONFIG_GLOBAL': '/dev/null',
+              'GIT_CONFIG_NOSYSTEM': '1',
+            });
+      }
+
+      final split = runIn('app-arm64-v8a-release.apk', 'arm64-v8a');
+      expect(split.exitCode, 0, reason: _reason(split));
+      final other = runIn('app-arm64-v8a-release.apk', 'x86_64');
+      expect(other.exitCode, isNot(0), reason: _reason(other));
+      final universal = runIn('app-release.apk', 'arm64-v8a');
+      expect(universal.exitCode, isNot(0), reason: _reason(universal));
+      expect(universal.stdout as String, contains('#214'));
+    });
+
+    // citta/android/gradlew is generated, not committed. The debug build
+    // runs in one leg only, so every leg must generate it itself before the
+    // classpath step runs ./gradlew (the first dry run of #214 failed there).
+    test('every leg generates the Gradle wrapper before using it', () {
+      const config = 'flutter build apk --config-only';
+      expect(_stepIf(stepOf(config)), isNull, reason: 'every leg, not one');
+      expect(stepOf(config), contains('working-directory: citta'));
+      expect(indexOf(config), lessThan(indexOf('./gradlew')));
+    });
+
+    test('builds the debug APK in one leg only', () {
+      expect(_stepIf(stepOf('flutter build apk --debug')),
+          "matrix.abi == 'arm64-v8a'");
+      expect(splitAbis.keys, contains('arm64-v8a'));
     });
 
     test('uses the signing secrets only when publishing', () {
@@ -461,19 +533,24 @@ void main() {
       expect(script, contains('set -o pipefail'));
       expect(script.indexOf('set -o pipefail'),
           lessThan(script.indexOf('apksigcopier compare')));
-      expect(script, contains('| tee "release-check/apksigcopier-compare.txt"'));
-      expect(stepOf('scripts/fdroid-repro-build.sh --ref "\$BUILD_SHA" --out'),
-          contains('--out "release-check/unsigned/app-release.apk"'));
+      expect(script,
+          contains(r'| tee "release-check/apksigcopier-compare-$ABI.txt"'));
+      expect(
+          stepOf(r'scripts/fdroid-repro-build.sh --abi "$ABI" --ref "$BUILD_SHA" --out'),
+          contains(r'--out "release-check/unsigned/app-$ABI-release.apk"'));
     });
 
     test('uploads both APKs and the compare output, briefly, when not publishing',
         () {
-      final step = stepOf('actions/upload-artifact');
+      final step = stepOf('name: release-dry-run-');
+      expect(step, contains('actions/upload-artifact'));
       expect(_stepIf(step), r'${{ always() && !inputs.publish }}');
+      expect(step, contains(r'name: release-dry-run-${{ matrix.abi }}'),
+          reason: 'one artifact per leg; the names must differ');
       for (final path in [
-        'release-apk/app-release.apk',
-        'release-check/unsigned/app-release.apk',
-        'release-check/apksigcopier-compare.txt',
+        r'release-apk/app-${{ matrix.abi }}-release.apk',
+        r'release-check/unsigned/app-${{ matrix.abi }}-release.apk',
+        r'release-check/apksigcopier-compare-${{ matrix.abi }}.txt',
       ]) {
         expect(step, contains(path));
       }

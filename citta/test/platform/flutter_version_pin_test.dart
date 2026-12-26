@@ -729,6 +729,26 @@ List<String> nonSrclibSdkCalls(String command) => [
 /// `fdroid build -l` and scripts/fdroid-local-build.sh build (entries with
 /// `disable:` are skipped). It ends at the next entry or top-level key.
 String newestBuildEntry(String metadata) {
+  final entries = enabledBuildEntries(metadata);
+  if (entries.isEmpty) {
+    throw StateError('the metadata has no enabled build entry');
+  }
+  return entries.last;
+}
+
+/// The enabled build entries of the newest version: every enabled entry
+/// with the newest entry's versionName, in order (one per ABI, issue #214).
+List<String> newestVersionEntries(String metadata) {
+  final name = recipeValue(newestBuildEntry(metadata), 'versionName');
+  return [
+    for (final e in enabledBuildEntries(metadata))
+      if (recipeValue(e, 'versionName') == name) e,
+  ];
+}
+
+/// The entries of the metadata file's `Builds:` list without `disable:`, in
+/// order. Each ends at the next entry or top-level key.
+List<String> enabledBuildEntries(String metadata) {
   final starts = RegExp(r'^  - versionName:', multiLine: true)
       .allMatches(metadata)
       .map((m) => m.start)
@@ -741,11 +761,11 @@ String newestBuildEntry(String metadata) {
         final end = RegExp(r'^\S', multiLine: true).firstMatch(rest);
         return end == null ? rest : rest.substring(0, end.start);
       }(),
-  ].where((e) => !RegExp(r'^    disable:', multiLine: true).hasMatch(e));
-  if (entries.isEmpty) {
-    throw StateError('the metadata has no enabled build entry');
-  }
-  return entries.last;
+  ];
+  return [
+    for (final e in entries)
+      if (!RegExp(r'^    disable:', multiLine: true).hasMatch(e)) e,
+  ];
 }
 
 /// The scalar value of `key:` in the recipe's build entry.

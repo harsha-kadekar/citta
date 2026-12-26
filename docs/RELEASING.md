@@ -16,12 +16,30 @@ The single source of truth is the `version:` line in `citta/pubspec.yaml`:
 ```yaml
 version: 0.3.0+4
 #        ^^^^^ ^
-#        |     +-- build number N → Android versionCode
+#        |     +-- build number N → Android versionCode (N * 10 + ABI digit)
 #        +-------- X.Y.Z         → Android versionName
 ```
 
 Gradle reads both through `flutter.versionName` and `flutter.versionCode`
 (`citta/android/app/build.gradle.kts`). Don't set them anywhere else.
+
+A release builds one APK per ABI (issue #214), and Gradle gives each its own
+versionCode: `N * 10` plus the ABI's digit, so `+6` builds 61, 62 and 63.
+
+| APK | ABI | versionCode |
+|---|---|---|
+| `app-armeabi-v7a-release.apk` | 32-bit ARM, older phones | `N * 10 + 1` |
+| `app-arm64-v8a-release.apk` | 64-bit ARM, most phones | `N * 10 + 2` |
+| `app-x86_64-release.apk` | x86_64, emulators and Chromebooks | `N * 10 + 3` |
+
+The ABI digit comes last so every APK of a release has a higher code than
+every APK of the one before, which F-Droid needs to offer it as an update.
+A universal build (`flutter build apk` with no split) or an app bundle for
+Google Play has no ABI and gets `N * 10` (60 for `+6`). That is above every
+APK of earlier releases, so a phone with any of them can update to it, but
+below the same release's split APKs: a phone with F-Droid's 0.4.1 (62) gets
+Play's build from the next release on. GitHub releases carry only the split
+APKs.
 
 1. **Every release bumps the `+N` build number.** It must be higher than the
    build number of every earlier release, and it's never reused, not even for
@@ -105,12 +123,18 @@ Two things differ from a real release:
   the tag version check (`scripts/check-release-version.sh`). A run started
   from a tag in the "Use workflow from" menu is still a dry run.
 
-The run uploads a `release-dry-run` artifact, kept for 3 days, even when a
-step fails: the throwaway-signed `release-apk/app-release.apk`, the unsigned
-`release-check/unsigned/app-release.apk` and `apksigcopier`'s output in
-`release-check/apksigcopier-compare.txt`. Download it with
-`gh run download <run-id> -n release-dry-run`. Never attach these APKs to a
-release.
+The pipeline builds one APK per ABI, so it works only on refs from issue
+#214 on. On an older ref, such as `v0.4.0`, each leg stops at its first
+check ("has no <abi> build entry"): that ref's recipe has one universal
+entry and its scripts have no `--abi`.
+
+Each ABI's leg uploads a `release-dry-run-<abi>` artifact, kept for 3 days,
+even when a step fails: the throwaway-signed
+`release-apk/app-<abi>-release.apk`, the unsigned
+`release-check/unsigned/app-<abi>-release.apk` and `apksigcopier`'s output
+in `release-check/apksigcopier-compare-<abi>.txt`. Download one with
+`gh run download <run-id> -n release-dry-run-arm64-v8a`. Never attach these
+APKs to a release.
 
 ## Store listing translations
 
@@ -146,7 +170,7 @@ en-US numbers.
 Changelogs and images exist for en-US only. F-Droid shows the en-US
 changelog and graphics for other languages. Google Play uses the default
 language's graphics. A `supply` upload sends release notes only for the
-languages that have a `changelogs/<N>.txt`, so the other languages get no
+languages that have a `changelogs/<versionCode>.txt`, so the other languages get no
 translated "What's new" text.
 
 ## Phone screenshots
@@ -209,11 +233,17 @@ Copy this into the release PR description and tick each item.
 - [ ] Add a row for `vX.Y.Z` to the [release history](#release-history)
       below.
 - [ ] Add the store changelog
-      `fastlane/metadata/android/en-US/changelogs/<N>.txt` (500 characters
-      at most). F-Droid shows it as the release's "What's new", and
-      `citta/test/platform/fastlane_metadata_test.dart` fails without it.
+      `fastlane/metadata/android/en-US/changelogs/<N*10>.txt` (500
+      characters at most; `60.txt` for `+6`), and copy it to
+      `<N*10+1>.txt`, `<N*10+2>.txt` and `<N*10+3>.txt`, the per-ABI
+      versionCodes above. F-Droid and fastlane `supply` (Google Play's app
+      bundle has versionCode `N * 10`) show the file for each build's
+      versionCode as its "What's new".
+      `citta/test/platform/fastlane_metadata_test.dart` fails unless all
+      four exist and the three copies match `<N*10>.txt`. (`4.txt` and
+      `5.txt` are from before #214, when the versionCode was `N`.)
 - [ ] Commit as `chore(release): bump version to X.Y.Z+N`. The bump commit
-      changes only these three files.
+      changes only these files.
 - [ ] Open a PR, wait for CI to pass, and merge it to `master`.
 
 **Tag**
@@ -240,23 +270,26 @@ Copy this into the release PR description and tick each item.
 
 - [ ] Watch the tag's run by its id, not a dry run on the same commit:
       `gh run list --workflow ci.yml --event push --branch vX.Y.Z`, then
-      `gh run watch <run-id>`. Its `release` job verifies the tag, builds
-      the release at F-Droid's build paths and checks its privacy manifest
-      and signing key. It then builds the tag again, unsigned, and requires
-      `apksigcopier compare` to match the two
-      ([fdroid-build.md](fdroid-build.md#reproducible-builds)). Only then does
-      it create the GitHub Release with `app-debug.apk` and
-      `app-release.apk`. If the comparison fails, nothing is published: fix
-      the cause in a new release. The tag stays (tags are immutable), so
-      F-Droid's auto-update still tries that version and its build fails,
-      since `Binaries` finds no APK. That version is skipped on F-Droid;
-      the next release replaces it.
-- [ ] Download `app-release.apk` from the release and confirm the signer:
-      `scripts/verify-release-key.sh app-release.apk` prints `OK`
+      `gh run watch <run-id>`. Its `release` job runs once per ABI. Each leg
+      verifies the tag, builds its ABI's APK at F-Droid's build paths and
+      checks its privacy manifest and signing key. It then builds the tag
+      again, unsigned, and requires `apksigcopier compare` to match the two
+      ([fdroid-build.md](fdroid-build.md#reproducible-builds)). Only when
+      all three legs pass does the `publish` job create the GitHub Release,
+      with `app-armeabi-v7a-release.apk`, `app-arm64-v8a-release.apk`,
+      `app-x86_64-release.apk` and `app-debug.apk`. If any comparison fails,
+      nothing is published: fix the cause in a new release. The tag stays
+      (tags are immutable), so F-Droid's auto-update still tries that
+      version and its builds fail, since their `binary:` URLs find no APK.
+      That version is skipped on F-Droid; the next release replaces it.
+- [ ] Download each `app-<abi>-release.apk` from the release and confirm
+      the signer: `scripts/verify-release-key.sh app-arm64-v8a-release.apk`
+      (and the other two) prints `OK`
       (see [android-signing-key.md](android-signing-key.md)).
-- [ ] Add release notes to the GitHub Release. Never rename, replace or
-      delete its `app-release.apk`: F-Droid's `Binaries` URL downloads it by
-      that name and checks its own build against it.
+- [ ] Add release notes to the GitHub Release, saying which APK to install
+      (`app-arm64-v8a-release.apk` on most phones). Never rename, replace or
+      delete its APKs: each F-Droid build entry's `binary:` URL downloads
+      one by name and checks its own build against it.
 - [ ] **F-Droid** (once Citta is listed): nothing to do for a normal
       release. F-Droid picks up the new tag through auto-update. Check that
       the build shows up on F-Droid within a few days.
@@ -265,7 +298,8 @@ Copy this into the release PR description and tick each item.
       ([fdroid-build.md](fdroid-build.md)). If the release changes the
       Android build or `fdroid/metadata/com.hkadekar.citta.yml`, run
       `scripts/fdroid-local-build.sh --ref vX.Y.Z` first to check that
-      F-Droid's recipe still builds it.
+      F-Droid's recipe still builds it (arm64-v8a by default; `--abi` picks
+      another).
 - [ ] **Google Play** (once Citta is listed): build an app bundle from the tag
       (`flutter build appbundle --release`), upload it to the Play Console,
       and roll it out. To upload the store listing too, use the copy from

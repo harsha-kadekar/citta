@@ -1,3 +1,4 @@
+import com.android.build.gradle.internal.api.ApkVariantOutputImpl
 import java.io.File
 import java.io.IOException
 import java.io.InputStreamReader
@@ -160,7 +161,8 @@ android {
         applicationId = "com.hkadekar.citta"
         minSdk = flutter.minSdkVersion
         targetSdk = 36
-        versionCode = flutter.versionCode
+        // N * 10: per-ABI APKs add their digit below (issue #214).
+        versionCode = flutter.versionCode * 10
         versionName = flutter.versionName
     }
 
@@ -202,4 +204,25 @@ tasks.configureEach {
 
 flutter {
     source = "../.."
+}
+
+// One APK per ABI (`flutter build apk --split-per-abi`, issue #214): each
+// gets the pubspec build number N * 10 + its digit, so 0.4.1+6 builds 61, 62
+// and 63. The ABI digit is last so a newer release always has higher codes
+// than an older one, which F-Droid needs. Flutter's own scheme
+// (1000 * digit + versionCode) puts it first; this runs after Flutter's and
+// replaces it. fdroid/metadata/com.hkadekar.citta.yml gives each ABI's build
+// entry the same code (citta/test/platform/fdroid_metadata_test.dart checks
+// this map). A universal APK or an app bundle has no ABI filter and keeps
+// N * 10 (60 for +6): above every earlier release's APKs, so a phone with
+// any of them can update to it.
+val abiCodes = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86_64" to 3)
+android.applicationVariants.configureEach {
+    val variant = this
+    variant.outputs.forEach { output ->
+        val abiVersionCode = abiCodes[output.filters.find { it.filterType == "ABI" }?.identifier]
+        if (abiVersionCode != null) {
+            (output as ApkVariantOutputImpl).versionCodeOverride = variant.versionCode + abiVersionCode
+        }
+    }
 }

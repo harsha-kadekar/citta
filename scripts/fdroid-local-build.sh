@@ -3,19 +3,24 @@
 # See docs/fdroid-build.md.
 #
 # Usage:
-#   scripts/fdroid-local-build.sh [--ref REF] [--workdir DIR] [--install]
-#   scripts/fdroid-local-build.sh --emit-metadata [--ref REF]
+#   scripts/fdroid-local-build.sh [--ref REF] [--abi ABI] [--workdir DIR] [--install]
+#   scripts/fdroid-local-build.sh --emit-metadata [--ref REF] [--abi ABI]
 #
 # It shallow-clones fdroiddata into the work dir (for its categories and
 # srclibs), puts fdroid/metadata/com.hkadekar.citta.yml as committed at REF
 # next to them, and runs `fdroid readmeta` and `fdroid lint` on it. It then
-# points the newest build entry at REF in this checkout (with the
-# versionName/versionCode of REF's citta/pubspec.yaml) and runs
-# `fdroid build -v -l --no-tarball com.hkadekar.citta`. Only committed
+# points ABI's newest build entry at REF in this checkout (with the
+# versionName of REF's citta/pubspec.yaml and its build number N as
+# versionCode N * 10 + the ABI's digit, as Gradle sets it, issue #214) and
+# runs `fdroid build -v --no-tarball com.hkadekar.citta:<that code>`. A
+# recipe from before #214, with one universal entry, builds that entry with
+# versionCode N whatever ABI is. Only committed
 # changes are tested: both the source and the recipe come from REF, not the
 # working tree (unless REF predates the metadata file).
 #
 #   --ref REF        commit to build (default HEAD)
+#   --abi ABI        which ABI's APK to build: armeabi-v7a, arm64-v8a or
+#                    x86_64 (default arm64-v8a, what most phones need)
 #   --workdir DIR    where fdroiddata, the Flutter srclib and the build go;
 #                    must be outside the repository
 #                    (default ${XDG_CACHE_HOME:-~/.cache}/citta-fdroid)
@@ -45,6 +50,7 @@ fail() { echo "error: $*" >&2; exit 1; }
 usage() { awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; }
 
 ref=HEAD
+abi=arm64-v8a
 workdir="${XDG_CACHE_HOME:-$HOME/.cache}/citta-fdroid"
 install=false
 emit=false
@@ -52,12 +58,15 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     -h|--help) usage; exit 0 ;;
     --ref) [[ $# -ge 2 ]] || die "--ref needs a value"; ref="$2"; shift 2 ;;
+    --abi) [[ $# -ge 2 ]] || die "--abi needs a value"; abi="$2"; shift 2 ;;
     --workdir) [[ $# -ge 2 ]] || die "--workdir needs a value"; workdir="$2"; shift 2 ;;
     --install) install=true; shift ;;
     --emit-metadata) emit=true; shift ;;
     *) die "unknown option: $1 (see --help)" ;;
   esac
 done
+
+[[ "$abi" =~ ^[A-Za-z0-9_-]+$ ]] || die "not an ABI name: $abi"
 
 repo_root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel) ||
   fail "not inside a git checkout"
@@ -86,40 +95,65 @@ else
   echo "warning: $ref has no $metadata_path; using the working tree's" >&2
 fi
 
-# That metadata, with its newest enabled build entry (the one
-# `fdroid build -l` builds; an entry with `disable:` is skipped) pointed at
-# $commit in this checkout. Only these fields change; other build entries and
-# the recipe itself are kept as written. `Binaries:` is left out (issue #111):
-# with it, `fdroid build` downloads that version's GitHub release APK and
-# fails unless its own build matches, which a build outside F-Droid's paths
-# (or of an unreleased commit) never does. scripts/fdroid-repro-build.sh is
-# the reproducibility check.
+# That metadata, with ABI's build entry of the newest version (enabled ones
+# only: an entry with `disable:` is skipped; the one whose output is
+# app-ABI-release.apk, or the newest entry when that version has a single
+# universal entry; never an older version's) pointed at $commit in this checkout,
+# and CurrentVersionCode set to its code, the one `fdroid build` is asked
+# for. Only these fields change; other build entries and the recipe itself
+# are kept as written. `Binaries:` and every entry's `binary:` are left out
+# (issue #111): with them, `fdroid build` downloads that version's GitHub
+# release APK and fails unless its own build matches, which a build outside
+# F-Droid's paths (or of an unreleased commit) never does.
+# scripts/fdroid-repro-build.sh is the reproducibility check.
 emit_metadata() {
   # Single-quoted in the YAML, so a path holding " #" or ": " stays whole.
   # Values go through ENVIRON, since `awk -v` would expand backslashes.
   local repo_yaml="'${repo_root//\'/\'\'}'"
-  printf '%s\n' "$metadata" | REPO="$repo_yaml" COMMIT="$commit" \
+  printf '%s\n' "$metadata" | REPO="$repo_yaml" COMMIT="$commit" ABI="$abi" \
       VNAME="$version_name" VCODE="$version_code" awk '
+    function close_entry() {
+      if (cur && !off) { n++; start[n] = cur; output[n] = out; code[n] = vc; vname_of[n] = vn }
+    }
     BEGIN {
-      repo = ENVIRON["REPO"]; commit = ENVIRON["COMMIT"]
+      repo = ENVIRON["REPO"]; commit = ENVIRON["COMMIT"]; abi = ENVIRON["ABI"]
       vname = ENVIRON["VNAME"]; vcode = ENVIRON["VCODE"]
     }
     { line[NR] = $0 }
-    /^  - versionName:/ { if (cur && !off) last = cur; cur = NR; off = 0; next }
-    /^[^ ]/ { if (cur && !off) last = cur; cur = 0; next }
+    /^  - versionName:/ {
+      close_entry(); cur = NR; off = 0; out = ""; vc = ""
+      vn = $0; sub(/^  - versionName:[ \t]*/, "", vn); next
+    }
+    /^[^ ]/ { close_entry(); cur = 0; next }
     cur && /^    disable:/ { off = 1 }
+    cur && /^    output:/ { out = $0 }
+    cur && /^    versionCode:/ { vc = $0; sub(/^    versionCode:[ \t]*/, "", vc) }
     END {
-      if (cur && !off) last = cur
-      if (!last) { print "error: the metadata has no enabled build entry" > "/dev/stderr"; exit 1 }
+      close_entry()
+      if (!n) { print "error: the metadata has no enabled build entry" > "/dev/stderr"; exit 1 }
+      split_recipe = 0; target = 0
+      for (i = 1; i <= n; i++) {
+        if (vname_of[i] != vname_of[n]) continue
+        if (output[i] ~ /\/app-[A-Za-z0-9_-]+-release\.apk[ \t]*$/) split_recipe = 1
+        if (index(output[i], "/app-" abi "-release.apk")) target = i
+      }
+      if (!split_recipe) { target = n; newcode = vcode }
+      else if (!target) {
+        print "error: the newest version in the metadata has no enabled build entry for ABI " abi \
+          " (no output app-" abi "-release.apk)" > "/dev/stderr"
+        exit 2
+      }
+      else newcode = vcode * 10 + code[target] % 10
+      last = start[target]
       for (i = 1; i <= NR; i++) {
         l = line[i]
-        if (l ~ /^Binaries:/) continue
+        if (l ~ /^Binaries:/ || l ~ /^    binary:/) continue
         if (l ~ /^Repo:/) l = "Repo: " repo
         else if (l ~ /^CurrentVersion:/) l = "CurrentVersion: " vname
-        else if (l ~ /^CurrentVersionCode:/) l = "CurrentVersionCode: " vcode
+        else if (l ~ /^CurrentVersionCode:/) l = "CurrentVersionCode: " newcode
         else if (i == last) { l = "  - versionName: " vname; inlast = 1 }
         else if (l ~ /^  - / || l ~ /^[^ ]/) inlast = 0
-        if (inlast && l ~ /^    versionCode:/) l = "    versionCode: " vcode
+        if (inlast && l ~ /^    versionCode:/) l = "    versionCode: " newcode
         else if (inlast && l ~ /^    commit:/) l = "    commit: " commit
         print l
       }
@@ -130,6 +164,10 @@ if $emit; then
   emit_metadata
   exit 0
 fi
+# The versionCode fdroid build is asked for; this also stops on a bad --abi
+# before anything is cloned or built.
+build_code=$(emit_metadata | sed -n 's/^CurrentVersionCode: //p')
+[[ "$build_code" =~ ^[0-9]+$ ]] || fail "the metadata has no CurrentVersionCode"
 
 # The absolute, symlink-free form of a path that need not exist yet: the
 # nearest existing ancestor resolved with `pwd -P`, plus the rest. (Portable,
@@ -242,11 +280,11 @@ printf '%s\n' "$metadata" > "metadata/$APP_ID.yml"
 "${fdroid[@]}" readmeta
 "${fdroid[@]}" lint "$APP_ID"
 
-echo "==> fdroid build of $commit ($version_name, versionCode $version_code)"
+echo "==> fdroid build of $commit ($version_name, $abi, versionCode $build_code)"
 emit_metadata > "metadata/$APP_ID.yml"
 # fdroidserver skips a version whose APK is already in unsigned/, so an
 # earlier run's APK would pass for this one. Remove it first.
-apk="$env_dir/unsigned/${APP_ID}_${version_code}.apk"
+apk="$env_dir/unsigned/${APP_ID}_${build_code}.apk"
 rm -f "$apk"
 # Before the source is cloned, fdroidserver takes SOURCE_DATE_EPOCH from the
 # metadata file's last commit in the data repo, as in fdroiddata.
@@ -257,7 +295,7 @@ GIT_AUTHOR_NAME=citta-fdroid-local GIT_AUTHOR_EMAIL=citta@localhost \
 GIT_COMMITTER_NAME=citta-fdroid-local GIT_COMMITTER_EMAIL=citta@localhost \
   git -c commit.gpgsign=false -c core.hooksPath=/dev/null \
   commit -q --no-verify --allow-empty -m "Build $APP_ID at $commit"
-"${fdroid[@]}" build -v -l --no-tarball "$APP_ID"
+"${fdroid[@]}" build -v --no-tarball "$APP_ID:$build_code"
 
 [[ -f "$apk" ]] || fail "fdroid build left no $apk"
 echo "==> Built $apk"

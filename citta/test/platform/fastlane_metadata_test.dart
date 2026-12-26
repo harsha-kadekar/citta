@@ -6,6 +6,8 @@ import 'package:citta/services/audio_service.dart';
 import 'package:citta/theme/app_palette.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fdroid_metadata_test.dart' show splitAbis;
+
 // Issue #113: F-Droid (and fastlane `supply` for Google Play) read the store
 // listing from `fastlane/metadata/android/<locale>/` at the repo root. These
 // tests keep the en-US listing within the stores' limits and make every
@@ -349,10 +351,26 @@ void main() {
           countBefore('languages'), AppLocalizations.supportedLocales.length);
     });
 
-    test('has a changelog for the current pubspec versionCode', () {
-      final versionCode = versionCodeOf(File(_pubspec).readAsStringSync());
+    // Issue #214: Gradle gives an app bundle or universal APK versionCode
+    // N * 10 and each ABI's APK N * 10 + its digit. F-Droid and fastlane
+    // supply both read changelogs/<versionCode>.txt, so the release's
+    // changelog is <N*10>.txt, repeated for each ABI's code.
+    test('has a changelog for the current versionCode, N * 10', () {
+      final versionCode = versionCodeOf(File(_pubspec).readAsStringSync()) * 10;
       _expectListingText('changelogs/$versionCode.txt',
           _readText('changelogs/$versionCode.txt'), 500);
+    });
+
+    test('has the same changelog for each ABI\'s versionCode', () {
+      final base = versionCodeOf(File(_pubspec).readAsStringSync()) * 10;
+      final text = _readText('changelogs/$base.txt');
+      for (final MapEntry(key: abi, value: (platform: _, :digit))
+          in splitAbis.entries) {
+        final code = base + digit;
+        expect(_readText('changelogs/$code.txt'), text,
+            reason: 'changelogs/$code.txt ($abi) must repeat '
+                'changelogs/$base.txt');
+      }
     });
 
     // default.txt is the fallback changelog that F-Droid and supply use for a
@@ -589,6 +607,6 @@ void main() {
 
   test('docs/RELEASING.md tells the release bump to add the changelog', () {
     final doc = File(_releasingDoc).readAsStringSync();
-    expect(doc, contains('fastlane/metadata/android/en-US/changelogs/<N>.txt'));
+    expect(doc, contains('fastlane/metadata/android/en-US/changelogs/<N*10>.txt'));
   });
 }
