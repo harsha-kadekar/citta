@@ -94,8 +94,9 @@ What each part does:
   (mise's optional `-stable` suffix is dropped). They then check out that
   Flutter tag. Unless the pin is an exact `x.y.z` version, the `grep` fails
   the build. An empty or failed `awk` read fails there too. A tag that can't
-  be checked out also fails the build. The `grep` and the checkout both end in
-  `|| exit 1`, so they stop the build even under a shell without `-e`. A
+  be checked out also fails the build. fdroidserver runs the `prebuild`
+  lines under `bash -e -u -o pipefail`, so a failing `grep` or checkout stops
+  the build; fdroiddata's reviewer asked us not to add `|| exit 1` (#212). A
   missing pin, a channel such as `stable`, or a branch name can therefore never
   make it build with whatever `stable` points to that day. (The wrapper
   refuses those too, when Flutter reports a different version.) The `awk`

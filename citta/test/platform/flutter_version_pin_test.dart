@@ -606,6 +606,23 @@ jobs:
           contains(startsWith(r'$$flutter$$/bin/flutter build apk')));
     });
 
+    // Issue #212: fdroiddata's reviewer asked for `|| exit 1` to go
+    // (!64185). fdroidserver joins the commands with `; ` under
+    // `bash -e -u -o pipefail`, so a failing command stops the build anyway;
+    // our copy must match fdroiddata's.
+    test('ends no command in `|| exit 1`, as fdroiddata asked', () {
+      final metadata = File(_fdroidMetadataPath).readAsStringSync();
+      for (final entry in enabledBuildEntries(metadata)) {
+        for (final command in [
+          ...recipeList(entry, 'prebuild'),
+          ...recipeList(entry, 'build'),
+        ]) {
+          expect(command, isNot(endsWith('|| exit 1')),
+              reason: recipeValue(entry, 'versionCode'));
+        }
+      }
+    });
+
     group('pin checkout', skip: _bash == null, () {
       test('checks out exactly the version citta/mise.toml pins', () {
         final pin = miseFlutterPin(File(_miseTomlPath).readAsStringSync());
@@ -682,29 +699,12 @@ jobs:
         expect(run.reachedNext, isFalse);
       });
 
-      test('stops on a bad pin even when the shell does not exit on errors',
-          () {
-        for (final toml in [
-          '[tools]\njava = "17"\n',
-          '[tools]\nflutter = "3.44"\n'
-        ]) {
-          final run = runPinCheckout(recipe, toml, errexit: false);
+      test('stops when the pinned tag cannot be checked out', () {
+        final run = runPinCheckout(recipe, '[tools]\nflutter = "9.8.7"\n',
+            gitExitCode: 1);
 
-          expect(run.exitCode, isNot(0), reason: toml);
-          expect(run.gitCalls, isEmpty, reason: toml);
-          expect(run.reachedNext, isFalse, reason: toml);
-        }
-      });
-
-      test('stops when the pinned tag cannot be checked out, even without -e',
-          () {
-        for (final errexit in [true, false]) {
-          final run = runPinCheckout(recipe, '[tools]\nflutter = "9.8.7"\n',
-              errexit: errexit, gitExitCode: 1);
-
-          expect(run.exitCode, isNot(0), reason: 'errexit: $errexit');
-          expect(run.reachedNext, isFalse, reason: 'errexit: $errexit');
-        }
+        expect(run.exitCode, isNot(0));
+        expect(run.reachedNext, isFalse);
       });
     });
   });
@@ -811,11 +811,9 @@ List<String> recipeList(String recipe, String key) {
 /// path), in a directory holding [miseToml], with a fake `git` that logs its
 /// arguments and exits with [gitExitCode]. A marker command runs after the
 /// checkout, so [reachedNext] tells whether the build would have gone on.
-/// With [errexit] false the shell runs without `-e`, so the recipe's own
-/// guards must stop the build.
 ({int exitCode, String stderr, List<String> gitCalls, bool reachedNext})
     runPinCheckout(String recipe, String miseToml,
-        {bool errexit = true, int gitExitCode = 0}) {
+        {int gitExitCode = 0}) {
   final prebuild = recipeList(recipe, 'prebuild');
   final checkout = prebuild.indexWhere((c) => c.contains(' checkout '));
   if (checkout < 0) throw StateError('the prebuild has no flutter checkout');
@@ -837,7 +835,7 @@ List<String> recipeList(String recipe, String key) {
     if (chmod.exitCode != 0) throw StateError('chmod: ${chmod.stderr}');
     final result = Process.runSync(
       _bash!,
-      [if (errexit) '-e', '-u', '-o', 'pipefail', '-c', script],
+      ['-e', '-u', '-o', 'pipefail', '-c', script],
       workingDirectory: dir.path,
       environment: {
         'PATH':
