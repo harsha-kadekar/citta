@@ -1,0 +1,1 @@
+- Smaller downloads: there is now one APK for each processor type (32-bit ARM, 64-bit ARM and x86_64), so you get only the code your phone needs
