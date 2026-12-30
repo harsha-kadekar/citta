@@ -58,11 +58,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // Set when a session starts; used to write the in-progress marker.
   String? _sessionId;
   DateTime? _sessionStartDate;
-  // Serializes marker file saves/clears so overlapping fire-and-forget calls
-  // (start, pause, resume, background, periodic checkpoint) can't interleave
-  // their multi-step atomic writes on the same file and let a stale write
-  // clobber a fresher one.
-  Future<void> _markerOpChain = Future.value();
+  // Completes once the last finished session's store has settled: stored
+  // and its marker cleared, or its marker updated to the ended session.
+  // Until then, the next session's marker writes wait (issue #218): there is
+  // one marker file, and it may be the only copy of the finished session.
+  // The trade-off is that the new session has no crash-recovery marker
+  // while that store is pending (normally milliseconds).
+  Future<void> _previousSessionSettled = Future.value();
   String get _title => _cittaTitles[widget.visitCount % _cittaTitles.length];
 
   @override
@@ -129,6 +131,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       intervalEnabled: config.intervalEnabled,
     );
 
+    // A session that ended but could not be stored is kept in the marker
+    // (issue #218); try storing it again before this session's marker
+    // replaces it. Queued ahead of that marker save, so it runs first.
+    unawaited(_previousSessionSettled
+        .then((_) => appState.storeFinishedInProgressSession())
+        .catchError((Object _) {}));
+
     _sessionId = const Uuid().v4();
     _sessionStartDate = DateTime.now();
 
@@ -160,31 +169,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final elapsedSeconds = _timerService.elapsedSeconds;
       final timerMode = _timerService.mode;
       final targetDuration = _timerService.targetDuration;
-      return _enqueueMarkerOp(() async {
-        try {
-          await appState.saveInProgressSession(
-            id: id,
-            startDate: startDate,
-            elapsedSeconds: elapsedSeconds,
-            timerMode: timerMode,
-            targetDuration: targetDuration,
-          );
-        } catch (_) {
-          // clearInProgressSession handles any partial writes from a failed save
-        }
+      // AppState serializes every marker save and clear, whoever makes it,
+      // so overlapping fire-and-forget calls (start, pause, resume,
+      // background, periodic checkpoint, Session Notes' clear) can't
+      // interleave their multi-step atomic writes on the same file, and one
+      // failing op can't block later ones.
+      // Also waits for the previous session's store to settle (see
+      // _previousSessionSettled); queued in call order either way.
+      return _previousSessionSettled
+          .then((_) => appState.saveInProgressSession(
+                id: id,
+                startDate: startDate,
+                elapsedSeconds: elapsedSeconds,
+                timerMode: timerMode,
+                targetDuration: targetDuration,
+              ))
+          .catchError((Object _) {
+        // clearInProgressSession handles any partial writes from a failed save
       });
     } catch (_) {
       return Future.value();
     }
-  }
-
-  Future<void> _enqueueMarkerOp(Future<void> Function() op) {
-    final chained = _markerOpChain.then((_) => op());
-    // Reset regardless of success/failure so one failing op (e.g. a clear
-    // that throws) can't permanently poison every later enqueue — mirrors
-    // AudioService._queueBellOp's handling of the same hazard.
-    _markerOpChain = chained.then((_) {}, onError: (_) {});
-    return chained;
   }
 
   Future<void> _onSessionComplete({required bool completedFully}) async {
@@ -197,6 +202,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     // Capture and null immediately so no new marker saves start after this point.
     final sessionId = _sessionId!;
+    final startDate = _sessionStartDate!;
+    final targetDuration = _timerService.targetDuration;
     _sessionId = null;
     _sessionStartDate = null;
 
@@ -216,9 +223,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       completedFully: completedFully,
     );
 
-    // Push immediately so the UI transition isn't delayed by the marker
-    // clear below; only the clear itself needs to be awaited so it can't
-    // outlive this method as a dangling, unobservable write.
+    // Store the session now (issue #218), not on the notes screen: Back
+    // there, or Android killing the app while it is open, would otherwise
+    // lose it. Started before the push so this write is queued ahead of any
+    // Save/Skip; add-if-absent means it can never overwrite what Save/Skip
+    // stored, and Save/Skip upsert, so the session is stored exactly once.
+    // The handler is attached at once, so a failure can't surface as an
+    // unhandled error while nothing is awaiting it yet.
+    final stored = appState
+        .addSessionIfAbsent(session)
+        .then((_) => true, onError: (Object _) => false);
+
+    // Push immediately so the UI transition isn't delayed by the writes
+    // below.
     unawaited(
       Navigator.of(context).push(
         MaterialPageRoute(
@@ -229,20 +246,60 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _adHocMode = null;
         _adHocDuration = null;
         setState(() {});
+        // Back on Session Complete, or Session Notes replacing it: if the
+        // store failed, try again from the marker. Waits for the store
+        // first, since the user can get here before a slow store has failed.
+        unawaited(stored
+            .then((_) => appState.storeFinishedInProgressSession())
+            .catchError((Object _) {}));
       }),
     );
 
+    // Settles after the previous session has: this session's own held
+    // marker saves wait for that, and its clear (or ended-marker write) must
+    // come after them, or a held save would write its marker back.
+    final settled = _previousSessionSettled.then((_) => _settleStore(
+          appState,
+          stored,
+          session,
+          startDate: startDate,
+          targetDuration: targetDuration,
+        ));
+    _previousSessionSettled = settled;
+    await settled;
+  }
+
+  /// Once [stored] completes: clears [session]'s marker if it was stored,
+  /// otherwise records the ended session in the marker. Never throws.
+  Future<void> _settleStore(
+    AppState appState,
+    Future<bool> stored,
+    SessionModel session, {
+    required DateTime startDate,
+    required int targetDuration,
+  }) async {
     try {
-      // Routed through the same marker-op chain as saves, so a checkpoint
-      // enqueued just before completion can't run after the clear and
-      // resurrect the marker for a session that's already been recorded.
-      await _enqueueMarkerOp(appState.clearInProgressSession);
+      if (await stored) {
+        // Clears the marker only if it is still this session's. A kill
+        // between the store and the clear leaves both; the id-dedup check in
+        // SessionRecoveryService.recover then skips the marker.
+        await appState.clearInProgressSessionFor(session.id);
+      } else {
+        // The marker is now the only copy of the session on disk. Record how
+        // it ended, so a retry or start-up recovery rebuilds it as it
+        // finished rather than from its last checkpoint.
+        await appState.markInProgressSessionFinished(
+          session,
+          startDate: startDate,
+          targetDuration: targetDuration,
+        );
+      }
     } catch (_) {
       // Best-effort: StorageService.recoverIfNeeded does NOT repair a marker
       // left behind by a failed delete here (it only repairs a missing main
       // file via a dangling .tmp/.bak). The real protection against a stale
       // marker resurrecting a duplicate session on next launch is the id-dedup
-      // check in AppState._recoverInterruptedSession.
+      // check in SessionRecoveryService.recover.
     }
   }
 

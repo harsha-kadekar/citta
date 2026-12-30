@@ -140,6 +140,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "notesTags": "ଟ୍ୟାଗ",
+  "notesDiscardMessage": "ଆପଣଙ୍କ ଟିପ୍ପଣୀ ଓ ଟ୍ୟାଗ ବାଦ ଦେବେ କି? ସେସନଟି ନିଜେ ସଞ୍ଚିତ ହୋଇ ରହିବ।",
+  "notesDiscardConfirm": "ବାଦ ଦିଅନ୍ତୁ",
+  "notesKeepEditing": "ସମ୍ପାଦନା ଜାରି ରଖନ୍ତୁ",
 
   "sessionComplete": "ସ‌ଶନ ସ‌ମ୍ପୂର୍ଣ",
   "sessionTitle": "ସ‌ଶନ",

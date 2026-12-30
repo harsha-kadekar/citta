@@ -140,6 +140,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "notesTags": "ట్యాగులు",
+  "notesDiscardMessage": "మీ నోట్ మరియు ట్యాగులను విస్మరించాలా? సెషన్ మాత్రం సేవ్ చేయబడే ఉంటుంది.",
+  "notesDiscardConfirm": "విస్మరించు",
+  "notesKeepEditing": "సవరణ కొనసాగించు",
 
   "sessionComplete": "సెషన్ పూర్తి",
   "sessionTitle": "సెషన్",

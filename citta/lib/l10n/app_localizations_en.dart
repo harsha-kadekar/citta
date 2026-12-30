@@ -431,6 +431,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notesTags => 'Tags';
 
   @override
+  String get notesDiscardMessage =>
+      'Discard your note and tags? The session itself stays saved.';
+
+  @override
+  String get notesDiscardConfirm => 'Discard';
+
+  @override
+  String get notesKeepEditing => 'Keep editing';
+
+  @override
   String get sessionComplete => 'Session Complete';
 
   @override

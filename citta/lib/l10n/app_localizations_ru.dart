@@ -451,6 +451,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get notesTags => 'Теги';
 
   @override
+  String get notesDiscardMessage =>
+      'Не сохранять заметку и теги? Сама сессия останется сохранённой.';
+
+  @override
+  String get notesDiscardConfirm => 'Не сохранять';
+
+  @override
+  String get notesKeepEditing => 'Продолжить';
+
+  @override
   String get sessionComplete => 'Сессия завершена';
 
   @override

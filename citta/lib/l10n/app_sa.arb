@@ -140,6 +140,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "notesTags": "चिह्नानि",
+  "notesDiscardMessage": "तव टिप्पणीं चिह्नानि च त्यजसि किम्? सत्रं तु रक्षितम् एव तिष्ठति।",
+  "notesDiscardConfirm": "त्यजतु",
+  "notesKeepEditing": "सम्पादनं अनुवर्तताम्",
 
   "sessionComplete": "सत्रं पूर्णम्",
   "sessionTitle": "सत्रम्",

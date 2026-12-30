@@ -432,6 +432,16 @@ class AppLocalizationsMr extends AppLocalizations {
   String get notesTags => 'टॅग्ज';
 
   @override
+  String get notesDiscardMessage =>
+      'तुमची नोंद आणि टॅग्ज टाकून द्यायचे? सत्र स्वतः जतन केलेलेच राहील.';
+
+  @override
+  String get notesDiscardConfirm => 'टाकून द्या';
+
+  @override
+  String get notesKeepEditing => 'संपादन सुरू ठेवा';
+
+  @override
   String get sessionComplete => 'सत्र पूर्ण';
 
   @override

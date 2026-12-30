@@ -432,6 +432,16 @@ class AppLocalizationsMl extends AppLocalizations {
   String get notesTags => 'ടാഗുകൾ';
 
   @override
+  String get notesDiscardMessage =>
+      'നിങ്ങളുടെ കുറിപ്പും ടാഗുകളും ഉപേക്ഷിക്കണോ? സെഷൻ തന്നെ സംരക്ഷിച്ചിരിക്കും.';
+
+  @override
+  String get notesDiscardConfirm => 'ഉപേക്ഷിക്കുക';
+
+  @override
+  String get notesKeepEditing => 'എഡിറ്റ് ചെയ്യുന്നത് തുടരുക';
+
+  @override
   String get sessionComplete => 'സെഷൻ പൂർത്തിയായി';
 
   @override

@@ -140,6 +140,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "notesTags": "ટૅગ્સ",
+  "notesDiscardMessage": "તમારી નોંધ અને ટૅગ્સ કાઢી નાખવા છે? સત્ર પોતે સાચવેલું જ રહેશે.",
+  "notesDiscardConfirm": "કાઢી નાખો",
+  "notesKeepEditing": "ફેરફાર ચાલુ રાખો",
 
   "sessionComplete": "સત્ર પૂર્ણ",
   "sessionTitle": "સત્ર",

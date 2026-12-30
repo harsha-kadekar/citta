@@ -433,6 +433,16 @@ class AppLocalizationsUr extends AppLocalizations {
   String get notesTags => 'ٹیگز';
 
   @override
+  String get notesDiscardMessage =>
+      'اپنا نوٹ اور ٹیگز رد کریں؟ سیشن خود محفوظ رہے گا۔';
+
+  @override
+  String get notesDiscardConfirm => 'رد کریں';
+
+  @override
+  String get notesKeepEditing => 'ترمیم جاری رکھیں';
+
+  @override
   String get sessionComplete => 'سیشن مکمل';
 
   @override

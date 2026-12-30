@@ -140,6 +140,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "notesTags": "标签",
+  "notesDiscardMessage": "要丢弃笔记和标签吗？会话本身仍会保留。",
+  "notesDiscardConfirm": "丢弃",
+  "notesKeepEditing": "继续编辑",
 
   "sessionComplete": "会话完成",
   "sessionTitle": "会话",

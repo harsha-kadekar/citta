@@ -140,6 +140,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "notesTags": "टॅग्ज",
+  "notesDiscardMessage": "तुमची नोंद आणि टॅग्ज टाकून द्यायचे? सत्र स्वतः जतन केलेलेच राहील.",
+  "notesDiscardConfirm": "टाकून द्या",
+  "notesKeepEditing": "संपादन सुरू ठेवा",
 
   "sessionComplete": "सत्र पूर्ण",
   "sessionTitle": "सत्र",

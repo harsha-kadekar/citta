@@ -187,5 +187,61 @@ void main() {
 
       expect(result.map((s) => s.id), ['a', 'b']);
     });
+
+    // --- issue #218: the session is stored when the sit ends, then the
+    // notes screen adds notes and tags to that stored copy. ---
+
+    test('addIfAbsent() appends a session whose id is not stored yet', () async {
+      await storage.saveSessions([_session('a')]);
+      repo.seed([_session('a')]);
+
+      await repo.addIfAbsent(_session('b'));
+
+      expect(repo.sessions.map((s) => s.id), ['a', 'b']);
+      final persisted = await storage.loadSessions();
+      expect(persisted.map((s) => s.id), ['a', 'b']);
+    });
+
+    test('addIfAbsent() leaves an already-stored session with that id untouched',
+        () async {
+      final withNotes = _session('a').copyWith(notes: 'kept', tags: ['calm']);
+      await storage.saveSessions([withNotes]);
+      repo.seed([withNotes]);
+
+      await repo.addIfAbsent(_session('a'));
+
+      final persisted = await storage.loadSessions();
+      expect(persisted, hasLength(1),
+          reason: 'a session must never be stored twice');
+      expect(persisted.single.notes, 'kept',
+          reason: 'a blank copy must not overwrite notes already saved');
+      expect(persisted.single.tags, ['calm']);
+      expect(repo.sessions.single.notes, 'kept');
+    });
+
+    test('upsert() replaces the stored session that has the same id', () async {
+      await storage.saveSessions([_session('a'), _session('b')]);
+      repo.seed([_session('a'), _session('b')]);
+
+      await repo.upsert(_session('a').copyWith(notes: 'calm sit', tags: ['deep']));
+
+      final persisted = await storage.loadSessions();
+      expect(persisted.map((s) => s.id), ['a', 'b'],
+          reason: 'upsert must replace in place, not append a second copy');
+      expect(persisted.first.notes, 'calm sit');
+      expect(persisted.first.tags, ['deep']);
+      expect(repo.sessions.first.notes, 'calm sit');
+    });
+
+    test('upsert() appends a session whose id is not stored yet', () async {
+      await storage.saveSessions([_session('a')]);
+      repo.seed([_session('a')]);
+
+      await repo.upsert(_session('b'));
+
+      final persisted = await storage.loadSessions();
+      expect(persisted.map((s) => s.id), ['a', 'b']);
+      expect(repo.stats.totalSessions, 2);
+    });
   });
 }

@@ -140,6 +140,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "notesTags": "ٹیگز",
+  "notesDiscardMessage": "اپنا نوٹ اور ٹیگز رد کریں؟ سیشن خود محفوظ رہے گا۔",
+  "notesDiscardConfirm": "رد کریں",
+  "notesKeepEditing": "ترمیم جاری رکھیں",
 
   "sessionComplete": "سیشن مکمل",
   "sessionTitle": "سیشن",

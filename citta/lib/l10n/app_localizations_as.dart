@@ -432,6 +432,16 @@ class AppLocalizationsAs extends AppLocalizations {
   String get notesTags => 'টেগ';
 
   @override
+  String get notesDiscardMessage =>
+      'আপোনাৰ টোকা আৰু টেগ পেলাই দিবনে? অধিৱেশনটো নিজে সংৰক্ষিত হৈয়ে থাকিব।';
+
+  @override
+  String get notesDiscardConfirm => 'পেলাই দিয়ক';
+
+  @override
+  String get notesKeepEditing => 'সম্পাদনা কৰি থাকক';
+
+  @override
   String get sessionComplete => 'অধিৱেশন সম্পূৰ্ণ';
 
   @override

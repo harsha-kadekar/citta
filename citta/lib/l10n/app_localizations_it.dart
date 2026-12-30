@@ -454,6 +454,16 @@ class AppLocalizationsIt extends AppLocalizations {
   String get notesTags => 'Etichette';
 
   @override
+  String get notesDiscardMessage =>
+      'Scartare la nota e le etichette? La sessione resta comunque salvata.';
+
+  @override
+  String get notesDiscardConfirm => 'Scarta';
+
+  @override
+  String get notesKeepEditing => 'Continua a modificare';
+
+  @override
   String get sessionComplete => 'Sessione completata';
 
   @override

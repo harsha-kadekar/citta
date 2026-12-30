@@ -433,6 +433,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get notesTags => 'Tags';
 
   @override
+  String get notesDiscardMessage =>
+      'Notiz und Tags verwerfen? Die Sitzung selbst bleibt gespeichert.';
+
+  @override
+  String get notesDiscardConfirm => 'Verwerfen';
+
+  @override
+  String get notesKeepEditing => 'Weiter bearbeiten';
+
+  @override
   String get sessionComplete => 'Sitzung abgeschlossen';
 
   @override

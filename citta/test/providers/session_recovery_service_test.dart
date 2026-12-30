@@ -113,5 +113,27 @@ void main() {
               'app does not get stuck retrying the same failed recovery '
               'on every launch');
     });
+
+    // Issue #218: a session that ended but could not be stored is kept in
+    // the marker with how it finished, and must be rebuilt that way.
+    test('a marker for a session that ended keeps how and when it finished',
+        () async {
+      await storage.saveInProgressSession(
+        id: 'ended-1',
+        startDate: DateTime.utc(2024, 6, 1, 10),
+        elapsedSeconds: 1200,
+        timerMode: TimerMode.countdown.toStorageString(),
+        targetDuration: 1200,
+        completedFully: true,
+        endDate: DateTime.utc(2024, 6, 1, 10, 20),
+      );
+
+      final result = await service.recover(storage, const []);
+
+      expect(result.single.id, 'ended-1');
+      expect(result.single.completedFully, isTrue);
+      expect(result.single.duration, 1200);
+      expect(result.single.date, DateTime.utc(2024, 6, 1, 10, 20));
+    });
   });
 }

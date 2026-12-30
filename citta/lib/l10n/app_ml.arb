@@ -140,6 +140,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "notesTags": "ടാഗുകൾ",
+  "notesDiscardMessage": "നിങ്ങളുടെ കുറിപ്പും ടാഗുകളും ഉപേക്ഷിക്കണോ? സെഷൻ തന്നെ സംരക്ഷിച്ചിരിക്കും.",
+  "notesDiscardConfirm": "ഉപേക്ഷിക്കുക",
+  "notesKeepEditing": "എഡിറ്റ് ചെയ്യുന്നത് തുടരുക",
 
   "sessionComplete": "സെഷൻ പൂർത്തിയായി",
   "sessionTitle": "സെഷൻ",

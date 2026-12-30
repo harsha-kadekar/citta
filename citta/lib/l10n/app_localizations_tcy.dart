@@ -437,6 +437,16 @@ class AppLocalizationsTcy extends AppLocalizations {
   String get notesTags => 'ಟ್ಯಾಗ್‌ಲು';
 
   @override
+  String get notesDiscardMessage =>
+      'ನಿಕ್ಲೆನ ಟಿಪ್ಪಣಿ ಬೊಕ್ಕ ಟ್ಯಾಗ್‌ಲೆನ್ ಬುಡ್ಪೊಡೆ? ಸೆಶನ್ ಒರಿಪಾದಿನ ಲೆಕ್ಕನೇ ಉಪ್ಪುಂಡು.';
+
+  @override
+  String get notesDiscardConfirm => 'ಬುಡ್ಲೆ';
+
+  @override
+  String get notesKeepEditing => 'ಸಂಪಾದನೆ ಮುಂದುವರಿಸಾಲೆ';
+
+  @override
   String get sessionComplete => 'ಸೆಶನ್ ಮುಗಿಪ್ಪಿ';
 
   @override

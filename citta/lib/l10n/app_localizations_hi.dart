@@ -432,6 +432,16 @@ class AppLocalizationsHi extends AppLocalizations {
   String get notesTags => 'टैग';
 
   @override
+  String get notesDiscardMessage =>
+      'अपना नोट और टैग हटा दें? सत्र स्वयं सहेजा हुआ रहेगा।';
+
+  @override
+  String get notesDiscardConfirm => 'हटा दें';
+
+  @override
+  String get notesKeepEditing => 'संपादन जारी रखें';
+
+  @override
   String get sessionComplete => 'सत्र पूर्ण';
 
   @override

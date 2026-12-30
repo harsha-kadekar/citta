@@ -440,6 +440,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get notesTags => 'Étiquettes';
 
   @override
+  String get notesDiscardMessage =>
+      'Abandonner votre note et vos étiquettes ? La séance elle-même reste enregistrée.';
+
+  @override
+  String get notesDiscardConfirm => 'Abandonner';
+
+  @override
+  String get notesKeepEditing => 'Continuer la saisie';
+
+  @override
   String get sessionComplete => 'Séance terminée';
 
   @override

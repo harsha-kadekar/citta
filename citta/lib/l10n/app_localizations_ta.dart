@@ -435,6 +435,16 @@ class AppLocalizationsTa extends AppLocalizations {
   String get notesTags => 'குறிச்சொற்கள்';
 
   @override
+  String get notesDiscardMessage =>
+      'உங்கள் குறிப்பையும் குறிச்சொற்களையும் நிராகரிக்கவா? அமர்வு சேமிக்கப்பட்டபடியே இருக்கும்.';
+
+  @override
+  String get notesDiscardConfirm => 'நிராகரி';
+
+  @override
+  String get notesKeepEditing => 'திருத்துவதைத் தொடர்';
+
+  @override
   String get sessionComplete => 'அமர்வு முடிந்தது';
 
   @override

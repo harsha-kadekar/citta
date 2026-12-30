@@ -140,6 +140,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "notesTags": "الوسوم",
+  "notesDiscardMessage": "هل تريد تجاهل ملاحظتك والوسوم؟ تبقى الجلسة نفسها محفوظة.",
+  "notesDiscardConfirm": "تجاهل",
+  "notesKeepEditing": "متابعة التحرير",
 
   "sessionComplete": "اكتملت الجلسة",
   "sessionTitle": "الجلسة",

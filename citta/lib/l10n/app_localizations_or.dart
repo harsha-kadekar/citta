@@ -433,6 +433,16 @@ class AppLocalizationsOr extends AppLocalizations {
   String get notesTags => 'ଟ୍ୟାଗ';
 
   @override
+  String get notesDiscardMessage =>
+      'ଆପଣଙ୍କ ଟିପ୍ପଣୀ ଓ ଟ୍ୟାଗ ବାଦ ଦେବେ କି? ସେସନଟି ନିଜେ ସଞ୍ଚିତ ହୋଇ ରହିବ।';
+
+  @override
+  String get notesDiscardConfirm => 'ବାଦ ଦିଅନ୍ତୁ';
+
+  @override
+  String get notesKeepEditing => 'ସମ୍ପାଦନା ଜାରି ରଖନ୍ତୁ';
+
+  @override
   String get sessionComplete => 'ସ‌ଶନ ସ‌ମ୍ପୂର୍ଣ';
 
   @override

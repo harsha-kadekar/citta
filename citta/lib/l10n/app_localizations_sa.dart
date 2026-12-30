@@ -432,6 +432,16 @@ class AppLocalizationsSa extends AppLocalizations {
   String get notesTags => 'चिह्नानि';
 
   @override
+  String get notesDiscardMessage =>
+      'तव टिप्पणीं चिह्नानि च त्यजसि किम्? सत्रं तु रक्षितम् एव तिष्ठति।';
+
+  @override
+  String get notesDiscardConfirm => 'त्यजतु';
+
+  @override
+  String get notesKeepEditing => 'सम्पादनं अनुवर्तताम्';
+
+  @override
   String get sessionComplete => 'सत्रं पूर्णम्';
 
   @override

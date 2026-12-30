@@ -420,6 +420,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get notesTags => 'タグ';
 
   @override
+  String get notesDiscardMessage => 'メモとタグを破棄しますか？セッション自体は保存されたままです。';
+
+  @override
+  String get notesDiscardConfirm => '破棄';
+
+  @override
+  String get notesKeepEditing => '編集を続ける';
+
+  @override
   String get sessionComplete => 'セッション完了';
 
   @override

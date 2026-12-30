@@ -140,6 +140,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "notesTags": "タグ",
+  "notesDiscardMessage": "メモとタグを破棄しますか？セッション自体は保存されたままです。",
+  "notesDiscardConfirm": "破棄",
+  "notesKeepEditing": "編集を続ける",
 
   "sessionComplete": "セッション完了",
   "sessionTitle": "セッション",

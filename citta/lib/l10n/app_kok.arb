@@ -140,6 +140,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "notesTags": "टॅग",
+  "notesDiscardMessage": "तुमची टिपण आनी टॅग काडून उडोवप? सेशन मात्शें सांबाळून उरतलें.",
+  "notesDiscardConfirm": "काडून उडयात",
+  "notesKeepEditing": "संपादन चालू दवरात",
 
   "sessionComplete": "सेशन पूर्ण",
   "sessionTitle": "सेशन",

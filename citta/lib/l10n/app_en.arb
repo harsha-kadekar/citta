@@ -471,6 +471,21 @@
   "notesTags": "Tags",
   "@notesTags": {},
 
+  "notesDiscardMessage": "Discard your note and tags? The session itself stays saved.",
+  "@notesDiscardMessage": {
+    "description": "Asked when leaving Session Notes with the Back button while a note is typed or tags are selected. The session is already saved; only the note and tags would be lost."
+  },
+
+  "notesDiscardConfirm": "Discard",
+  "@notesDiscardConfirm": {
+    "description": "Button in the discard dialog: leave Session Notes without the typed note and tags."
+  },
+
+  "notesKeepEditing": "Keep editing",
+  "@notesKeepEditing": {
+    "description": "Button in the discard dialog: stay on Session Notes."
+  },
+
   "sessionComplete": "Session Complete",
   "@sessionComplete": {},
 
