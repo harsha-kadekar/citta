@@ -37,6 +37,16 @@ jobs:
       - run: flutter test
         working-directory: citta
 
+      # Streaks across daylight saving changes (issue #219): the runner is on
+      # UTC, so run the stats tests again in a zone with DST. The guard test
+      # fails if this zone doesn't really observe DST.
+      - name: flutter test (stats in a DST time zone)
+        run: flutter test test/services/stats_service_test.dart
+        working-directory: citta
+        env:
+          TZ: America/Chicago
+          CITTA_EXPECT_DST_TZ: "1"
+
   build:
     runs-on: ubuntu-latest
     needs: test
