@@ -140,6 +140,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "notesTags": "ਟੈਗ",
+  "notesDiscardMessage": "ਕੀ ਆਪਣਾ ਨੋਟ ਅਤੇ ਟੈਗ ਛੱਡ ਦੇਣੇ ਹਨ? ਸੈਸ਼ਨ ਆਪਣੇ ਆਪ ਵਿੱਚ ਸੰਭਾਲਿਆ ਰਹੇਗਾ।",
+  "notesDiscardConfirm": "ਛੱਡ ਦਿਓ",
+  "notesKeepEditing": "ਸੋਧਣਾ ਜਾਰੀ ਰੱਖੋ",
 
   "sessionComplete": "ਸੈਸ਼ਨ ਪੂਰਾ",
   "sessionTitle": "ਸੈਸ਼ਨ",

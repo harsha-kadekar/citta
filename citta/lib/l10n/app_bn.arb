@@ -140,6 +140,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "notesTags": "ট্যাগ",
+  "notesDiscardMessage": "আপনার নোট ও ট্যাগ বাদ দেবেন? সেশনটি নিজে সংরক্ষিতই থাকবে।",
+  "notesDiscardConfirm": "বাদ দিন",
+  "notesKeepEditing": "সম্পাদনা চালিয়ে যান",
 
   "sessionComplete": "সেশন সম্পূর্ণ",
   "sessionTitle": "সেশন",

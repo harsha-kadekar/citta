@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:audio_session/audio_session.dart';
@@ -33,12 +34,42 @@ class _FakeAudioSession implements AudioSessionBase {
       const Stream.empty();
 }
 
+/// Holds every [saveInProgressSession] call until [gate] completes, while a
+/// gate is set — a slow marker write.
+class _GatedMarkerStorageService extends StorageService {
+  _GatedMarkerStorageService(super.basePath) : super.withBasePath();
+  Completer<void>? gate;
+
+  @override
+  Future<void> saveInProgressSession({
+    required String id,
+    required DateTime startDate,
+    required int elapsedSeconds,
+    required String timerMode,
+    required int targetDuration,
+    bool? completedFully,
+    DateTime? endDate,
+  }) async {
+    final pending = gate;
+    if (pending != null) await pending.future;
+    return super.saveInProgressSession(
+      id: id,
+      startDate: startDate,
+      elapsedSeconds: elapsedSeconds,
+      timerMode: timerMode,
+      targetDuration: targetDuration,
+      completedFully: completedFully,
+      endDate: endDate,
+    );
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-Future<AppState> _makeAndInit(String basePath) async {
-  final storage = StorageService.withBasePath(basePath);
+Future<AppState> _makeAndInit(String basePath, {StorageService? storage}) async {
+  storage ??= StorageService.withBasePath(basePath);
   final appState = AppState(
     storageService: storage,
     quoteService: QuoteService(storage),
@@ -281,6 +312,106 @@ void main() {
       await appState.clearInProgressSession();
 
       expect(await storage.loadInProgressSession(), isNull);
+    });
+
+    // Issue #218: a late clear for a finished session must never delete the
+    // marker of a session started after it.
+    test('9. clearInProgressSessionFor clears a marker with that id', () async {
+      final appState = await _makeAndInit(tmpDir.path);
+      await _writeInProgressMarker(tmpDir.path, id: 'finished', elapsedSeconds: 60);
+
+      await appState.clearInProgressSessionFor('finished');
+
+      expect(await storage.loadInProgressSession(), isNull);
+    });
+
+    test('10. clearInProgressSessionFor keeps a marker with another id',
+        () async {
+      final appState = await _makeAndInit(tmpDir.path);
+      await _writeInProgressMarker(tmpDir.path, id: 'running', elapsedSeconds: 5);
+
+      await appState.clearInProgressSessionFor('finished');
+
+      final data = await storage.loadInProgressSession();
+      expect(data, isNotNull,
+          reason: 'the marker belongs to another session and must stay');
+      expect(data!['id'], 'running');
+    });
+
+    test('11. clearInProgressSessionFor with no marker does nothing', () async {
+      final appState = await _makeAndInit(tmpDir.path);
+
+      await appState.clearInProgressSessionFor('finished');
+
+      expect(await storage.loadInProgressSession(), isNull);
+    });
+
+    test(
+        '12. a clear made while a marker save is still writing runs after '
+        'it, so the save cannot bring the marker back', () async {
+      final gated = _GatedMarkerStorageService(tmpDir.path);
+      final appState = await _makeAndInit(tmpDir.path, storage: gated);
+      final gate = Completer<void>();
+      gated.gate = gate;
+
+      // e.g. a pause checkpoint still in flight when Session Notes clears.
+      final save = appState.saveInProgressSession(
+        id: 'finished',
+        startDate: DateTime.utc(2024, 6, 15),
+        elapsedSeconds: 60,
+        timerMode: TimerMode.countdown,
+        targetDuration: 600,
+      );
+      final clear = appState.clearInProgressSessionFor('finished');
+      gate.complete();
+      await Future.wait([save, clear]);
+
+      expect(await storage.loadInProgressSession(), isNull,
+          reason: 'marker ops must run in the order they were made');
+    });
+
+    SessionModel ended(String id) => SessionModel(
+          id: id,
+          date: DateTime.utc(2024, 6, 15, 8, 20),
+          duration: 1200,
+          timerMode: TimerMode.countdown,
+          completedFully: true,
+        );
+
+    test(
+        '13. markInProgressSessionFinished writes an ended marker even when '
+        'none is on disk', () async {
+      final appState = await _makeAndInit(tmpDir.path);
+
+      await appState.markInProgressSessionFinished(
+        ended('lost-start'),
+        startDate: DateTime.utc(2024, 6, 15, 8),
+        targetDuration: 1200,
+      );
+
+      final data = await storage.loadInProgressSession();
+      expect(data, isNotNull,
+          reason: 'with no start marker on disk, the ended marker is the '
+              'only copy of a session whose store failed');
+      expect(data!['id'], 'lost-start');
+      expect(data['elapsedSeconds'], 1200);
+      expect(data['completedFully'], isTrue);
+    });
+
+    test('14. markInProgressSessionFinished leaves another session\'s marker',
+        () async {
+      final appState = await _makeAndInit(tmpDir.path);
+      await _writeInProgressMarker(tmpDir.path, id: 'running', elapsedSeconds: 5);
+
+      await appState.markInProgressSessionFinished(
+        ended('finished'),
+        startDate: DateTime.utc(2024, 6, 15, 8),
+        targetDuration: 1200,
+      );
+
+      final data = await storage.loadInProgressSession();
+      expect(data!['id'], 'running');
+      expect(data.containsKey('completedFully'), isFalse);
     });
   });
 }

@@ -928,6 +928,24 @@ abstract class AppLocalizations {
   /// **'Tags'**
   String get notesTags;
 
+  /// Asked when leaving Session Notes with the Back button while a note is typed or tags are selected. The session is already saved; only the note and tags would be lost.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard your note and tags? The session itself stays saved.'**
+  String get notesDiscardMessage;
+
+  /// Button in the discard dialog: leave Session Notes without the typed note and tags.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get notesDiscardConfirm;
+
+  /// Button in the discard dialog: stay on Session Notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get notesKeepEditing;
+
   /// No description provided for @sessionComplete.
   ///
   /// In en, this message translates to:

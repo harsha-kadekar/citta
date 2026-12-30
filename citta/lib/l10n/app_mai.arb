@@ -140,6 +140,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "notesTags": "टैग",
+  "notesDiscardMessage": "अपन नोट आ टैग हटा दी? सेशन स्वयं सहेजल रहत।",
+  "notesDiscardConfirm": "हटा दिअ",
+  "notesKeepEditing": "संपादन जारी राखू",
 
   "sessionComplete": "सेशन पूर्ण",
   "sessionTitle": "सेशन",

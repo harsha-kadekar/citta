@@ -140,6 +140,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "notesTags": "குறிச்சொற்கள்",
+  "notesDiscardMessage": "உங்கள் குறிப்பையும் குறிச்சொற்களையும் நிராகரிக்கவா? அமர்வு சேமிக்கப்பட்டபடியே இருக்கும்.",
+  "notesDiscardConfirm": "நிராகரி",
+  "notesKeepEditing": "திருத்துவதைத் தொடர்",
 
   "sessionComplete": "அமர்வு முடிந்தது",
   "sessionTitle": "அமர்வு",

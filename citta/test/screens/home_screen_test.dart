@@ -13,7 +13,9 @@ import 'package:citta/models/audio_source.dart';
 import 'package:citta/models/config_model.dart';
 import 'package:citta/models/timer_mode.dart';
 import 'package:citta/providers/app_state.dart';
+import 'package:citta/models/session_model.dart';
 import 'package:citta/screens/home_screen.dart';
+import 'package:citta/screens/notes_screen.dart';
 import 'package:citta/screens/session_complete_screen.dart';
 import 'package:citta/services/audio_service.dart';
 import 'package:citta/services/quote_service.dart';
@@ -60,6 +62,92 @@ class _ThrowOnceClearStorageService extends StorageService {
       throw Exception('simulated transient clear failure');
     }
     return super.clearInProgressSession();
+  }
+}
+
+/// Fails every [saveSessions] call, simulating a session write that never
+/// lands (disk full, I/O error), and records that one was attempted.
+class _FailingSaveStorageService extends StorageService {
+  _FailingSaveStorageService(super.basePath) : super.withBasePath();
+  int saveAttempts = 0;
+
+  @override
+  Future<void> saveSessions(List<SessionModel> sessions) async {
+    saveAttempts++;
+    throw Exception('simulated session write failure');
+  }
+}
+
+/// Fails the first [failures] [saveSessions] calls, then behaves normally —
+/// a session write that fails once (or twice) and then works on a retry.
+class _FailFirstSavesStorageService extends StorageService {
+  _FailFirstSavesStorageService(super.basePath, {required this.failures})
+      : super.withBasePath();
+  int failures;
+  int attempts = 0;
+
+  @override
+  Future<void> saveSessions(List<SessionModel> sessions) async {
+    attempts++;
+    if (failures > 0) {
+      failures--;
+      throw Exception('simulated session write failure');
+    }
+    return super.saveSessions(sessions);
+  }
+}
+
+/// Holds the next [clearInProgressSession] call until [gate] completes — a
+/// slow marker clear.
+class _GatedClearStorageService extends StorageService {
+  _GatedClearStorageService(super.basePath) : super.withBasePath();
+  Completer<void>? gate;
+
+  @override
+  Future<void> clearInProgressSession() async {
+    final pending = gate;
+    if (pending != null) {
+      gate = null;
+      await pending.future;
+    }
+    return super.clearInProgressSession();
+  }
+}
+
+/// Holds the next [saveSessions] call until [gate] completes, then fails it
+/// if [failHeld] is set — a slow store that ends in a failure.
+class _GatedFailingSaveStorageService extends StorageService {
+  _GatedFailingSaveStorageService(super.basePath) : super.withBasePath();
+  Completer<void>? gate;
+  bool failHeld = false;
+  int finishedSaves = 0;
+
+  @override
+  Future<void> saveSessions(List<SessionModel> sessions) async {
+    final pending = gate;
+    if (pending != null) {
+      gate = null;
+      await pending.future;
+      finishedSaves++;
+      if (failHeld) throw Exception('simulated slow failing session write');
+    }
+    return super.saveSessions(sessions);
+  }
+}
+
+/// Holds every [saveSessions] call until [gate] completes, while a gate is
+/// set — stands in for a slow session write.
+class _GatedSaveStorageService extends StorageService {
+  _GatedSaveStorageService(super.basePath) : super.withBasePath();
+  Completer<void>? gate;
+  int completedSaves = 0;
+
+  @override
+  Future<void> saveSessions(List<SessionModel> sessions) async {
+    final pending = gate;
+    if (pending != null) await pending.future;
+    await super.saveSessions(sessions);
+    completedSaves++;
   }
 }
 
@@ -842,5 +930,589 @@ void main() {
 
       expect(music.isPlaying, isFalse);
     });
+  });
+
+  // Issue #218: a finished session used to be written only by Save or Skip
+  // on Session Notes, so Back there, or Android killing the app while it was
+  // open, lost the session. It is now stored as soon as the sit ends.
+  group('HomeScreen – a finished session is stored before Session Notes '
+      '(issue #218)', () {
+    late Directory tmpDir;
+    late AppState appState;
+    late String markerPath;
+
+    setUp(() async {
+      tmpDir = Directory.systemTemp.createTempSync('citta_home_test_');
+      appState = await _makeAndInit(tmpDir.path);
+      markerPath = '${tmpDir.path}/in_progress_session.json';
+    });
+
+    tearDown(() => tmpDir.deleteSync(recursive: true));
+
+    /// Begins a session, waits for its marker, then stops it. Returns the
+    /// finished session SessionCompleteScreen was given.
+    Future<SessionModel> beginAndStop(WidgetTester tester) async {
+      await tester.pumpWidget(_testApp(appState));
+      await tester.pump();
+      await tester.tap(find.text('Begin'));
+      await tester.pump(const Duration(seconds: 2));
+      await _expectMarkerWritten(tester, markerPath);
+
+      await tester.tap(find.byIcon(Icons.stop_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350)); // push animation
+      return tester
+          .widget<SessionCompleteScreen>(find.byType(SessionCompleteScreen))
+          .session;
+    }
+
+    /// Moves past SessionCompleteScreen's auto-advance onto Session Notes.
+    Future<void> advanceToNotes(WidgetTester tester) async {
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(find.byType(NotesScreen), findsOneWidget);
+    }
+
+    testWidgets(
+      '20. stopping a session stores it before Save or Skip is pressed',
+      (tester) async {
+        final session = await beginAndStop(tester);
+
+        await _waitForCondition(
+          tester,
+          () => appState.sessions.any((s) => s.id == session.id),
+        );
+
+        expect(find.byType(SessionCompleteScreen), findsOneWidget,
+            reason: 'checked while the user has not reached Save or Skip');
+        expect(appState.sessions.where((s) => s.id == session.id),
+            hasLength(1));
+        final onDisk = await tester.runAsync(
+          () => StorageService.withBasePath(tmpDir.path).loadSessions(),
+        );
+        expect(onDisk!.where((s) => s.id == session.id), hasLength(1),
+            reason: 'the finished session must be written to disk, not only '
+                'held in memory');
+
+        await _expectMarkerCleared(tester, markerPath);
+        await tester.pump(const Duration(seconds: 4));
+      },
+    );
+
+    testWidgets(
+      '21. the app being killed while Session Notes is open keeps the '
+      'session, stored once',
+      (tester) async {
+        final session = await beginAndStop(tester);
+        await advanceToNotes(tester);
+        await _expectMarkerCleared(tester, markerPath);
+        await _waitForCondition(
+          tester,
+          () => appState.sessions.any((s) => s.id == session.id),
+        );
+
+        // A fresh launch on the same files stands in for the process dying
+        // here: anything only held by the notes screen is gone.
+        final relaunched =
+            await tester.runAsync(() => _makeAndInit(tmpDir.path));
+
+        expect(relaunched!.sessions.where((s) => s.id == session.id),
+            hasLength(1),
+            reason: 'the session must survive a kill on Session Notes, and '
+                'start-up recovery must not add a second copy');
+      },
+    );
+
+    testWidgets(
+      '22. Back on Session Notes returns home and keeps the session once, '
+      'without notes',
+      (tester) async {
+        final session = await beginAndStop(tester);
+        await advanceToNotes(tester);
+
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+
+        expect(find.byType(NotesScreen), findsNothing);
+        expect(find.text('Begin'), findsOneWidget);
+        await _waitForCondition(
+          tester,
+          () => appState.sessions.any((s) => s.id == session.id),
+        );
+        final kept = appState.sessions.where((s) => s.id == session.id);
+        expect(kept, hasLength(1));
+        expect(kept.single.notes, isNull);
+
+        await _expectMarkerCleared(tester, markerPath);
+      },
+    );
+  });
+
+  group('HomeScreen – a session write that fails keeps the marker '
+      '(issue #218)', () {
+    late Directory tmpDir;
+    late _FailingSaveStorageService storage;
+    late AppState appState;
+    late String markerPath;
+
+    setUp(() async {
+      tmpDir = Directory.systemTemp.createTempSync('citta_home_test_');
+      markerPath = '${tmpDir.path}/in_progress_session.json';
+      storage = _FailingSaveStorageService(tmpDir.path);
+      appState = await _makeAndInitWithStorage(storage);
+    });
+
+    tearDown(() => tmpDir.deleteSync(recursive: true));
+
+    testWidgets(
+      '29. if storing the finished session fails, its marker records the final '
+      'duration and how it ended, so recovery rebuilds it as it finished',
+      (tester) async {
+        await tester.pumpWidget(_testApp(appState));
+        await tester.pump();
+        await tester.tap(find.text('Begin'));
+        await tester.pump();
+        // Only the start marker (elapsed 0) is written: no checkpoint yet.
+        final start =
+            await _waitForMarker(tester, markerPath, (data) => data != null);
+        expect(start!['elapsedSeconds'], 0);
+        await tester.pump(const Duration(seconds: 5));
+
+        await tester.tap(find.byIcon(Icons.stop_rounded));
+        await tester.pump();
+
+        final ended = await _waitForMarker(
+          tester,
+          markerPath,
+          (data) => data != null && data.containsKey('completedFully'),
+        );
+        expect(ended, isNotNull,
+            reason: 'the kept marker must say the session ended');
+        expect(ended!['id'], start['id']);
+        expect(ended['elapsedSeconds'], greaterThanOrEqualTo(5),
+            reason: 'recovery must not rebuild it from the start marker, '
+                'whose 0 seconds it would drop');
+        expect(ended['completedFully'], isFalse,
+            reason: 'a countdown stopped early did not complete');
+        expect(ended['endDate'], isNotNull);
+
+        // A relaunch whose storage works recovers it as it ended.
+        final relaunched =
+            await tester.runAsync(() => _makeAndInit(tmpDir.path));
+        final recovered =
+            relaunched!.sessions.where((s) => s.id == start['id']);
+        expect(recovered, hasLength(1));
+        expect(recovered.single.duration, greaterThanOrEqualTo(5));
+
+        await tester.pump(const Duration(seconds: 4));
+      },
+    );
+
+    testWidgets(
+      '23. if storing the finished session fails, the in-progress marker '
+      'stays so start-up recovery can still bring it back',
+      (tester) async {
+        await tester.pumpWidget(_testApp(appState));
+        await tester.pump();
+        await tester.tap(find.text('Begin'));
+        await tester.pump(const Duration(seconds: 2));
+        await _expectMarkerWritten(tester, markerPath);
+
+        await tester.tap(find.byIcon(Icons.stop_rounded));
+        await tester.pump();
+
+        await _waitForCondition(tester, () => storage.saveAttempts > 0);
+        expect(storage.saveAttempts, greaterThan(0),
+            reason: 'stopping must try to store the session right away');
+        // Give a wrongly-ordered clear time to land before checking.
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await tester.pump();
+
+        final marker = await tester.runAsync(() => _readMarkerFile(markerPath));
+        expect(marker, isNotNull,
+            reason: 'the marker is the only copy of the session left, so it '
+                'must not be cleared when the session write failed');
+
+        await tester.pump(const Duration(seconds: 4));
+      },
+    );
+  });
+
+  group('HomeScreen – a slow session write and the next session\'s marker '
+      '(issue #218 codex review)', () {
+    late Directory tmpDir;
+    late _GatedSaveStorageService storage;
+    late AppState appState;
+    late String markerPath;
+
+    setUp(() async {
+      tmpDir = Directory.systemTemp.createTempSync('citta_home_test_');
+      markerPath = '${tmpDir.path}/in_progress_session.json';
+      storage = _GatedSaveStorageService(tmpDir.path);
+      appState = await _makeAndInitWithStorage(storage);
+    });
+
+    tearDown(() => tmpDir.deleteSync(recursive: true));
+
+    testWidgets(
+      '24. a slow write of a finished session does not clear the marker of '
+      'a session started after it',
+      (tester) async {
+        await tester.pumpWidget(_testApp(appState));
+        await tester.pump();
+
+        // Session 1 starts, then ends while its session write is held.
+        await tester.tap(find.text('Begin'));
+        await tester.pump(const Duration(seconds: 2));
+        final first = await _waitForMarker(
+          tester,
+          markerPath,
+          (data) => data != null,
+        );
+        final firstId = first!['id'];
+        final gate = Completer<void>();
+        storage.gate = gate;
+        await tester.tap(find.byIcon(Icons.stop_rounded));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+
+        // Back out of Session Complete and start session 2 at once.
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Begin'), findsOneWidget);
+        await tester.tap(find.text('Begin'));
+        await tester.pump(const Duration(seconds: 2));
+
+        // Session 2's marker waits for session 1's store to settle: until
+        // then, the marker may be the only copy of session 1 (a deliberate
+        // trade-off, see HomeScreen._previousSessionSettled). Polls for a
+        // while, so a marker write that wrongly goes ahead would land.
+        await _waitForMarker(
+          tester,
+          markerPath,
+          (data) => data != null && data['id'] != firstId,
+          timeout: const Duration(seconds: 1),
+        );
+        final whileHeld =
+            await tester.runAsync(() => _readMarkerFile(markerPath));
+        expect(whileHeld?['id'], firstId,
+            reason: 'session 1\'s marker must stay while its store is '
+                'still in progress');
+
+        // Session 1's write now lands.
+        final savesBefore = storage.completedSaves;
+        gate.complete();
+        await _waitForCondition(
+          tester,
+          () => storage.completedSaves > savesBefore,
+        );
+
+        final second = await _waitForMarker(
+          tester,
+          markerPath,
+          (data) => data != null && data['id'] != firstId,
+        );
+        // Give a wrongly-ordered clear time to land before checking again.
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await tester.pump();
+        final after =
+            await tester.runAsync(() => _readMarkerFile(markerPath));
+
+        expect(second, isNotNull,
+            reason: 'session 2 must have written its own marker');
+        expect(after, isNotNull,
+            reason: 'session 1\'s late clear must not delete the marker of '
+                'session 2, which is still running');
+        expect(after!['id'], second!['id']);
+        expect(appState.sessions.where((s) => s.id == firstId), hasLength(1));
+      },
+    );
+  });
+
+  group('HomeScreen – retrying a session whose first store failed '
+      '(issue #218 code review)', () {
+    late Directory tmpDir;
+    late String markerPath;
+    late _FailFirstSavesStorageService storage;
+    late AppState appState;
+
+    // Storage I/O stays in setUp (see _makeAndInit); each test sets how many
+    // session writes fail.
+    setUp(() async {
+      tmpDir = Directory.systemTemp.createTempSync('citta_home_test_');
+      markerPath = '${tmpDir.path}/in_progress_session.json';
+      storage = _FailFirstSavesStorageService(tmpDir.path, failures: 0);
+      appState = await _makeAndInitWithStorage(storage);
+    });
+
+    tearDown(() => tmpDir.deleteSync(recursive: true));
+
+    Future<String> beginAndStop(WidgetTester tester) async {
+      await tester.pumpWidget(_testApp(appState));
+      await tester.pump();
+      await tester.tap(find.text('Begin'));
+      await tester.pump(const Duration(seconds: 2));
+      final marker =
+          await _waitForMarker(tester, markerPath, (data) => data != null);
+      await tester.tap(find.byIcon(Icons.stop_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      return marker!['id'] as String;
+    }
+
+    testWidgets(
+      '25. Back on Session Complete retries a failed store, then clears the '
+      'marker',
+      (tester) async {
+        storage.failures = 1;
+        final id = await beginAndStop(tester);
+        await _waitForCondition(tester, () => storage.attempts >= 1);
+
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        await _waitForCondition(
+          tester,
+          () => appState.sessions.any((s) => s.id == id),
+        );
+
+        expect(appState.sessions.where((s) => s.id == id), hasLength(1),
+            reason: 'leaving Session Complete must retry the failed store; '
+                'otherwise the next session\'s marker replaces the only copy');
+        await _expectMarkerCleared(tester, markerPath);
+      },
+    );
+
+    testWidgets(
+      '26. once Session Notes stores a session whose earlier stores failed, '
+      'its kept marker is cleared',
+      (tester) async {
+        // Fails the store when the sit ends and the retry when Session Notes
+        // opens; Skip's write is the first to land.
+        storage.failures = 2;
+        final id = await beginAndStop(tester);
+
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pumpAndSettle();
+        expect(find.byType(NotesScreen), findsOneWidget);
+        await _waitForCondition(tester, () => storage.attempts >= 2);
+        expect(appState.sessions.where((s) => s.id == id), isEmpty);
+
+        await tester.tap(find.text('Skip'));
+        await tester.pump();
+        await _waitForCondition(
+          tester,
+          () => appState.sessions.any((s) => s.id == id),
+        );
+
+        expect(appState.sessions.where((s) => s.id == id), hasLength(1));
+        await _expectMarkerCleared(tester, markerPath);
+      },
+    );
+
+    testWidgets(
+      '27. starting the next session stores a finished session whose stores '
+      'failed before its marker is replaced',
+      (tester) async {
+        // Fails the store when the sit ends and the retry on Back.
+        storage.failures = 2;
+        final firstId = await beginAndStop(tester);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await _waitForCondition(tester, () => storage.attempts >= 2);
+        expect(appState.sessions.where((s) => s.id == firstId), isEmpty);
+
+        await tester.tap(find.text('Begin'));
+        await tester.pump();
+        await _waitForCondition(
+          tester,
+          () => appState.sessions.any((s) => s.id == firstId),
+        );
+        final second = await _waitForMarker(
+          tester,
+          markerPath,
+          (data) => data != null && data['id'] != firstId,
+        );
+
+        expect(appState.sessions.where((s) => s.id == firstId), hasLength(1),
+            reason: 'the next session\'s marker replaces the only copy of '
+                'the finished session, so it must be stored first');
+        expect(second?['id'], isNot(firstId));
+      },
+    );
+
+    testWidgets(
+      '28. a session stored by Session Notes after failed stores, then '
+      'deleted, does not come back when the next session starts',
+      (tester) async {
+        // Fails the store when the sit ends and the retry when Notes opens.
+        storage.failures = 2;
+        final id = await beginAndStop(tester);
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pumpAndSettle();
+        await _waitForCondition(tester, () => storage.attempts >= 2);
+
+        await tester.tap(find.text('Skip'));
+        await tester.pump();
+        await _waitForCondition(
+          tester,
+          () => appState.sessions.any((s) => s.id == id),
+        );
+        await _expectMarkerCleared(tester, markerPath);
+        await tester.pumpAndSettle();
+
+        await tester.runAsync(() => appState.deleteSessions([id]));
+        expect(appState.sessions.where((s) => s.id == id), isEmpty);
+
+        await tester.tap(find.text('Begin'));
+        await tester.pump();
+        await _waitForMarker(
+          tester,
+          markerPath,
+          (data) => data != null && data['id'] != id,
+        );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await tester.pump();
+
+        expect(appState.sessions.where((s) => s.id == id), isEmpty,
+            reason: 'a deleted session must not be stored again by a retry');
+      },
+    );
+  });
+
+  group('HomeScreen – a slow store that fails after the next session has '
+      'started (issue #218 code review)', () {
+    late Directory tmpDir;
+    late _GatedFailingSaveStorageService storage;
+    late AppState appState;
+    late String markerPath;
+
+    setUp(() async {
+      tmpDir = Directory.systemTemp.createTempSync('citta_home_test_');
+      markerPath = '${tmpDir.path}/in_progress_session.json';
+      storage = _GatedFailingSaveStorageService(tmpDir.path);
+      appState = await _makeAndInitWithStorage(storage);
+    });
+
+    tearDown(() => tmpDir.deleteSync(recursive: true));
+
+    testWidgets(
+      '30. the ended session is kept, then stored, even if its store fails '
+      'only after the next session has started',
+      (tester) async {
+        await tester.pumpWidget(_testApp(appState));
+        await tester.pump();
+        await tester.tap(find.text('Begin'));
+        await tester.pump(const Duration(seconds: 2));
+        final first =
+            await _waitForMarker(tester, markerPath, (data) => data != null);
+        final firstId = first!['id'];
+
+        final gate = Completer<void>();
+        storage
+          ..gate = gate
+          ..failHeld = true;
+        await tester.tap(find.byIcon(Icons.stop_rounded));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+
+        // Leave Session Complete and start the next session while the
+        // first session's store is still pending.
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Begin'));
+        await tester.pump(const Duration(seconds: 2));
+
+        // Now the first store fails. Its retry (no gate any more) works.
+        gate.complete();
+        await _waitForCondition(
+          tester,
+          () => appState.sessions.any((s) => s.id == firstId),
+        );
+        final second = await _waitForMarker(
+          tester,
+          markerPath,
+          (data) => data != null && data['id'] != firstId,
+        );
+
+        expect(appState.sessions.where((s) => s.id == firstId), hasLength(1),
+            reason: 'a single failed store must not lose the session because '
+                'the next session\'s marker replaced its marker first');
+        expect(second?['id'], isNot(firstId),
+            reason: 'the next session must get its marker once the first '
+                'session\'s store has settled');
+      },
+    );
+  });
+
+  group('HomeScreen – a session that ends while the previous one is still '
+      'settling (issue #218 code review)', () {
+    late Directory tmpDir;
+    late _GatedClearStorageService storage;
+    late AppState appState;
+    late String markerPath;
+
+    setUp(() async {
+      tmpDir = Directory.systemTemp.createTempSync('citta_home_test_');
+      markerPath = '${tmpDir.path}/in_progress_session.json';
+      storage = _GatedClearStorageService(tmpDir.path);
+      appState = await _makeAndInitWithStorage(storage);
+    });
+
+    tearDown(() => tmpDir.deleteSync(recursive: true));
+
+    testWidgets(
+      '31. a short session ended while the previous marker clear is slow '
+      'leaves no stale marker behind',
+      (tester) async {
+        await tester.pumpWidget(_testApp(appState));
+        await tester.pump();
+
+        // Session 1: its marker clear is held.
+        await tester.tap(find.text('Begin'));
+        await tester.pump(const Duration(seconds: 2));
+        await _expectMarkerWritten(tester, markerPath);
+        final gate = Completer<void>();
+        storage.gate = gate;
+        await tester.tap(find.byIcon(Icons.stop_rounded));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        // Session 2 starts and ends while session 1 is still settling.
+        await tester.tap(find.text('Begin'));
+        await tester.pump(const Duration(seconds: 2));
+        await tester.tap(find.byIcon(Icons.stop_rounded));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        await _waitForCondition(tester, () => appState.sessions.length == 2);
+        expect(appState.sessions, hasLength(2));
+
+        gate.complete();
+        // Let every queued marker op (session 1's clear, session 2's held
+        // saves and its clear) run to the end.
+        final until = DateTime.now().add(const Duration(milliseconds: 1500));
+        while (DateTime.now().isBefore(until)) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump();
+        }
+        final marker =
+            await tester.runAsync(() => _readMarkerFile(markerPath));
+
+        expect(marker, isNull,
+            reason: 'session 2 is stored, so its marker must not be left on '
+                'disk, where recovery would bring it back after a delete');
+        await tester.pump(const Duration(seconds: 4));
+      },
+    );
   });
 }

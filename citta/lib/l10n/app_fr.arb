@@ -140,6 +140,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "notesTags": "Étiquettes",
+  "notesDiscardMessage": "Abandonner votre note et vos étiquettes ? La séance elle-même reste enregistrée.",
+  "notesDiscardConfirm": "Abandonner",
+  "notesKeepEditing": "Continuer la saisie",
 
   "sessionComplete": "Séance terminée",
   "sessionTitle": "Séance",

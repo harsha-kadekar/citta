@@ -447,6 +447,16 @@ class AppLocalizationsGu extends AppLocalizations {
   String get notesTags => 'ટૅગ્સ';
 
   @override
+  String get notesDiscardMessage =>
+      'તમારી નોંધ અને ટૅગ્સ કાઢી નાખવા છે? સત્ર પોતે સાચવેલું જ રહેશે.';
+
+  @override
+  String get notesDiscardConfirm => 'કાઢી નાખો';
+
+  @override
+  String get notesKeepEditing => 'ફેરફાર ચાલુ રાખો';
+
+  @override
   String get sessionComplete => 'સત્ર પૂર્ણ';
 
   @override

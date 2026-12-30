@@ -417,6 +417,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get notesTags => '标签';
 
   @override
+  String get notesDiscardMessage => '要丢弃笔记和标签吗？会话本身仍会保留。';
+
+  @override
+  String get notesDiscardConfirm => '丢弃';
+
+  @override
+  String get notesKeepEditing => '继续编辑';
+
+  @override
   String get sessionComplete => '会话完成';
 
   @override

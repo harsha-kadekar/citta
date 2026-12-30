@@ -433,6 +433,16 @@ class AppLocalizationsKn extends AppLocalizations {
   String get notesTags => 'ಟ್ಯಾಗ್‌ಗಳು';
 
   @override
+  String get notesDiscardMessage =>
+      'ನಿಮ್ಮ ಟಿಪ್ಪಣಿ ಮತ್ತು ಟ್ಯಾಗ್‌ಗಳನ್ನು ತ್ಯಜಿಸಬೇಕೇ? ಸೆಷನ್ ಮಾತ್ರ ಉಳಿಸಿದಂತೆಯೇ ಇರುತ್ತದೆ.';
+
+  @override
+  String get notesDiscardConfirm => 'ತ್ಯಜಿಸಿ';
+
+  @override
+  String get notesKeepEditing => 'ಸಂಪಾದನೆ ಮುಂದುವರಿಸಿ';
+
+  @override
   String get sessionComplete => 'ಸೆಷನ್ ಪೂರ್ಣ';
 
   @override

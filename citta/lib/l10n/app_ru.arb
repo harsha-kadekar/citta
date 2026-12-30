@@ -140,6 +140,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "notesTags": "Теги",
+  "notesDiscardMessage": "Не сохранять заметку и теги? Сама сессия останется сохранённой.",
+  "notesDiscardConfirm": "Не сохранять",
+  "notesKeepEditing": "Продолжить",
 
   "sessionComplete": "Сессия завершена",
   "sessionTitle": "Сессия",

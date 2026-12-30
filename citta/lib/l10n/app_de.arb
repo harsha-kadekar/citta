@@ -140,6 +140,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "notesTags": "Tags",
+  "notesDiscardMessage": "Notiz und Tags verwerfen? Die Sitzung selbst bleibt gespeichert.",
+  "notesDiscardConfirm": "Verwerfen",
+  "notesKeepEditing": "Weiter bearbeiten",
 
   "sessionComplete": "Sitzung abgeschlossen",
   "sessionTitle": "Sitzung",

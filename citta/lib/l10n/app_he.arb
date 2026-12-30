@@ -140,6 +140,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "notesTags": "תגיות",
+  "notesDiscardMessage": "למחוק את ההערה והתגיות? המפגש עצמו נשאר שמור.",
+  "notesDiscardConfirm": "מחק",
+  "notesKeepEditing": "המשך לערוך",
 
   "sessionComplete": "המפגש הסתיים",
   "sessionTitle": "מפגש",

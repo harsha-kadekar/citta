@@ -140,6 +140,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "notesTags": "Etichette",
+  "notesDiscardMessage": "Scartare la nota e le etichette? La sessione resta comunque salvata.",
+  "notesDiscardConfirm": "Scarta",
+  "notesKeepEditing": "Continua a modificare",
 
   "sessionComplete": "Sessione completata",
   "sessionTitle": "Sessione",

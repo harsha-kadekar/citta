@@ -430,6 +430,16 @@ class AppLocalizationsHe extends AppLocalizations {
   String get notesTags => 'תגיות';
 
   @override
+  String get notesDiscardMessage =>
+      'למחוק את ההערה והתגיות? המפגש עצמו נשאר שמור.';
+
+  @override
+  String get notesDiscardConfirm => 'מחק';
+
+  @override
+  String get notesKeepEditing => 'המשך לערוך';
+
+  @override
   String get sessionComplete => 'המפגש הסתיים';
 
   @override

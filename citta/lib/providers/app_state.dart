@@ -13,6 +13,7 @@ import 'app_bootstrapper.dart';
 import 'config_controller.dart';
 import 'import_activity_tracker.dart';
 import 'import_coordinator.dart';
+import 'session_recovery_service.dart' show sessionFromMarker;
 import 'session_repository.dart';
 
 /// Thin `ChangeNotifier` facade over the app's persisted state. Bootstrap,
@@ -136,6 +137,18 @@ class AppState extends ChangeNotifier {
 
   // --- In-Progress Session ---
 
+  // Serializes every marker save and clear made through AppState, whoever
+  // the caller is (HomeScreen's checkpoints, NotesScreen's clear after it
+  // stores a session; issue #218), so a fire-and-forget clear can never run
+  // alongside a save's multi-step atomic write on the same file.
+  Future<void> _markerOps = Future.value();
+
+  Future<T> _serializeMarkerOp<T>(Future<T> Function() op) {
+    final result = _markerOps.then((_) => op());
+    _markerOps = result.then((_) {}, onError: (Object _) {});
+    return result;
+  }
+
   Future<void> saveInProgressSession({
     required String id,
     required DateTime startDate,
@@ -143,16 +156,68 @@ class AppState extends ChangeNotifier {
     required TimerMode timerMode,
     required int targetDuration,
   }) =>
-      storageService.saveInProgressSession(
-        id: id,
-        startDate: startDate,
-        elapsedSeconds: elapsedSeconds,
-        timerMode: timerMode.toStorageString(),
-        targetDuration: targetDuration,
-      );
+      _serializeMarkerOp(() => storageService.saveInProgressSession(
+            id: id,
+            startDate: startDate,
+            elapsedSeconds: elapsedSeconds,
+            timerMode: timerMode.toStorageString(),
+            targetDuration: targetDuration,
+          ));
+
+  /// For a session that ended but could not be stored (issue #218): writes
+  /// its marker with the final duration, how it finished and when, so
+  /// recovery rebuilds it as it ended rather than from the last checkpoint.
+  /// Also writes it if no marker is on disk (e.g. the start marker's save
+  /// failed), since it is then the only copy. Leaves a marker that belongs
+  /// to another session alone.
+  Future<void> markInProgressSessionFinished(
+    SessionModel session, {
+    required DateTime startDate,
+    required int targetDuration,
+  }) =>
+      _serializeMarkerOp(() async {
+        final data = await storageService.loadInProgressSession();
+        if (data != null && data['id'] != session.id) return;
+        await storageService.saveInProgressSession(
+          id: session.id,
+          startDate: startDate,
+          elapsedSeconds: session.duration,
+          timerMode: session.timerMode.toStorageString(),
+          targetDuration: targetDuration,
+          completedFully: session.completedFully,
+          endDate: session.date,
+        );
+      });
+
+  /// Stores a session left in the marker by a store that failed when it
+  /// ended (see [markInProgressSessionFinished]), then clears the marker.
+  /// A no-op when the marker is absent or belongs to a session still
+  /// running. If the store fails again the marker is kept.
+  Future<void> storeFinishedInProgressSession() =>
+      _serializeMarkerOp(() async {
+        final data = await storageService.loadInProgressSession();
+        if (data == null || !data.containsKey('completedFully')) return;
+        final session = sessionFromMarker(data);
+        if (session != null) {
+          await _sessionRepository.addIfAbsent(session);
+          notifyListeners();
+        }
+        await storageService.clearInProgressSession();
+      });
 
   Future<void> clearInProgressSession() =>
-      storageService.clearInProgressSession();
+      _serializeMarkerOp(storageService.clearInProgressSession);
+
+  /// Clears the in-progress marker only if it belongs to [sessionId], so a
+  /// late clear for a finished session can never delete the marker of a
+  /// session started after it.
+  Future<void> clearInProgressSessionFor(String sessionId) =>
+      _serializeMarkerOp(() async {
+        final data = await storageService.loadInProgressSession();
+        if (data != null && data['id'] == sessionId) {
+          await storageService.clearInProgressSession();
+        }
+      });
 
   // --- Config ---
 
@@ -199,6 +264,20 @@ class AppState extends ChangeNotifier {
 
   Future<void> addSession(SessionModel session) async {
     await _sessionRepository.add(session);
+    notifyListeners();
+  }
+
+  /// Stores [session] unless one with its id is already stored; see
+  /// [SessionRepository.addIfAbsent].
+  Future<void> addSessionIfAbsent(SessionModel session) async {
+    await _sessionRepository.addIfAbsent(session);
+    notifyListeners();
+  }
+
+  /// Replaces the stored session with [session]'s id, or adds it; see
+  /// [SessionRepository.upsert].
+  Future<void> upsertSession(SessionModel session) async {
+    await _sessionRepository.upsert(session);
     notifyListeners();
   }
 

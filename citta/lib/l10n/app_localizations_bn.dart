@@ -431,6 +431,16 @@ class AppLocalizationsBn extends AppLocalizations {
   String get notesTags => 'ট্যাগ';
 
   @override
+  String get notesDiscardMessage =>
+      'আপনার নোট ও ট্যাগ বাদ দেবেন? সেশনটি নিজে সংরক্ষিতই থাকবে।';
+
+  @override
+  String get notesDiscardConfirm => 'বাদ দিন';
+
+  @override
+  String get notesKeepEditing => 'সম্পাদনা চালিয়ে যান';
+
+  @override
   String get sessionComplete => 'সেশন সম্পূর্ণ';
 
   @override

@@ -140,6 +140,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "notesTags": "ಟ್ಯಾಗ್‌ಗಳು",
+  "notesDiscardMessage": "ನಿಮ್ಮ ಟಿಪ್ಪಣಿ ಮತ್ತು ಟ್ಯಾಗ್‌ಗಳನ್ನು ತ್ಯಜಿಸಬೇಕೇ? ಸೆಷನ್ ಮಾತ್ರ ಉಳಿಸಿದಂತೆಯೇ ಇರುತ್ತದೆ.",
+  "notesDiscardConfirm": "ತ್ಯಜಿಸಿ",
+  "notesKeepEditing": "ಸಂಪಾದನೆ ಮುಂದುವರಿಸಿ",
 
   "sessionComplete": "ಸೆಷನ್ ಪೂರ್ಣ",
   "sessionTitle": "ಸೆಷನ್",

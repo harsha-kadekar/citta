@@ -869,6 +869,8 @@ class StorageService {
     required int elapsedSeconds,
     required String timerMode,
     required int targetDuration,
+    bool? completedFully,
+    DateTime? endDate,
   }) async {
     final path = await _inProgressPath;
     final json = {
@@ -877,6 +879,10 @@ class StorageService {
       'elapsedSeconds': elapsedSeconds,
       'timerMode': timerMode,
       'targetDuration': targetDuration,
+      // Set only for a session that has ended but could not be stored
+      // (issue #218), so recovery rebuilds it as it finished.
+      if (completedFully != null) 'completedFully': completedFully,
+      if (endDate != null) 'endDate': endDate.toUtc().toIso8601String(),
     };
     final content = const JsonEncoder.withIndent('  ').convert(json);
     await _atomicWrite(path, content);

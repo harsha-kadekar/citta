@@ -431,6 +431,16 @@ class AppLocalizationsPa extends AppLocalizations {
   String get notesTags => 'ਟੈਗ';
 
   @override
+  String get notesDiscardMessage =>
+      'ਕੀ ਆਪਣਾ ਨੋਟ ਅਤੇ ਟੈਗ ਛੱਡ ਦੇਣੇ ਹਨ? ਸੈਸ਼ਨ ਆਪਣੇ ਆਪ ਵਿੱਚ ਸੰਭਾਲਿਆ ਰਹੇਗਾ।';
+
+  @override
+  String get notesDiscardConfirm => 'ਛੱਡ ਦਿਓ';
+
+  @override
+  String get notesKeepEditing => 'ਸੋਧਣਾ ਜਾਰੀ ਰੱਖੋ';
+
+  @override
   String get sessionComplete => 'ਸੈਸ਼ਨ ਪੂਰਾ';
 
   @override

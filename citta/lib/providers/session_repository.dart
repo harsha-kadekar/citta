@@ -62,6 +62,40 @@ class SessionRepository {
     _refreshDerivedData();
   }
 
+  /// Stores [session] unless a session with its id is already stored, in
+  /// which case the stored copy (and any notes or tags on it) is left as is.
+  /// Used when a sit ends, so the session is kept before the notes screen
+  /// opens, without ever overwriting what that screen has already saved.
+  Future<void> addIfAbsent(SessionModel session) async {
+    _sessions = List.unmodifiable(await storageService.runExclusive(() async {
+      final current = await storageService.loadSessions();
+      if (current.any((s) => s.id == session.id)) return current;
+      final updated = [...current, session];
+      await storageService.saveSessions(updated);
+      return updated;
+    }));
+    _refreshDerivedData();
+  }
+
+  /// Replaces the stored session that has [session]'s id, or appends
+  /// [session] if none has. Used by the notes screen to add notes and tags
+  /// to the session stored when the sit ended, without a second copy.
+  Future<void> upsert(SessionModel session) async {
+    _sessions = List.unmodifiable(await storageService.runExclusive(() async {
+      final current = await storageService.loadSessions();
+      final index = current.indexWhere((s) => s.id == session.id);
+      final updated = [...current];
+      if (index == -1) {
+        updated.add(session);
+      } else {
+        updated[index] = session;
+      }
+      await storageService.saveSessions(updated);
+      return updated;
+    }));
+    _refreshDerivedData();
+  }
+
   Future<void> delete(Iterable<String> sessionIds) async {
     final idsToDelete = sessionIds.toSet();
     _sessions = List.unmodifiable(await storageService.runExclusive(() async {

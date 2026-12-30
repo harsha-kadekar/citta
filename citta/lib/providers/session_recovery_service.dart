@@ -28,16 +28,9 @@ class SessionRecoveryService {
 
     var sessions = existingSessions;
     try {
-      final id = data['id'] as String;
-      final elapsed = data['elapsedSeconds'] as int? ?? 0;
-      if (!existingSessions.any((s) => s.id == id) && elapsed > 0) {
-        final session = SessionModel(
-          id: id,
-          date: DateTime.parse(data['startDate'] as String),
-          duration: elapsed,
-          timerMode: TimerModeStorage.fromStorageString(data['timerMode'] as String?),
-          completedFully: false,
-        );
+      final session = sessionFromMarker(data);
+      if (session != null &&
+          !existingSessions.any((s) => s.id == session.id)) {
         sessions = List.unmodifiable([...existingSessions, session]);
         await storageService.runExclusive(
           () => storageService.saveSessions(sessions),
@@ -50,4 +43,22 @@ class SessionRecoveryService {
 
     return sessions;
   }
+}
+
+/// Builds the session an in-progress marker describes, or null if it never
+/// got past zero seconds. A marker for a session that ended but could not be
+/// stored (it has `completedFully`, issue #218) keeps how it finished and its
+/// end time; an interrupted one is incomplete and dated at its start.
+/// Throws if the marker is malformed.
+SessionModel? sessionFromMarker(Map<String, dynamic> data) {
+  final elapsed = data['elapsedSeconds'] as int? ?? 0;
+  if (elapsed <= 0) return null;
+  final endDate = data['endDate'] as String?;
+  return SessionModel(
+    id: data['id'] as String,
+    date: DateTime.parse(endDate ?? data['startDate'] as String),
+    duration: elapsed,
+    timerMode: TimerModeStorage.fromStorageString(data['timerMode'] as String?),
+    completedFully: data['completedFully'] as bool? ?? false,
+  );
 }

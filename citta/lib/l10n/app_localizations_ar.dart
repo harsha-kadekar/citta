@@ -458,6 +458,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get notesTags => 'الوسوم';
 
   @override
+  String get notesDiscardMessage =>
+      'هل تريد تجاهل ملاحظتك والوسوم؟ تبقى الجلسة نفسها محفوظة.';
+
+  @override
+  String get notesDiscardConfirm => 'تجاهل';
+
+  @override
+  String get notesKeepEditing => 'متابعة التحرير';
+
+  @override
   String get sessionComplete => 'اكتملت الجلسة';
 
   @override

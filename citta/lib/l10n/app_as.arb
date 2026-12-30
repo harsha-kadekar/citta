@@ -140,6 +140,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "notesTags": "টেগ",
+  "notesDiscardMessage": "আপোনাৰ টোকা আৰু টেগ পেলাই দিবনে? অধিৱেশনটো নিজে সংৰক্ষিত হৈয়ে থাকিব।",
+  "notesDiscardConfirm": "পেলাই দিয়ক",
+  "notesKeepEditing": "সম্পাদনা কৰি থাকক",
 
   "sessionComplete": "অধিৱেশন সম্পূৰ্ণ",
   "sessionTitle": "অধিৱেশন",

@@ -431,6 +431,16 @@ class AppLocalizationsTe extends AppLocalizations {
   String get notesTags => 'ట్యాగులు';
 
   @override
+  String get notesDiscardMessage =>
+      'మీ నోట్ మరియు ట్యాగులను విస్మరించాలా? సెషన్ మాత్రం సేవ్ చేయబడే ఉంటుంది.';
+
+  @override
+  String get notesDiscardConfirm => 'విస్మరించు';
+
+  @override
+  String get notesKeepEditing => 'సవరణ కొనసాగించు';
+
+  @override
   String get sessionComplete => 'సెషన్ పూర్తి';
 
   @override

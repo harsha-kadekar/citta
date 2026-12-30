@@ -433,6 +433,16 @@ class AppLocalizationsKok extends AppLocalizations {
   String get notesTags => 'टॅग';
 
   @override
+  String get notesDiscardMessage =>
+      'तुमची टिपण आनी टॅग काडून उडोवप? सेशन मात्शें सांबाळून उरतलें.';
+
+  @override
+  String get notesDiscardConfirm => 'काडून उडयात';
+
+  @override
+  String get notesKeepEditing => 'संपादन चालू दवरात';
+
+  @override
   String get sessionComplete => 'सेशन पूर्ण';
 
   @override

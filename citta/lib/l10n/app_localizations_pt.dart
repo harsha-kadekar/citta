@@ -457,6 +457,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get notesTags => 'Etiquetas';
 
   @override
+  String get notesDiscardMessage =>
+      'Descartar sua nota e etiquetas? A sessão em si continua salva.';
+
+  @override
+  String get notesDiscardConfirm => 'Descartar';
+
+  @override
+  String get notesKeepEditing => 'Continuar editando';
+
+  @override
   String get sessionComplete => 'Sessão concluída';
 
   @override
