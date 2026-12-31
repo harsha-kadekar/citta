@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:audio_session/audio_session.dart';
 import 'package:file_picker/file_picker.dart';
@@ -73,9 +74,38 @@ class _FakeAudioSession implements AudioSessionBase {
 // Stubs FilePicker.platform so tests can simulate a user picking a file
 // without touching the real OS file picker.
 class _FakeFilePicker extends FilePicker with MockPlatformInterfaceMixin {
-  _FakeFilePicker(this._resultPath);
+  _FakeFilePicker(this._resultPath,
+      {this.saveResult = '/storage/emulated/0/Download/export.json',
+      this.saveThrows = false});
   final String? _resultPath;
   int clearTemporaryFilesCalls = 0;
+
+  /// What [saveFile] returns: the system save dialog's result, or null when
+  /// the user cancels it.
+  final String? saveResult;
+  final bool saveThrows;
+  int saveFileCalls = 0;
+  String? savedFileName;
+  Uint8List? savedBytes;
+
+  @override
+  Future<String?> saveFile({
+    String? dialogTitle,
+    String? fileName,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Uint8List? bytes,
+    bool lockParentWindow = false,
+  }) async {
+    saveFileCalls++;
+    savedFileName = fileName;
+    savedBytes = bytes;
+    if (saveThrows) {
+      throw PlatformException(code: 'boom', message: 'save failed');
+    }
+    return saveResult;
+  }
 
   @override
   Future<bool?> clearTemporaryFiles() async {
@@ -664,6 +694,9 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Export Data'));
       await settle(tester,
+          () => find.byKey(const Key('exportDestShareButton')).evaluate().isNotEmpty);
+      await tester.tap(find.byKey(const Key('exportDestShareButton')));
+      await settle(tester,
           () => find.byKey(const Key('exportChoosePlainButton')).evaluate().isNotEmpty);
       await tester.tap(find.byKey(const Key('exportChoosePlainButton')));
     }
@@ -719,6 +752,196 @@ void main() {
       await tester.tap(find.text('Cancel'));
       await tester.pump();
       expect(File(importPath).existsSync(), isFalse);
+    });
+  });
+
+  // Issue #223: export can save to a file the user picks, without any other
+  // app, for plain and encrypted exports, and sharing still works.
+  group('DataSection – Save to file (issue #223)', () {
+    late Directory tmpDir;
+    late Directory cacheDir;
+    late PathProviderPlatform originalPathProvider;
+    late FilePicker originalFilePicker;
+    int shareCalls = 0;
+
+    setUp(() async {
+      tmpDir = Directory.systemTemp.createTempSync('citta_settings_test_');
+      cacheDir = Directory('${tmpDir.path}/cache')..createSync();
+      Directory('${tmpDir.path}/data').createSync();
+      originalPathProvider = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = _FakePathProviderPlatform(cacheDir.path);
+      originalFilePicker = FilePicker.platform;
+      shareCalls = 0;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(_shareChannel, (call) async {
+        shareCalls++;
+        return 'dev.fluttercommunity.plus/share/unavailable';
+      });
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(_shareChannel, null);
+      PathProviderPlatform.instance = originalPathProvider;
+      FilePicker.platform = originalFilePicker;
+      tmpDir.deleteSync(recursive: true);
+    });
+
+    Future<AppState> makeState({bool encrypted = false}) async {
+      final appState = await _makeAndInit(
+        '${tmpDir.path}/data',
+        cryptoService: CryptoService(
+          argon2Parallelism: 1,
+          argon2MemoryKiB: 8,
+          argon2Iterations: 1,
+        ),
+      );
+      if (encrypted) {
+        await appState.storageService.enableEncryption(password: 'pw-223');
+      }
+      return appState;
+    }
+
+    Future<void> settle(WidgetTester tester, bool Function() done) async {
+      for (var i = 0; i < 100 && !done(); i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump();
+      }
+      await tester.pump();
+    }
+
+    bool shown(Key key) => find.byKey(key).evaluate().isNotEmpty;
+
+    Future<void> openDestinationDialog(
+        WidgetTester tester, AppState appState) async {
+      await tester.pumpWidget(_wrap(appState, const DataSection()));
+      await tester.pump();
+      await tester.tap(find.text('Export Data'));
+      await settle(tester, () => shown(const Key('exportDestSaveButton')));
+    }
+
+    List<File> cacheFiles() =>
+        cacheDir.listSync(recursive: true).whereType<File>().toList();
+
+    testWidgets('Export offers Save to file and Share', (tester) async {
+      final appState = (await tester.runAsync(makeState))!;
+      await openDestinationDialog(tester, appState);
+      expect(find.text('Save to file'), findsOneWidget);
+      expect(find.text('Share'), findsOneWidget);
+    });
+
+    testWidgets('Save to file writes the plain export through the system '
+        'save dialog, without sharing or a cache file', (tester) async {
+      final picker = _FakeFilePicker(null);
+      FilePicker.platform = picker;
+      final appState = (await tester.runAsync(makeState))!;
+      await openDestinationDialog(tester, appState);
+      await tester.tap(find.byKey(const Key('exportDestSaveButton')));
+      await settle(
+          tester, () => find.text('Export saved').evaluate().isNotEmpty);
+
+      expect(picker.saveFileCalls, 1);
+      expect(picker.savedFileName,
+          matches(RegExp(r'^citta_export_\d{4}-\d{2}-\d{2}\.json$')));
+      final content = utf8.decode(picker.savedBytes!);
+      expect(appState.storageService.isEncryptedExport(content), isFalse);
+      expect(jsonDecode(content), containsPair('version', 1));
+      expect(find.text('Export saved'), findsOneWidget);
+      expect(shareCalls, 0);
+      expect(cacheFiles(), isEmpty);
+    });
+
+    testWidgets('Save to file with encryption on saves the encrypted bundle',
+        (tester) async {
+      final picker = _FakeFilePicker(null);
+      FilePicker.platform = picker;
+      final appState =
+          (await tester.runAsync(() => makeState(encrypted: true)))!;
+      await openDestinationDialog(tester, appState);
+      await tester.tap(find.byKey(const Key('exportDestSaveButton')));
+      await settle(tester, () => shown(const Key('exportChooseEncryptedButton')));
+      await tester.tap(find.byKey(const Key('exportChooseEncryptedButton')));
+      await settle(
+          tester, () => find.text('Export saved').evaluate().isNotEmpty);
+
+      expect(picker.savedFileName, endsWith('_encrypted.json'));
+      final content = utf8.decode(picker.savedBytes!);
+      expect(appState.storageService.isEncryptedExport(content), isTrue);
+      final decrypted = await tester.runAsync(() =>
+          appState.storageService.decryptExportContent(content, 'pw-223'));
+      expect(decrypted, isNotNull);
+      expect(cacheFiles(), isEmpty);
+    });
+
+    testWidgets('Save to file with encryption on can still save plain JSON',
+        (tester) async {
+      final picker = _FakeFilePicker(null);
+      FilePicker.platform = picker;
+      final appState =
+          (await tester.runAsync(() => makeState(encrypted: true)))!;
+      await openDestinationDialog(tester, appState);
+      await tester.tap(find.byKey(const Key('exportDestSaveButton')));
+      await settle(tester, () => shown(const Key('exportChoosePlainButton')));
+      await tester.tap(find.byKey(const Key('exportChoosePlainButton')));
+      await settle(
+          tester, () => find.text('Export saved').evaluate().isNotEmpty);
+
+      final content = utf8.decode(picker.savedBytes!);
+      expect(appState.storageService.isEncryptedExport(content), isFalse);
+      expect(cacheFiles(), isEmpty);
+    });
+
+    testWidgets('cancelling the system save dialog shows no message',
+        (tester) async {
+      final picker = _FakeFilePicker(null, saveResult: null);
+      FilePicker.platform = picker;
+      final appState = (await tester.runAsync(makeState))!;
+      await openDestinationDialog(tester, appState);
+      await tester.tap(find.byKey(const Key('exportDestSaveButton')));
+      await settle(tester, () => picker.saveFileCalls > 0);
+      await settle(tester, () => false);
+
+      expect(picker.saveFileCalls, 1);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('a failed save shows the export-failed message',
+        (tester) async {
+      FilePicker.platform = _FakeFilePicker(null, saveThrows: true);
+      final appState = (await tester.runAsync(makeState))!;
+      await openDestinationDialog(tester, appState);
+      await tester.tap(find.byKey(const Key('exportDestSaveButton')));
+      await settle(tester,
+          () => find.textContaining('Export failed').evaluate().isNotEmpty);
+
+      expect(find.textContaining('Export failed'), findsOneWidget);
+    });
+
+    testWidgets('Share still shares the export', (tester) async {
+      final picker = _FakeFilePicker(null);
+      FilePicker.platform = picker;
+      final appState = (await tester.runAsync(makeState))!;
+      await openDestinationDialog(tester, appState);
+      await tester.tap(find.byKey(const Key('exportDestShareButton')));
+      await settle(tester, () => shareCalls > 0);
+
+      expect(shareCalls, 1);
+      expect(picker.saveFileCalls, 0);
+    });
+
+    testWidgets('cancelling the destination dialog exports nothing',
+        (tester) async {
+      final picker = _FakeFilePicker(null);
+      FilePicker.platform = picker;
+      final appState = (await tester.runAsync(makeState))!;
+      await openDestinationDialog(tester, appState);
+      await tester.tap(find.text('Cancel'));
+      await settle(tester, () => false);
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(picker.saveFileCalls, 0);
+      expect(shareCalls, 0);
     });
   });
 

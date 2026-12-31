@@ -354,7 +354,7 @@ class AppLocalizationsKok extends AppLocalizations {
 
   @override
   String get settingsExportDesc =>
-      'तुमचीं सेशन आनी सेटिंग्ज JSON म्हूण शेअर करात';
+      'तुमचीं सेशन आनी सेटिंग्ज JSON म्हूण सांबाळात वा शेअर करात';
 
   @override
   String get settingsImport => 'डेटा इंपोर्ट करात';
@@ -395,6 +395,19 @@ class AppLocalizationsKok extends AppLocalizations {
 
   @override
   String get settingsExportChooseEncrypted => 'एन्क्रिप्टेड';
+
+  @override
+  String get settingsExportDestMsg =>
+      'एक्सपोर्ट ह्या डिव्हायसाचेर एका फायलींत सांबाळचें, वा दुसऱ्या ॲपाकडेन शेअर करचें?';
+
+  @override
+  String get settingsExportSaveToFile => 'फायलींत सांबाळात';
+
+  @override
+  String get settingsExportShare => 'शेअर करात';
+
+  @override
+  String get settingsExportSaved => 'एक्सपोर्ट सांबाळ्ळें';
 
   @override
   String get settingsImportEncryptedTitle => 'एन्क्रिप्टेड एक्सपोर्ट';

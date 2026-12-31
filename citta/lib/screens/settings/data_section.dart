@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
@@ -7,6 +8,9 @@ import '../../providers/app_state.dart';
 import '../../services/storage_service.dart';
 import 'encryption_section.dart';
 import 'settings_widgets.dart';
+
+/// Where [DataSection] sends an export.
+enum _ExportDestination { file, share }
 
 class DataSection extends StatelessWidget {
   const DataSection({super.key});
@@ -36,6 +40,9 @@ class DataSection extends StatelessWidget {
   Future<void> _exportData(
       BuildContext context, AppState appState, AppLocalizations l10n) async {
     try {
+      final destination = await _chooseExportDestination(context, l10n);
+      if (destination == null) return;
+
       var encrypted = false;
       if (await appState.storageService.isEncryptionEnabled) {
         if (!context.mounted) return;
@@ -43,17 +50,13 @@ class DataSection extends StatelessWidget {
         if (choice == null) return;
         encrypted = choice;
       }
+      if (!context.mounted) return;
 
-      // The startup sweep may still be running (issue #222).
-      await appState.storageService.waitForCacheSweep();
-      final path =
-          await appState.storageService.writeExportFile(encrypted: encrypted);
-      try {
-        await Share.shareXFiles([XFile(path)], subject: 'Citta Data Export');
-      } finally {
-        // share_plus has already copied the file into its own share folder,
-        // so ours can go now, on success or failure (issue #222).
-        await appState.storageService.deleteExportFile(path);
+      switch (destination) {
+        case _ExportDestination.file:
+          await _saveExportToFile(context, appState, l10n, encrypted);
+        case _ExportDestination.share:
+          await _shareExport(appState, encrypted);
       }
     } catch (e) {
       if (context.mounted) {
@@ -64,6 +67,72 @@ class DataSection extends StatelessWidget {
       }
     }
   }
+
+  /// Saves the export to a file the user picks in the system save dialog
+  /// (Android's create-document picker), with no other app involved
+  /// (issue #223). The bytes go straight to the dialog, so no copy is
+  /// written to the cache.
+  Future<void> _saveExportToFile(BuildContext context, AppState appState,
+      AppLocalizations l10n, bool encrypted) async {
+    final export =
+        await appState.storageService.prepareExport(encrypted: encrypted);
+    // file_picker returns a guessed path, not the real location, so only
+    // null (the user cancelled) vs non-null matters.
+    final saved = await FilePicker.platform.saveFile(
+      fileName: export.fileName,
+      bytes: utf8.encode(export.content),
+    );
+    if (saved == null || !context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.settingsExportSaved)),
+    );
+  }
+
+  Future<void> _shareExport(AppState appState, bool encrypted) async {
+    // The startup sweep may still be running (issue #222).
+    await appState.storageService.waitForCacheSweep();
+    final path =
+        await appState.storageService.writeExportFile(encrypted: encrypted);
+    try {
+      await Share.shareXFiles([XFile(path)], subject: 'Citta Data Export');
+    } finally {
+      // share_plus has already copied the file into its own share folder,
+      // so ours can go now, on success or failure (issue #222).
+      await appState.storageService.deleteExportFile(path);
+    }
+  }
+
+  /// Asks where the export goes: a file the user picks, or another app via
+  /// the share sheet. Returns null if the user dismissed the dialog.
+  Future<_ExportDestination?> _chooseExportDestination(
+          BuildContext context, AppLocalizations l10n) =>
+      showDialog<_ExportDestination>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.settingsExport),
+          content: Text(l10n.settingsExportDestMsg),
+          actionsAlignment: MainAxisAlignment.end,
+          actionsOverflowAlignment: OverflowBarAlignment.end,
+          actionsOverflowButtonSpacing: 8,
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l10n.actionCancel),
+            ),
+            OutlinedButton(
+              key: const Key('exportDestShareButton'),
+              onPressed: () =>
+                  Navigator.pop(context, _ExportDestination.share),
+              child: Text(l10n.settingsExportShare),
+            ),
+            ElevatedButton(
+              key: const Key('exportDestSaveButton'),
+              onPressed: () => Navigator.pop(context, _ExportDestination.file),
+              child: Text(l10n.settingsExportSaveToFile),
+            ),
+          ],
+        ),
+      );
 
   /// Shown only when encryption is enabled — otherwise export behaves
   /// exactly as before. Returns true for an encrypted export, false for

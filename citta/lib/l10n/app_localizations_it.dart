@@ -374,7 +374,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get settingsExportDesc =>
-      'Condividi sessioni e configurazione in formato JSON';
+      'Salva o condividi sessioni e configurazione in formato JSON';
 
   @override
   String get settingsImport => 'Importa dati';
@@ -416,6 +416,19 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get settingsExportChooseEncrypted => 'Crittografato';
+
+  @override
+  String get settingsExportDestMsg =>
+      'Salvare l\'esportazione in un file su questo dispositivo o condividerla con un\'altra app?';
+
+  @override
+  String get settingsExportSaveToFile => 'Salva su file';
+
+  @override
+  String get settingsExportShare => 'Condividi';
+
+  @override
+  String get settingsExportSaved => 'Esportazione salvata';
 
   @override
   String get settingsImportEncryptedTitle => 'Esportazione crittografata';

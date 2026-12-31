@@ -353,7 +353,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get settingsExport => 'ייצא נתונים';
 
   @override
-  String get settingsExportDesc => 'שתף את המפגשים וההגדרות כ-JSON';
+  String get settingsExportDesc => 'שמור או שתף את המפגשים וההגדרות כ-JSON';
 
   @override
   String get settingsImport => 'ייבא נתונים';
@@ -393,6 +393,19 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get settingsExportChooseEncrypted => 'מוצפן';
+
+  @override
+  String get settingsExportDestMsg =>
+      'לשמור את הייצוא בקובץ במכשיר הזה, או לשתף אותו עם אפליקציה אחרת?';
+
+  @override
+  String get settingsExportSaveToFile => 'שמור לקובץ';
+
+  @override
+  String get settingsExportShare => 'שתף';
+
+  @override
+  String get settingsExportSaved => 'הייצוא נשמר';
 
   @override
   String get settingsImportEncryptedTitle => 'ייצוא מוצפן';

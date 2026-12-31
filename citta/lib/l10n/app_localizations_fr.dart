@@ -360,7 +360,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsExport => 'Exporter les données';
 
   @override
-  String get settingsExportDesc => 'Partager vos séances et config en JSON';
+  String get settingsExportDesc =>
+      'Enregistrer ou partager vos séances et config en JSON';
 
   @override
   String get settingsImport => 'Importer les données';
@@ -401,6 +402,19 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsExportChooseEncrypted => 'Chiffré';
+
+  @override
+  String get settingsExportDestMsg =>
+      'Enregistrer l\'export dans un fichier sur cet appareil, ou le partager avec une autre app ?';
+
+  @override
+  String get settingsExportSaveToFile => 'Enregistrer dans un fichier';
+
+  @override
+  String get settingsExportShare => 'Partager';
+
+  @override
+  String get settingsExportSaved => 'Export enregistré';
 
   @override
   String get settingsImportEncryptedTitle => 'Export chiffré';

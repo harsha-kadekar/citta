@@ -353,7 +353,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get settingsExport => 'డేటా ఎగుమతి';
 
   @override
-  String get settingsExportDesc => 'మీ సెషన్లు JSON గా పంచుకోండి';
+  String get settingsExportDesc =>
+      'మీ సెషన్లను JSON గా సేవ్ చేయండి లేదా పంచుకోండి';
 
   @override
   String get settingsImport => 'డేటా దిగుమతి';
@@ -394,6 +395,19 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get settingsExportChooseEncrypted => 'ఎన్‌క్రిప్టెడ్';
+
+  @override
+  String get settingsExportDestMsg =>
+      'ఎగుమతిని ఈ పరికరంలోని ఫైల్‌లో సేవ్ చేయాలా, లేక వేరే యాప్‌తో పంచుకోవాలా?';
+
+  @override
+  String get settingsExportSaveToFile => 'ఫైల్‌లో సేవ్ చేయండి';
+
+  @override
+  String get settingsExportShare => 'పంచుకోండి';
+
+  @override
+  String get settingsExportSaved => 'ఎగుమతి సేవ్ అయింది';
 
   @override
   String get settingsImportEncryptedTitle => 'ఎన్‌క్రిప్టెడ్ ఎగుమతి';

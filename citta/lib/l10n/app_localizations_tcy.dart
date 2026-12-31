@@ -356,7 +356,7 @@ class AppLocalizationsTcy extends AppLocalizations {
 
   @override
   String get settingsExportDesc =>
-      'ಇರೆನ ಸೆಶನ್ ಬೊಕ್ಕ ಸೆಟ್ಟಿಂಗ್ಸ್‌ನ್ JSON ಆದ್ ಹಂಚಲೆ';
+      'ಇರೆನ ಸೆಶನ್ ಬೊಕ್ಕ ಸೆಟ್ಟಿಂಗ್ಸ್‌ನ್ JSON ಆದ್ ಒರಿಪಾಲೆ ಅತ್ತಂಡ ಹಂಚಲೆ';
 
   @override
   String get settingsImport => 'ಡೇಟಾ ಇಂಪೋರ್ಟ್';
@@ -398,6 +398,19 @@ class AppLocalizationsTcy extends AppLocalizations {
 
   @override
   String get settingsExportChooseEncrypted => 'ಎನ್‌ಕ್ರಿಪ್ಟೆಡ್';
+
+  @override
+  String get settingsExportDestMsg =>
+      'ಎಕ್ಸ್‌ಪೋರ್ಟ್‌ನ್ ಈ ಸಾಧನೊದ ಒಂಜಿ ಫೈಲ್‌ಡ್ ಒರಿಪಾವೊಡೆ, ಅತ್ತಂಡ ಬೇತೆ ಆ್ಯಪ್‌ದೊಟ್ಟುಗು ಹಂಚೊಡೆ?';
+
+  @override
+  String get settingsExportSaveToFile => 'ಫೈಲ್‌ಗ್ ಒರಿಪಾಲೆ';
+
+  @override
+  String get settingsExportShare => 'ಹಂಚಲೆ';
+
+  @override
+  String get settingsExportSaved => 'ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಒರಿಪಾಯಿನ';
 
   @override
   String get settingsImportEncryptedTitle => 'ಎನ್‌ಕ್ರಿಪ್ಟೆಡ್ ಎಕ್ಸ್‌ಪೋರ್ಟ್';

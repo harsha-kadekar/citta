@@ -371,7 +371,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get settingsExportDesc =>
-      'Поделиться сессиями и настройками в формате JSON';
+      'Сохранить или отправить сессии и настройки в формате JSON';
 
   @override
   String get settingsImport => 'Импорт данных';
@@ -413,6 +413,19 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get settingsExportChooseEncrypted => 'Зашифрованный';
+
+  @override
+  String get settingsExportDestMsg =>
+      'Сохранить экспорт в файл на этом устройстве или отправить в другое приложение?';
+
+  @override
+  String get settingsExportSaveToFile => 'Сохранить в файл';
+
+  @override
+  String get settingsExportShare => 'Поделиться';
+
+  @override
+  String get settingsExportSaved => 'Экспорт сохранён';
 
   @override
   String get settingsImportEncryptedTitle => 'Зашифрованный экспорт';

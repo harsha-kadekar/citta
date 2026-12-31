@@ -353,7 +353,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get settingsExportDesc =>
-      'আপনার সেশন ও সেটিংস JSON হিসেবে শেয়ার করুন';
+      'আপনার সেশন ও সেটিংস JSON হিসেবে সংরক্ষণ বা শেয়ার করুন';
 
   @override
   String get settingsImport => 'ডেটা আমদানি';
@@ -394,6 +394,19 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get settingsExportChooseEncrypted => 'এনক্রিপ্টেড';
+
+  @override
+  String get settingsExportDestMsg =>
+      'এক্সপোর্টটি এই ডিভাইসের একটি ফাইলে সংরক্ষণ করবেন, নাকি অন্য অ্যাপের সাথে শেয়ার করবেন?';
+
+  @override
+  String get settingsExportSaveToFile => 'ফাইলে সংরক্ষণ করুন';
+
+  @override
+  String get settingsExportShare => 'শেয়ার করুন';
+
+  @override
+  String get settingsExportSaved => 'এক্সপোর্ট সংরক্ষিত হয়েছে';
 
   @override
   String get settingsImportEncryptedTitle => 'এনক্রিপ্টেড এক্সপোর্ট';

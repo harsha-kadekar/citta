@@ -353,7 +353,8 @@ class AppLocalizationsMl extends AppLocalizations {
   String get settingsExport => 'ഡേറ്റ കയറ്റുമതി';
 
   @override
-  String get settingsExportDesc => 'നിങ്ങളുടെ സെഷനുകൾ JSON ആയി പങ്കിടുക';
+  String get settingsExportDesc =>
+      'നിങ്ങളുടെ സെഷനുകൾ JSON ആയി സംരക്ഷിക്കുക അല്ലെങ്കിൽ പങ്കിടുക';
 
   @override
   String get settingsImport => 'ഡേറ്റ ഇറക്കുമതി';
@@ -394,6 +395,19 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String get settingsExportChooseEncrypted => 'എൻക്രിപ്റ്റ് ചെയ്തത്';
+
+  @override
+  String get settingsExportDestMsg =>
+      'എക്‌സ്‌പോർട്ട് ഈ ഉപകരണത്തിലെ ഒരു ഫയലിൽ സംരക്ഷിക്കണോ, അതോ മറ്റൊരു ആപ്പുമായി പങ്കിടണോ?';
+
+  @override
+  String get settingsExportSaveToFile => 'ഫയലിലേക്ക് സംരക്ഷിക്കുക';
+
+  @override
+  String get settingsExportShare => 'പങ്കിടുക';
+
+  @override
+  String get settingsExportSaved => 'എക്‌സ്‌പോർട്ട് സംരക്ഷിച്ചു';
 
   @override
   String get settingsImportEncryptedTitle => 'എൻക്രിപ്റ്റ് ചെയ്ത കയറ്റുമതി';

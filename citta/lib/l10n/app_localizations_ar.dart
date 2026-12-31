@@ -379,7 +379,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsExport => 'تصدير البيانات';
 
   @override
-  String get settingsExportDesc => 'شارك جلساتك وإعداداتك بصيغة JSON';
+  String get settingsExportDesc => 'احفظ جلساتك وإعداداتك أو شاركها بصيغة JSON';
 
   @override
   String get settingsImport => 'استيراد البيانات';
@@ -420,6 +420,19 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsExportChooseEncrypted => 'مشفّر';
+
+  @override
+  String get settingsExportDestMsg =>
+      'هل تريد حفظ التصدير في ملف على هذا الجهاز، أم مشاركته مع تطبيق آخر؟';
+
+  @override
+  String get settingsExportSaveToFile => 'حفظ في ملف';
+
+  @override
+  String get settingsExportShare => 'مشاركة';
+
+  @override
+  String get settingsExportSaved => 'تم حفظ التصدير';
 
   @override
   String get settingsImportEncryptedTitle => 'تصدير مشفّر';

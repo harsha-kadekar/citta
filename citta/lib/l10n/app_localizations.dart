@@ -793,7 +793,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsExportDesc.
   ///
   /// In en, this message translates to:
-  /// **'Share your sessions & config as JSON'**
+  /// **'Save or share your sessions & config as JSON'**
   String get settingsExportDesc;
 
   /// No description provided for @settingsImport.
@@ -867,6 +867,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Encrypted'**
   String get settingsExportChooseEncrypted;
+
+  /// No description provided for @settingsExportDestMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the export to a file on this device, or share it with another app?'**
+  String get settingsExportDestMsg;
+
+  /// No description provided for @settingsExportSaveToFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to file'**
+  String get settingsExportSaveToFile;
+
+  /// No description provided for @settingsExportShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get settingsExportShare;
+
+  /// No description provided for @settingsExportSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Export saved'**
+  String get settingsExportSaved;
 
   /// No description provided for @settingsImportEncryptedTitle.
   ///
