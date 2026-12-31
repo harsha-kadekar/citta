@@ -2,10 +2,17 @@ import 'package:flutter/material.dart';
 import '../services/timer_service.dart';
 
 class TimerControls extends StatelessWidget {
+  /// The diameter of each button.
+  static const buttonSize = 56.0;
+
   final TimerService timerService;
   final VoidCallback onPause;
   final VoidCallback onResume;
   final VoidCallback onStop;
+
+  /// Whether the buttons sit side by side (the default) or one above the
+  /// other.
+  final Axis direction;
 
   const TimerControls({
     super.key,
@@ -13,6 +20,7 @@ class TimerControls extends StatelessWidget {
     required this.onPause,
     required this.onResume,
     required this.onStop,
+    this.direction = Axis.horizontal,
   });
 
   @override
@@ -20,8 +28,15 @@ class TimerControls extends StatelessWidget {
     final state = timerService.state;
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Row(
+    final gap = direction == Axis.horizontal
+        ? const SizedBox(width: 32)
+        : const SizedBox(height: 32);
+
+    return Flex(
+      direction: direction,
       mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize:
+          direction == Axis.horizontal ? MainAxisSize.max : MainAxisSize.min,
       children: [
         if (state == TimerState.running) ...[
           // Pause button
@@ -29,15 +44,15 @@ class TimerControls extends StatelessWidget {
             icon: Icons.pause_rounded,
             color: colorScheme.secondary,
             onTap: onPause,
-            size: 56,
+            size: buttonSize,
           ),
-          const SizedBox(width: 32),
+          gap,
           // Stop button
           _CircleButton(
             icon: Icons.stop_rounded,
             color: colorScheme.error,
             onTap: onStop,
-            size: 56,
+            size: buttonSize,
           ),
         ] else if (state == TimerState.paused) ...[
           // Resume button
@@ -45,15 +60,15 @@ class TimerControls extends StatelessWidget {
             icon: Icons.play_arrow_rounded,
             color: colorScheme.primary,
             onTap: onResume,
-            size: 56,
+            size: buttonSize,
           ),
-          const SizedBox(width: 32),
+          gap,
           // Stop button
           _CircleButton(
             icon: Icons.stop_rounded,
             color: colorScheme.error,
             onTap: onStop,
-            size: 56,
+            size: buttonSize,
           ),
         ],
       ],

@@ -26,6 +26,8 @@ import 'package:citta/theme/app_palette.dart';
 import 'package:citta/theme/app_theme.dart';
 import 'package:citta/widgets/pre_session_config.dart';
 import 'package:citta/widgets/quote_card.dart';
+import 'package:citta/widgets/timer_controls.dart';
+import 'package:citta/widgets/timer_display.dart';
 
 import '../support/contrast.dart';
 import '../support/fake_quotes_bundle.dart';
@@ -178,6 +180,47 @@ void _setSize(WidgetTester tester, Size size) {
   addTearDown(tester.view.reset);
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
+}
+
+/// Phones turned on their side, with a status bar at the top (issue #221).
+const _landscapePhones = [Size(800, 360), Size(640, 360)];
+
+void _setLandscape(WidgetTester tester, Size size) {
+  _setSize(tester, size);
+  tester.view.padding = const FakeViewPadding(top: 24);
+}
+
+/// The 56px circle of the control showing [icon].
+Rect _controlRect(WidgetTester tester, IconData icon) => tester.getRect(find
+    .ancestor(of: find.byIcon(icon), matching: find.byType(Container))
+    .first);
+
+/// The part of the screen between the app bar and the bottom navigation bar.
+Rect _visibleBody(WidgetTester tester) {
+  final appBar = tester.getRect(find.byType(AppBar));
+  final nav = tester.getRect(find.byType(BottomNavigationBar));
+  return Rect.fromLTRB(0, appBar.bottom, nav.width, nav.top);
+}
+
+bool _contains(Rect outer, Rect inner) =>
+    inner.left >= outer.left - 0.01 &&
+    inner.top >= outer.top - 0.01 &&
+    inner.right <= outer.right + 0.01 &&
+    inner.bottom <= outer.bottom + 0.01;
+
+/// Fails unless the timer and the controls showing [icons] are all fully
+/// inside the visible body.
+void _expectSessionVisible(WidgetTester tester, List<IconData> icons,
+    {String? reason}) {
+  final body = _visibleBody(tester);
+  final timer = tester.getRect(find.byType(TimerDisplay));
+  expect(_contains(body, timer), isTrue,
+      reason: '${reason ?? ''} timer $timer outside $body');
+  for (final icon in icons) {
+    final rect = _controlRect(tester, icon);
+    expect(_contains(body, rect), isTrue,
+        reason: '${reason ?? ''} $icon $rect outside $body');
+  }
 }
 
 /// The painted area of the decoration with [key], or null when it is absent
@@ -906,6 +949,103 @@ void main() {
       expect(
           SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.dark);
       await tester.pump(const Duration(seconds: 4));
+    });
+  });
+
+  // Issue #221: in landscape the stacked timer and controls are taller than
+  // the body, which pushed Pause and Stop off the bottom of the screen.
+  group('session controls on screen (issue #221)', () {
+    for (final size in _landscapePhones) {
+      for (final id in ['sage', ..._decorated]) {
+        testWidgets('$id at $size shows the timer, Pause and Stop',
+            (tester) async {
+          _setLandscape(tester, size);
+          final appState = await start(tester, id);
+          await tester.pumpWidget(_shell(appState));
+          await tester.pump();
+          await begin(tester);
+          expect(tester.takeException(), isNull);
+          expect(find.text('20:00'), findsOneWidget);
+          _expectSessionVisible(
+              tester, [Icons.pause_rounded, Icons.stop_rounded],
+              reason: id);
+          // The outer ring follows a timer below the quote area, not one
+          // beside the controls, so the short layout leaves it out.
+          expect(_ornamentRect(tester, _ring), isNull, reason: id);
+        });
+      }
+    }
+
+    testWidgets('a stopwatch session fits too', (tester) async {
+      _setLandscape(tester, const Size(640, 360));
+      final appState = await start(tester, 'sage', mode: TimerMode.stopwatch);
+      await tester.pumpWidget(_shell(appState));
+      await tester.pump();
+      await begin(tester);
+      expect(tester.takeException(), isNull);
+      _expectSessionVisible(tester, [Icons.pause_rounded, Icons.stop_rounded]);
+    });
+
+    testWidgets('fits at a larger text size', (tester) async {
+      _setLandscape(tester, const Size(800, 360));
+      final appState = await start(tester, 'sage');
+      await tester.pumpWidget(_shell(appState, textScale: 1.3));
+      await tester.pump();
+      await begin(tester);
+      expect(tester.takeException(), isNull);
+      _expectSessionVisible(tester, [Icons.pause_rounded, Icons.stop_rounded]);
+    });
+
+    testWidgets('Pause, Resume and Stop work', (tester) async {
+      _setLandscape(tester, const Size(800, 360));
+      final appState = await start(tester, 'sage');
+      await tester.pumpWidget(_shell(appState));
+      await tester.pump();
+      await begin(tester);
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.text('19:55'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.pause_rounded));
+      await tester.pump();
+      await settleIo(tester);
+      expect(tester.takeException(), isNull);
+      _expectSessionVisible(
+          tester, [Icons.play_arrow_rounded, Icons.stop_rounded]);
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.text('19:55'), findsOneWidget, reason: 'paused');
+
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pump();
+      await settleIo(tester);
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.text('19:50'), findsOneWidget, reason: 'resumed');
+
+      await tester.tap(find.byIcon(Icons.stop_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      await settleIo(tester);
+      expect(find.byType(SessionCompleteScreen), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+      await settleIo(tester);
+    });
+
+    testWidgets('portrait keeps the controls in a row below the timer',
+        (tester) async {
+      _setSize(tester, _phone);
+      final appState = await start(tester, 'sage');
+      await tester.pumpWidget(_shell(appState));
+      await tester.pump();
+      await begin(tester);
+      final timer = tester.getRect(find.byType(TimerDisplay));
+      final controls = tester.getRect(find.byType(TimerControls));
+      final pause = _controlRect(tester, Icons.pause_rounded);
+      final stop = _controlRect(tester, Icons.stop_rounded);
+      expect(timer.size, const Size(240, 240));
+      expect(controls.top, timer.bottom + 40);
+      expect(pause.center.dy, stop.center.dy);
+      expect(stop.left - pause.right, 32);
+      expect(controls.center.dx, closeTo(timer.center.dx, 0.01));
+      expect(timer.center.dx, closeTo(_phone.width / 2, 0.01));
     });
   });
 }
