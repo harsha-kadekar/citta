@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import '../models/config_model.dart';
 import '../models/session_model.dart';
 import '../services/audio_service.dart';
+import '../services/custom_audio_store.dart';
 import '../services/quote_service.dart';
 import '../services/storage_service.dart';
 import 'session_recovery_service.dart';
@@ -41,8 +43,13 @@ class AppBootstrapper {
     required StorageService storageService,
     required QuoteService quoteService,
     required AudioService audioService,
+    CustomAudioStore? customAudioStore,
   }) async {
-    final config = await storageService.loadConfig();
+    final config = await _keepCustomAudio(
+      storageService,
+      customAudioStore ?? CustomAudioStore(() => storageService.basePath),
+      await storageService.loadConfig(),
+    );
     await storageService.tryUnlockWithCachedKey();
     final needsUnlock =
         await storageService.isEncryptionEnabled && !storageService.isUnlocked;
@@ -54,13 +61,40 @@ class AppBootstrapper {
 
     await quoteService.initialize(enabledSources: config.quoteSources);
     await audioService.init();
-    audioService.warmUp(config.bellEnd); // fire-and-forget — a real bell takes over from it
+    // Fire-and-forget — a real bell takes over from it.
+    audioService.warmUp(config.bellEnd, fallback: ConfigModel.defaultBellEnd);
 
     return BootstrapResult(
       config: config,
       sessions: sessions,
       needsUnlock: needsUnlock,
     );
+  }
+
+  /// Moves custom audio files that version 0.4.1 left in the app's cache
+  /// into [store] and saves the new paths (issue #220). Best effort: on
+  /// failure, startup goes on with [config].
+  ///
+  /// It doesn't prune the store: if config.json was corrupt, [config] holds
+  /// defaults, and pruning against them would delete every file the lost
+  /// config used. Unused files go at the next bell or music change.
+  Future<ConfigModel> _keepCustomAudio(
+    StorageService storageService,
+    CustomAudioStore store,
+    ConfigModel config,
+  ) async {
+    try {
+      final adopted = await store.adoptExternalFiles(config);
+      if (adopted != config) {
+        await storageService
+            .runExclusive(() => storageService.saveConfig(adopted));
+        store.markSaved(adopted);
+        config = adopted;
+      }
+    } catch (e) {
+      debugPrint('AppBootstrapper: keeping custom audio failed: $e');
+    }
+    return config;
   }
 
   /// Loads sessions and recovers any in-progress marker, for use once

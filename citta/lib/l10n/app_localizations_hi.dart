@@ -253,6 +253,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settingsBellCustomFile => 'अपनी फ़ाइल';
 
   @override
+  String get settingsAudioFileMissing => 'फ़ाइल नहीं मिली';
+
+  @override
   String get bellSoundBellMeditation => 'ध्यान घंटी';
 
   @override

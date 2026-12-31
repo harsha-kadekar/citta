@@ -8,6 +8,7 @@ import '../services/storage_service.dart';
 import '../services/crypto_service.dart';
 import '../services/quote_service.dart';
 import '../services/audio_service.dart';
+import '../services/custom_audio_store.dart';
 import '../services/stats_service.dart';
 import 'app_bootstrapper.dart';
 import 'config_controller.dart';
@@ -28,6 +29,10 @@ class AppState extends ChangeNotifier {
   final StatsService statsService;
 
   final AppBootstrapper _bootstrapper = const AppBootstrapper();
+
+  /// Where the audio files picked for bells and background music are kept.
+  late final CustomAudioStore customAudioStore =
+      CustomAudioStore(() => storageService.basePath);
   late final ImportActivityTracker _importActivity;
   late final ConfigController _configController;
   late final SessionRepository _sessionRepository;
@@ -83,6 +88,7 @@ class AppState extends ChangeNotifier {
       storageService: storageService,
       quoteService: quoteService,
       audioService: audioService,
+      customAudioStore: customAudioStore,
     );
     _configController.seed(result.config);
     _sessionRepository.seed(result.sessions);
@@ -238,6 +244,23 @@ class AppState extends ChangeNotifier {
     if (await _configController.mutateConfig(transform)) _onConfigChanged();
   }
 
+  /// Like [mutateConfig], for a change to a bell or the background music:
+  /// afterwards, deletes the stored audio files no setting uses any more.
+  Future<void> mutateAudioConfig(
+    ConfigModel Function(ConfigModel current) transform,
+  ) async {
+    await mutateConfig(transform);
+    await _pruneCustomAudio();
+  }
+
+  Future<void> _pruneCustomAudio() async {
+    try {
+      await customAudioStore.prune(config);
+    } catch (e) {
+      debugPrint('AppState: pruning custom audio failed: $e');
+    }
+  }
+
   Future<void> setLanguage(AppLanguage language) async {
     if (await _configController.setLanguage(language)) _onConfigChanged();
   }
@@ -307,6 +330,8 @@ class AppState extends ChangeNotifier {
   Future<bool> importData(String content, {bool replaceAll = true}) async {
     final success =
         await _importCoordinator.importData(content, replaceAll: replaceAll);
+    // An imported config never uses this device's audio files.
+    await _pruneCustomAudio();
     notifyListeners();
     return success;
   }

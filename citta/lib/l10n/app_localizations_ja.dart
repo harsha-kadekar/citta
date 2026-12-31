@@ -245,6 +245,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsBellCustomFile => 'カスタムファイル';
 
   @override
+  String get settingsAudioFileMissing => 'ファイルが見つかりません';
+
+  @override
   String get bellSoundBellMeditation => '瞑想ベル';
 
   @override

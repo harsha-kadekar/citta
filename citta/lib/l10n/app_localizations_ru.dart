@@ -264,6 +264,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsBellCustomFile => 'Свой файл';
 
   @override
+  String get settingsAudioFileMissing => 'Файл не найден';
+
+  @override
   String get bellSoundBellMeditation => 'Колокол для медитации';
 
   @override

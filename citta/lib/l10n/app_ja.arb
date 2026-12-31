@@ -82,6 +82,7 @@
   "settingsIntervalBell": "インターバルベル",
   "settingsBellNone": "なし",
   "settingsBellCustomFile": "カスタムファイル",
+  "settingsAudioFileMissing": "ファイルが見つかりません",
   "bellSoundBellMeditation": "瞑想ベル",
   "bellSoundBrightTibetanBell": "明るいチベタンベル",
   "bellSoundFlatTibetanSingingBowl": "平たいチベタンシンギングボウル",

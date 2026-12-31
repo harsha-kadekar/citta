@@ -253,6 +253,9 @@ class AppLocalizationsOr extends AppLocalizations {
   String get settingsBellCustomFile => 'ନିଜ ଫାଇଲ';
 
   @override
+  String get settingsAudioFileMissing => 'ଫାଇଲ ମିଳୁନାହିଁ';
+
+  @override
   String get bellSoundBellMeditation => 'ଧ୍ୟାନ ଘଣ୍ଟି';
 
   @override

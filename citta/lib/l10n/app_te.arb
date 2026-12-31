@@ -82,6 +82,7 @@
   "settingsIntervalBell": "అంతర గంట",
   "settingsBellNone": "లేదు",
   "settingsBellCustomFile": "సొంత ఫైల్",
+  "settingsAudioFileMissing": "ఫైల్ కనిపించడం లేదు",
   "bellSoundBellMeditation": "ధ్యాన గంట",
   "bellSoundBrightTibetanBell": "ప్రకాశవంతమైన టిబెటన్ గంట",
   "bellSoundFlatTibetanSingingBowl": "చదునైన టిబెటన్ గాన పాత్ర",

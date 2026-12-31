@@ -261,6 +261,9 @@ class AppLocalizationsGu extends AppLocalizations {
   String get settingsBellCustomFile => 'પોતાની ફાઇલ';
 
   @override
+  String get settingsAudioFileMissing => 'ફાઇલ મળતી નથી';
+
+  @override
   String get bellSoundBellMeditation => 'ધ્યાન ઘંટડી';
 
   @override

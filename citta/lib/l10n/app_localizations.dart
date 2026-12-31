@@ -598,6 +598,12 @@ abstract class AppLocalizations {
   /// **'Custom file'**
   String get settingsBellCustomFile;
 
+  /// Shown instead of the selected bell or background music when the audio file the user picked from the device no longer exists
+  ///
+  /// In en, this message translates to:
+  /// **'File missing'**
+  String get settingsAudioFileMissing;
+
   /// Display name of a bundled bell sound in the bell picker
   ///
   /// In en, this message translates to:

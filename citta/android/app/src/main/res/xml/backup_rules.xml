@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Auto Backup rules for Android 11 and lower (issue #220). Everything is
+     backed up as before, except the copies of the audio files picked for
+     bells and background music: a large music file could push the app past
+     the backup quota and stop all backups. After a restore, Settings shows
+     "File missing" and the default bell plays. -->
+<full-backup-content>
+    <exclude domain="root" path="app_flutter/custom_audio/" />
+</full-backup-content>

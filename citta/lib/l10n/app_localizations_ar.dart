@@ -271,6 +271,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsBellCustomFile => 'ملف مخصص';
 
   @override
+  String get settingsAudioFileMissing => 'الملف مفقود';
+
+  @override
   String get bellSoundBellMeditation => 'جرس التأمل';
 
   @override

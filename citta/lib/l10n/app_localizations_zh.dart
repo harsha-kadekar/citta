@@ -244,6 +244,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsBellCustomFile => '自定义文件';
 
   @override
+  String get settingsAudioFileMissing => '找不到文件';
+
+  @override
   String get bellSoundBellMeditation => '冥想铃';
 
   @override

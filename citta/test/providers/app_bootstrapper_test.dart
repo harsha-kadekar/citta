@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:citta/models/audio_source.dart';
 import 'package:citta/models/config_model.dart';
 import 'package:citta/models/session_model.dart';
 import 'package:citta/models/timer_mode.dart';
@@ -8,10 +9,11 @@ import 'package:citta/providers/app_bootstrapper.dart';
 import 'package:citta/providers/session_recovery_service.dart';
 import 'package:citta/services/audio_service.dart';
 import 'package:citta/services/crypto_service.dart';
+import 'package:citta/services/custom_audio_store.dart';
 import 'package:citta/services/quote_service.dart';
 import 'package:citta/services/secure_key_cache.dart';
 import 'package:citta/services/storage_service.dart';
-import 'package:just_audio/just_audio.dart';
+import 'package:just_audio/just_audio.dart' hide AudioSource;
 
 import '../support/fake_quotes_bundle.dart';
 
@@ -365,6 +367,95 @@ void main() {
 
       expect(sessions.map((s) => s.id), containsAll(['s1', 'recovered']));
       expect(await freshStorage.loadInProgressSession(), isNull);
+    });
+  });
+
+  group('custom audio kept out of the cache (issue #220)', () {
+    late Directory tmpDir;
+    late StorageService storage;
+    const bootstrapper =
+        AppBootstrapper(sessionRecoveryService: SessionRecoveryService());
+
+    setUp(() {
+      tmpDir = Directory.systemTemp.createTempSync('citta_bootstrapper_test_');
+      Directory('${tmpDir.path}/files').createSync();
+      storage = StorageService.withBasePath('${tmpDir.path}/files');
+    });
+
+    tearDown(() => tmpDir.deleteSync(recursive: true));
+
+    Future<BootstrapResult> run() => bootstrapper.run(
+          storageService: storage,
+          quoteService: QuoteService(storage),
+          audioService: _fakeAudioService(),
+        );
+
+    test('moves a 0.4.1 custom bell out of the cache and saves the new path',
+        () async {
+      final cached = File('${tmpDir.path}/cache/file_picker/bell.mp3')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync([7, 7]);
+      await storage.saveConfig(ConfigModel(
+        bellEnd: AudioSource.custom(cached.path),
+        backgroundMusic: AudioSource.custom(cached.path),
+      ));
+
+      final result = await run();
+
+      final moved = result.config.bellEnd.path!;
+      expect(moved, startsWith('${tmpDir.path}/files/custom_audio/'));
+      expect(result.config.backgroundMusic!.path, moved);
+      expect((await storage.loadConfig()).bellEnd.path, moved);
+
+      // Clearing the cache no longer silences the bell.
+      Directory('${tmpDir.path}/cache').deleteSync(recursive: true);
+      expect(File(moved).readAsBytesSync(), [7, 7]);
+    });
+
+    test('a moved file is deleted once the user replaces that sound',
+        () async {
+      final cached = File('${tmpDir.path}/cache/file_picker/music.mp3')
+        ..createSync(recursive: true);
+      await storage.saveConfig(
+          ConfigModel(backgroundMusic: AudioSource.custom(cached.path)));
+      final store = CustomAudioStore(() => storage.basePath);
+
+      final result = await bootstrapper.run(
+        storageService: storage,
+        quoteService: QuoteService(storage),
+        audioService: _fakeAudioService(),
+        customAudioStore: store,
+      );
+      final moved = File(result.config.backgroundMusic!.path!);
+      expect(moved.existsSync(), isTrue);
+
+      // The user removes the music: the saved config no longer uses it.
+      await store.prune(ConfigModel());
+
+      expect(moved.existsSync(), isFalse);
+    });
+
+    test('leaves a custom bell whose file is already gone as it is', () async {
+      final config = ConfigModel(
+          bellStart: AudioSource.custom('${tmpDir.path}/cache/gone.mp3'));
+      await storage.saveConfig(config);
+
+      final result = await run();
+
+      expect(result.config.bellStart, config.bellStart);
+      expect((await storage.loadConfig()).bellStart, config.bellStart);
+    });
+
+    test('a corrupt config does not delete the stored audio files',
+        () async {
+      final kept = File('${tmpDir.path}/files/custom_audio/kept.mp3')
+        ..createSync(recursive: true);
+      File('${tmpDir.path}/files/config.json').writeAsStringSync('{"bellE');
+
+      await run();
+
+      expect(kept.existsSync(), isTrue,
+          reason: 'the lost config may have used it');
     });
   });
 }

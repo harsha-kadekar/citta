@@ -267,6 +267,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsBellCustomFile => 'File personalizzato';
 
   @override
+  String get settingsAudioFileMissing => 'File mancante';
+
+  @override
   String get bellSoundBellMeditation => 'Campana di meditazione';
 
   @override

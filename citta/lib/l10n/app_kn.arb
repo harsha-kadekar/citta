@@ -82,6 +82,7 @@
   "settingsIntervalBell": "ಮಧ್ಯಂತರ ಗಂಟೆ",
   "settingsBellNone": "ಇಲ್ಲ",
   "settingsBellCustomFile": "ಸ್ವಂತ ಫೈಲ್",
+  "settingsAudioFileMissing": "ಫೈಲ್ ಕಾಣೆಯಾಗಿದೆ",
   "bellSoundBellMeditation": "ಧ್ಯಾನ ಗಂಟೆ",
   "bellSoundBrightTibetanBell": "ಪ್ರಕಾಶಮಾನ ಟಿಬೆಟಿಯನ್ ಗಂಟೆ",
   "bellSoundFlatTibetanSingingBowl": "ಚಪ್ಪಟೆ ಟಿಬೆಟಿಯನ್ ಗಾಯನ ಬಟ್ಟಲು",

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
@@ -304,13 +305,21 @@ class AudioService {
           ? _bellPlayer.setAsset(source.path)
           : _bellPlayer.setFilePath(source.path);
 
+  /// [source], or [fallback] if [source] is a custom file that no longer
+  /// exists (issue #220), so that a bell still sounds.
+  static AudioSource _withFallback(AudioSource source, AudioSource? fallback) {
+    if (fallback == null || !source.isCustom) return source;
+    return File(source.path!).existsSync() ? source : fallback;
+  }
+
   /// Play a bell sound identified by an [AudioSource] (e.g. a bundled sound
   /// or a custom device-local file). It replaces a bell that is still ringing.
+  /// If [bellId] is a custom file that is gone, [fallback] plays instead.
   ///
   /// Completes once playback was requested, not when the bell ends.
   /// Retries once on failure — ExoPlayer bypass mode can fail on first attempt on some Android versions.
-  Future<void> playBell(AudioSource bellId) async {
-    final source = _resolveSource(bellId);
+  Future<void> playBell(AudioSource bellId, {AudioSource? fallback}) async {
+    final source = _resolveSource(_withFallback(bellId, fallback));
     if (source == null) return;
     _bellRequested = true;
     await _attemptPlayBell(source, ++_bellGeneration);
@@ -343,8 +352,8 @@ class AudioService {
   }
 
   /// Preview a bell sound (same as play, used for settings).
-  Future<void> previewSound(AudioSource bellId) async {
-    await playBell(bellId);
+  Future<void> previewSound(AudioSource bellId, {AudioSource? fallback}) async {
+    await playBell(bellId, fallback: fallback);
   }
 
   /// Pre-warms the Android audio subsystem by silently loading and playing
@@ -352,8 +361,8 @@ class AudioService {
   /// warm-up only. A real bell takes over from it at any point.
   ///
   /// Completes once silent playback was requested, not when it ends.
-  Future<void> warmUp(AudioSource bellId) async {
-    final source = _resolveSource(bellId);
+  Future<void> warmUp(AudioSource bellId, {AudioSource? fallback}) async {
+    final source = _resolveSource(_withFallback(bellId, fallback));
     if (source == null || _bellRequested) return;
     final generation = _bellGeneration;
     await _queueBellOp(() async {

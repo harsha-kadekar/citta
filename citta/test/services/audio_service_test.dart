@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
@@ -122,6 +123,63 @@ void main() {
         service.playBell(const AudioSource.bundled('temple_bells')),
         completes,
       );
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // Missing custom file falls back to a built-in bell (issue #220)
+  // -------------------------------------------------------------------------
+
+  group('missing custom file (issue #220)', () {
+    late Directory tmpDir;
+
+    setUp(() => tmpDir = Directory.systemTemp.createTempSync('citta_audio_'));
+    tearDown(() => tmpDir.deleteSync(recursive: true));
+
+    test('playBell plays the fallback when the custom file is gone',
+        () async {
+      await service.playBell(
+        AudioSource.custom('${tmpDir.path}/gone.mp3'),
+        fallback: const AudioSource.bundled('singing_bell'),
+      );
+
+      expect(bellPlayer.lastAsset, 'assets/sounds/singing-bell.mp3');
+      expect(bellPlayer.lastFilePath, isNull);
+      expect(bellPlayer.calls, contains('play'));
+    });
+
+    test('playBell plays an existing custom file, not the fallback',
+        () async {
+      final file = File('${tmpDir.path}/bell.mp3')..writeAsBytesSync([1]);
+
+      await service.playBell(
+        AudioSource.custom(file.path),
+        fallback: const AudioSource.bundled('singing_bell'),
+      );
+
+      expect(bellPlayer.lastFilePath, file.path);
+      expect(bellPlayer.lastAsset, isNull);
+    });
+
+    test('previewSound plays the fallback when the custom file is gone',
+        () async {
+      await service.previewSound(
+        AudioSource.custom('${tmpDir.path}/gone.mp3'),
+        fallback: const AudioSource.bundled('ghanta'),
+      );
+
+      expect(bellPlayer.lastAsset, 'assets/sounds/ghanta.mp3');
+    });
+
+    test('warmUp loads the fallback when the custom file is gone', () async {
+      await service.warmUp(
+        AudioSource.custom('${tmpDir.path}/gone.mp3'),
+        fallback: const AudioSource.bundled('bell_meditation'),
+      );
+      await pumpEventQueue();
+
+      expect(bellPlayer.calls,
+          contains('setAsset:assets/sounds/bell-meditation.mp3'));
     });
   });
 

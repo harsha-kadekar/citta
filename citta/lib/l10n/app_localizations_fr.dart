@@ -260,6 +260,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsBellCustomFile => 'Fichier personnalisé';
 
   @override
+  String get settingsAudioFileMissing => 'Fichier introuvable';
+
+  @override
   String get bellSoundBellMeditation => 'Cloche de méditation';
 
   @override

@@ -72,6 +72,13 @@ class _FakeAudioSession implements AudioSessionBase {
 class _FakeFilePicker extends FilePicker with MockPlatformInterfaceMixin {
   _FakeFilePicker(this._resultPath);
   final String? _resultPath;
+  int clearTemporaryFilesCalls = 0;
+
+  @override
+  Future<bool?> clearTemporaryFiles() async {
+    clearTemporaryFilesCalls++;
+    return true;
+  }
 
   @override
   Future<FilePickerResult?> pickFiles({
@@ -117,6 +124,16 @@ Future<AppState> _makeAndInit(String basePath,
   );
   await appState.initialize();
   return appState;
+}
+
+// Gives real disk I/O that a tap starts without awaiting (a file pick, copy
+// and config save) real time to finish, polling so a slow runner doesn't
+// flake.
+Future<void> _waitFor(WidgetTester tester, bool Function() done) async {
+  for (var i = 0; i < 250 && !done(); i++) {
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)));
+  }
 }
 
 Widget _wrap(AppState appState, Widget child) =>
@@ -509,29 +526,36 @@ void main() {
   group('BgMusicSection – picking a file', () {
     late Directory tmpDir;
     late AppState appState;
+    late _FakeFilePicker picker;
 
     setUp(() async {
       tmpDir = Directory.systemTemp.createTempSync('citta_settings_test_');
       appState = await _makeAndInit(tmpDir.path);
-      FilePicker.platform = _FakeFilePicker('/storage/music/track.mp3');
+      final picked = File('${tmpDir.path}/cache/file_picker/track.mp3')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync([5, 6]);
+      FilePicker.platform = picker = _FakeFilePicker(picked.path);
     });
     tearDown(() => tmpDir.deleteSync(recursive: true));
 
-    testWidgets('stores the picked path with a custom: prefix', (tester) async {
+    testWidgets('stores a copy of the picked file outside the cache (#220)',
+        (tester) async {
       await tester.pumpWidget(_wrap(appState, const BgMusicSection()));
       await tester.pump();
-      // The tap triggers a fire-and-forget async chain (file pick, then a
-      // real-disk read+write via AppState.mutateConfig) that testWidgets'
-      // onTap dispatch does not await. Run the tap and a real delay inside
-      // the same tester.runAsync() zone so that chain gets genuine
-      // wall-clock time to finish before we assert on its result.
-      await tester.runAsync(() async {
-        await tester.tap(find.byType(SettingsTile));
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      });
+      // The tap triggers a fire-and-forget async chain (file pick and copy,
+      // then a real-disk read+write via AppState.mutateConfig) that
+      // testWidgets' onTap dispatch does not await. Tap inside
+      // tester.runAsync() and poll with real delays so that chain gets
+      // genuine wall-clock time to finish before we assert on its result.
+      await tester.runAsync(() => tester.tap(find.byType(SettingsTile)));
+      await _waitFor(tester, () => appState.config.backgroundMusic != null);
       await tester.pump();
-      expect(appState.config.backgroundMusic,
-          equals(const AudioSource.custom('/storage/music/track.mp3')));
+      final stored = appState.config.backgroundMusic!;
+      expect(stored.isCustom, isTrue);
+      expect(stored.path, startsWith('${tmpDir.path}/custom_audio/'));
+      expect(File(stored.path!).readAsBytesSync(), [5, 6]);
+      // Another setting may still use a file in file_picker's cache.
+      expect(picker.clearTemporaryFilesCalls, 0);
     });
   });
 
@@ -581,6 +605,122 @@ void main() {
       });
       await tester.pump();
       expect(appState.config.backgroundMusic, isNull);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Custom audio outside the cache (issue #220)
+  // ---------------------------------------------------------------------------
+
+  group('BgMusicSection – music file gone (issue #220)', () {
+    late Directory tmpDir;
+    late AppState appState;
+
+    setUp(() async {
+      tmpDir = Directory.systemTemp.createTempSync('citta_settings_test_');
+      appState = await _makeAndInit(tmpDir.path,
+          initialConfig: ConfigModel(
+              backgroundMusic:
+                  AudioSource.custom('${tmpDir.path}/custom_audio/gone.mp3')));
+    });
+    tearDown(() => tmpDir.deleteSync(recursive: true));
+
+    testWidgets('says the file is missing', (tester) async {
+      await tester.pumpWidget(_wrap(appState, const BgMusicSection()));
+      await tester.pump();
+      expect(find.text('File missing'), findsOneWidget);
+      expect(find.text('Selected'), findsNothing);
+    });
+  });
+
+  group('BgMusicSection – removing music deletes its copy (issue #220)', () {
+    late Directory tmpDir;
+    late AppState appState;
+    late File copy;
+
+    setUp(() async {
+      tmpDir = Directory.systemTemp.createTempSync('citta_settings_test_');
+      copy = File('${tmpDir.path}/custom_audio/music.mp3')
+        ..createSync(recursive: true);
+      appState = await _makeAndInit(tmpDir.path,
+          initialConfig:
+              ConfigModel(backgroundMusic: AudioSource.custom(copy.path)));
+    });
+    tearDown(() => tmpDir.deleteSync(recursive: true));
+
+    testWidgets('remove deletes the stored file', (tester) async {
+      await tester.pumpWidget(_wrap(appState, const BgMusicSection()));
+      await tester.pump();
+      expect(find.text('Selected'), findsOneWidget);
+
+      await tester.runAsync(() => tester.tap(find.byIcon(Icons.clear)));
+      await _waitFor(tester, () => !copy.existsSync());
+      await tester.pump();
+
+      expect(appState.config.backgroundMusic, isNull);
+      expect(copy.existsSync(), isFalse);
+    });
+  });
+
+  group('BellsSection – custom bell file (issue #220)', () {
+    late Directory tmpDir;
+    late AppState appState;
+
+    setUp(() async {
+      tmpDir = Directory.systemTemp.createTempSync('citta_settings_test_');
+      appState = await _makeAndInit(tmpDir.path,
+          initialConfig: ConfigModel(
+              bellEnd:
+                  AudioSource.custom('${tmpDir.path}/custom_audio/gone.mp3')));
+      final picked = File('${tmpDir.path}/cache/file_picker/bell.mp3')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync([3, 1]);
+      FilePicker.platform = _FakeFilePicker(picked.path);
+    });
+    tearDown(() => tmpDir.deleteSync(recursive: true));
+
+    Future<void> openEndBellPicker(WidgetTester tester) async {
+      await tester.tap(find.text('End Bell'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300)); // dialog opens
+    }
+
+    testWidgets('a missing file shows "File missing"', (tester) async {
+      await tester.pumpWidget(_wrap(appState, const BellsSection()));
+      await tester.pump();
+      expect(find.text('File missing'), findsOneWidget);
+      expect(find.text('Custom file'), findsNothing);
+    });
+
+    testWidgets(
+        'picking a file stores a copy; choosing a built-in bell deletes it',
+        (tester) async {
+      await tester.pumpWidget(_wrap(appState, const BellsSection()));
+      await tester.pump();
+
+      await openEndBellPicker(tester);
+      await tester.ensureVisible(find.text('Pick from device...'));
+      await tester.pump();
+      final gone = appState.config.bellEnd;
+      await tester.runAsync(() => tester.tap(find.text('Pick from device...')));
+      await _waitFor(tester, () => appState.config.bellEnd != gone);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300)); // dialog closes
+
+      final stored = appState.config.bellEnd;
+      expect(stored.path, startsWith('${tmpDir.path}/custom_audio/'));
+      expect(File(stored.path!).readAsBytesSync(), [3, 1]);
+      expect(find.text('Custom file'), findsOneWidget);
+
+      await openEndBellPicker(tester);
+      await tester.ensureVisible(find.text('Ghanta (Puja Bell)'));
+      await tester.pump();
+      await tester.runAsync(() => tester.tap(find.text('Ghanta (Puja Bell)')));
+      await _waitFor(tester, () => !File(stored.path!).existsSync());
+      await tester.pump();
+
+      expect(appState.config.bellEnd, const AudioSource.bundled('ghanta'));
+      expect(File(stored.path!).existsSync(), isFalse);
     });
   });
 
@@ -783,11 +923,13 @@ void main() {
     final hi = lookupAppLocalizations(const Locale('hi'));
     final en = lookupAppLocalizations(const Locale('en'));
 
-    Future<void> init(ConfigModel config) async {
+    Future<void> initWith(ConfigModel Function(String dir) build) async {
       final dir = tmpDir =
           Directory.systemTemp.createTempSync('citta_settings_test_');
-      appState = await _makeAndInit(dir.path, initialConfig: config);
+      appState = await _makeAndInit(dir.path, initialConfig: build(dir.path));
     }
+
+    Future<void> init(ConfigModel config) => initWith((_) => config);
 
     tearDown(() {
       tmpDir?.deleteSync(recursive: true);
@@ -845,8 +987,11 @@ void main() {
     });
 
     group('custom start bell', () {
-      setUp(() => init(ConfigModel(
-          bellStart: const AudioSource.custom('/tmp/my-bell.mp3'))));
+      setUp(() => initWith((dir) {
+            final file = File('$dir/custom_audio/my-bell.mp3')
+              ..createSync(recursive: true);
+            return ConfigModel(bellStart: AudioSource.custom(file.path));
+          }));
 
       testWidgets('"Custom file" subtitle is translated', (tester) async {
         await tester.pumpWidget(_localeWrap(
@@ -854,6 +999,19 @@ void main() {
         await tester.pump();
         expect(find.text(hi.settingsBellCustomFile), findsOneWidget);
         expect(find.text('Custom file'), findsNothing);
+      });
+    });
+
+    group('custom start bell whose file is gone (issue #220)', () {
+      setUp(() => initWith((dir) => ConfigModel(
+          bellStart: AudioSource.custom('$dir/custom_audio/gone.mp3'))));
+
+      testWidgets('"File missing" subtitle is translated', (tester) async {
+        await tester.pumpWidget(_localeWrap(
+            appState, const BellsSection(), const Locale('hi')));
+        await tester.pump();
+        expect(find.text(hi.settingsAudioFileMissing), findsOneWidget);
+        expect(find.text(hi.settingsBellCustomFile), findsNothing);
       });
     });
   });

@@ -82,6 +82,7 @@
   "settingsIntervalBell": "अंतराल घांट",
   "settingsBellNone": "कांयच ना",
   "settingsBellCustomFile": "आपली फायल",
+  "settingsAudioFileMissing": "फायल मेळना",
   "bellSoundBellMeditation": "ध्यान घांट",
   "bellSoundBrightTibetanBell": "उजळ तिबेटी घांट",
   "bellSoundFlatTibetanSingingBowl": "चपटी तिबेटी गायन वाटी",

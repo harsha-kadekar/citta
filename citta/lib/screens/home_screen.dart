@@ -19,6 +19,7 @@ import '../widgets/pre_session_config.dart';
 import 'session_complete_screen.dart';
 import 'package:uuid/uuid.dart';
 import '../models/audio_source.dart';
+import '../models/config_model.dart';
 
 const _cittaTitles = [
   'Citta',       // English
@@ -83,10 +84,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (mounted) unawaited(_onSessionComplete(completedFully: true));
     };
     _timerService.onIntervalBell = () {
-      _playBell(appState.config.bellInterval);
+      _playBell(appState.config.bellInterval,
+          fallback: ConfigModel.defaultBellInterval);
     };
     _timerService.onStart = () {
-      _playBell(appState.config.bellStart);
+      _playBell(appState.config.bellStart,
+          fallback: ConfigModel.defaultBellStart);
       if (appState.config.backgroundMusic != null) {
         unawaited(_audioService
             .startBackgroundMusic(appState.config.backgroundMusic!));
@@ -99,9 +102,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     };
   }
 
-  Future<void> _playBell(AudioSource bellId) async {
+  /// Plays [bellId], or [fallback] if its custom file is gone (issue #220).
+  Future<void> _playBell(AudioSource bellId,
+      {required AudioSource fallback}) async {
     final appState = context.read<AppState>();
-    await appState.audioService.playBell(bellId);
+    await appState.audioService.playBell(bellId, fallback: fallback);
   }
 
   @override
@@ -213,7 +218,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
     final appState = context.read<AppState>();
     unawaited(_audioService.stopBackgroundMusic());
-    _playBell(appState.config.bellEnd);
+    _playBell(appState.config.bellEnd, fallback: ConfigModel.defaultBellEnd);
 
     final session = SessionModel(
       id: sessionId,

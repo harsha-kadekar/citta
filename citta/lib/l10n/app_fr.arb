@@ -82,6 +82,7 @@
   "settingsIntervalBell": "Cloche d'intervalle",
   "settingsBellNone": "Aucun",
   "settingsBellCustomFile": "Fichier personnalisé",
+  "settingsAudioFileMissing": "Fichier introuvable",
   "bellSoundBellMeditation": "Cloche de méditation",
   "bellSoundBrightTibetanBell": "Cloche tibétaine claire",
   "bellSoundFlatTibetanSingingBowl": "Bol chantant tibétain plat",

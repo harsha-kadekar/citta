@@ -254,6 +254,9 @@ class AppLocalizationsKn extends AppLocalizations {
   String get settingsBellCustomFile => 'ಸ್ವಂತ ಫೈಲ್';
 
   @override
+  String get settingsAudioFileMissing => 'ಫೈಲ್ ಕಾಣೆಯಾಗಿದೆ';
+
+  @override
   String get bellSoundBellMeditation => 'ಧ್ಯಾನ ಗಂಟೆ';
 
   @override
