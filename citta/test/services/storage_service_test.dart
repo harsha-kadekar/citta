@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:cryptography/cryptography.dart';
@@ -2992,6 +2993,221 @@ void main() {
       } finally {
         await freshDir.delete(recursive: true);
       }
+    });
+  });
+
+  // Issue #222: with encryption on, plain exports and imported files must not
+  // stay readable in the app's cache.
+  group('cache cleanup of export and import files', () {
+    late Directory cacheDir;
+    late Directory outsideDir;
+    late PathProviderPlatform originalPlatform;
+
+    setUp(() async {
+      cacheDir = await Directory.systemTemp.createTemp('citta_cache_test_');
+      outsideDir = await Directory.systemTemp.createTemp('citta_outside_test_');
+      originalPlatform = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = _FakePathProviderPlatform(
+        () async => tempDir.path,
+        resolveTemp: () async => cacheDir.path,
+      );
+    });
+
+    tearDown(() async {
+      PathProviderPlatform.instance = originalPlatform;
+      for (final d in [cacheDir, outsideDir]) {
+        if (await d.exists()) await d.delete(recursive: true);
+      }
+    });
+
+    Future<File> writeFile(String path, [List<int>? bytes]) async {
+      final file = File(path);
+      await file.parent.create(recursive: true);
+      if (bytes != null) {
+        await file.writeAsBytes(bytes);
+      } else {
+        await file.writeAsString('{"version":1}');
+      }
+      return file;
+    }
+
+    group('deleteExportFile', () {
+      test('removes the plain export file writeExportFile wrote', () async {
+        final path = await service.writeExportFile();
+        expect(await File(path).exists(), isTrue);
+        await service.deleteExportFile(path);
+        expect(await File(path).exists(), isFalse);
+      });
+
+      test('removes the encrypted export file writeExportFile wrote',
+          () async {
+        final encService = StorageService.withBasePath(tempDir.path,
+            cryptoService: _testCryptoService());
+        await encService.enableEncryption(password: 'pw-for-export');
+        final path = await encService.writeExportFile(encrypted: true);
+        await encService.deleteExportFile(path);
+        expect(await File(path).exists(), isFalse);
+      });
+
+      test('does not throw for a file that is already gone', () async {
+        await service.deleteExportFile('${cacheDir.path}/citta_export_x.json');
+      });
+
+      test('leaves a file outside the cache alone', () async {
+        final file = await writeFile('${outsideDir.path}/citta_export_x.json');
+        await service.deleteExportFile(file.path);
+        expect(await file.exists(), isTrue);
+      });
+    });
+
+    group('readImportFile', () {
+      test('returns the content and deletes the file_picker copy and its '
+          'emptied folder', () async {
+        final file =
+            await writeFile('${cacheDir.path}/file_picker/1700000000000/b.json');
+        final content = await service.readImportFile(file.path);
+        expect(content, '{"version":1}');
+        expect(await file.exists(), isFalse);
+        expect(await file.parent.exists(), isFalse);
+        expect(await Directory('${cacheDir.path}/file_picker').exists(),
+            isTrue);
+      });
+
+      test('keeps the timestamp folder when it still holds other files',
+          () async {
+        final file =
+            await writeFile('${cacheDir.path}/file_picker/1700000000000/b.json');
+        final other = await writeFile(
+            '${cacheDir.path}/file_picker/1700000000000/bell.mp3', [1, 2, 3]);
+        await service.readImportFile(file.path);
+        expect(await file.exists(), isFalse);
+        expect(await other.exists(), isTrue);
+      });
+
+      test('leaves a file outside the file_picker cache alone (e.g. the '
+          "user's own backup)", () async {
+        final file = await writeFile('${outsideDir.path}/backup.json');
+        final content = await service.readImportFile(file.path);
+        expect(content, '{"version":1}');
+        expect(await file.exists(), isTrue);
+      });
+
+      test('leaves other cache files alone', () async {
+        final file = await writeFile('${cacheDir.path}/other/b.json');
+        await service.readImportFile(file.path);
+        expect(await file.exists(), isTrue);
+      });
+
+      test('still deletes the file_picker copy when reading fails', () async {
+        final file = await writeFile(
+            '${cacheDir.path}/file_picker/1700000000001/bad.json',
+            [0xff, 0xfe, 0xfd]);
+        await expectLater(
+            service.readImportFile(file.path), throwsA(isA<Exception>()));
+        expect(await file.exists(), isFalse);
+      });
+    });
+
+    group('sweepExportCacheFiles', () {
+      test('removes leftover exports, share_plus copies and picked JSON files',
+          () async {
+        final export =
+            await writeFile('${cacheDir.path}/citta_export_2026-01-01.json');
+        final encExport = await writeFile(
+            '${cacheDir.path}/citta_export_2026-01-01_encrypted.json');
+        final shared = await writeFile(
+            '${cacheDir.path}/share_plus/citta_export_2026-01-01.json');
+        final picked =
+            await writeFile('${cacheDir.path}/file_picker/1700000000000/b.json');
+        for (final f in [export, encExport, shared, picked]) {
+          await f.setLastModified(
+              DateTime.now().subtract(const Duration(hours: 2)));
+        }
+
+        await service.sweepExportCacheFiles();
+
+        for (final f in [export, encExport, shared, picked]) {
+          expect(await f.exists(), isFalse, reason: f.path);
+        }
+        expect(await picked.parent.exists(), isFalse);
+      });
+
+      test('keeps a share_plus copy young enough that the share target may '
+          'still be reading it', () async {
+        // Android can kill Citta while Drive or a mail draft still holds the
+        // content URI; a cold start must not pull the file from under it.
+        final shared = await writeFile(
+            '${cacheDir.path}/share_plus/citta_export_2026-01-01.json');
+        await shared.setLastModified(
+            DateTime.now().subtract(const Duration(minutes: 30)));
+
+        await service.sweepExportCacheFiles();
+
+        expect(await shared.exists(), isTrue);
+      });
+
+      test('keeps an export or picked file written while it runs', () async {
+        // The sweep runs unawaited at startup; an export or import the user
+        // starts meanwhile must not lose its file mid-flight.
+        final export =
+            await writeFile('${cacheDir.path}/citta_export_2026-01-01.json');
+        final picked =
+            await writeFile('${cacheDir.path}/file_picker/1700000000003/b.json');
+
+        await service.sweepExportCacheFiles();
+
+        expect(await export.exists(), isTrue);
+        expect(await picked.exists(), isTrue);
+      });
+
+      test('waitForCacheSweep completes only once a running sweep is done',
+          () async {
+        // An export reuses the per-day name; it must not be written while
+        // the startup sweep may still delete a stale file of that name.
+        final stale =
+            await writeFile('${cacheDir.path}/citta_export_2026-01-01.json');
+        await stale.setLastModified(
+            DateTime.now().subtract(const Duration(hours: 2)));
+
+        unawaited(service.sweepExportCacheFiles());
+        await service.waitForCacheSweep();
+
+        expect(await stale.exists(), isFalse);
+      });
+
+      test('waitForCacheSweep completes when no sweep ever ran', () async {
+        await service.waitForCacheSweep();
+      });
+
+      test('keeps an empty picker folder it did not empty itself', () async {
+        // file_picker makes the folder before copying the file into it.
+        final folder =
+            Directory('${cacheDir.path}/file_picker/1700000000004');
+        await folder.create(recursive: true);
+
+        await service.sweepExportCacheFiles();
+
+        expect(await folder.exists(), isTrue);
+      });
+
+      test('keeps a custom bell and unrelated cache files', () async {
+        final bell = await writeFile(
+            '${cacheDir.path}/file_picker/1700000000002/bell.mp3', [1, 2, 3]);
+        final unrelated = await writeFile('${cacheDir.path}/notes.json');
+        final sharedOther =
+            await writeFile('${cacheDir.path}/share_plus/photo.json');
+
+        await service.sweepExportCacheFiles();
+
+        expect(await bell.exists(), isTrue);
+        expect(await unrelated.exists(), isTrue);
+        expect(await sharedOther.exists(), isTrue);
+      });
+
+      test('does not throw when the cache folders are missing', () async {
+        await cacheDir.delete(recursive: true);
+        await service.sweepExportCacheFiles();
+      });
     });
   });
 

@@ -3,9 +3,11 @@ import 'dart:io';
 import 'package:audio_session/audio_session.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart' hide AudioSource;
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:provider/provider.dart';
 
@@ -29,6 +31,7 @@ import 'package:citta/screens/settings/data_section.dart';
 import 'package:citta/screens/settings/palette_picker.dart';
 import 'package:citta/screens/settings/settings_widgets.dart';
 import 'package:citta/services/audio_service.dart';
+import 'package:citta/services/crypto_service.dart';
 import 'package:citta/services/quote_service.dart';
 import 'package:citta/services/stats_service.dart';
 import 'package:citta/services/storage_service.dart';
@@ -102,6 +105,18 @@ class _FakeFilePicker extends FilePicker with MockPlatformInterfaceMixin {
   }
 }
 
+// Points getTemporaryDirectory() at a test folder (the app's cache on
+// Android).
+class _FakePathProviderPlatform extends PathProviderPlatform {
+  _FakePathProviderPlatform(this._tempPath);
+  final String _tempPath;
+
+  @override
+  Future<String?> getTemporaryPath() async => _tempPath;
+}
+
+const _shareChannel = MethodChannel('dev.fluttercommunity.plus/share');
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -109,8 +124,9 @@ class _FakeFilePicker extends FilePicker with MockPlatformInterfaceMixin {
 // IMPORTANT: call only from setUp(), never inside testWidgets() — real async
 // I/O does not complete under fakeAsync.
 Future<AppState> _makeAndInit(String basePath,
-    {ConfigModel? initialConfig}) async {
-  final storage = StorageService.withBasePath(basePath);
+    {ConfigModel? initialConfig, CryptoService? cryptoService}) async {
+  final storage =
+      StorageService.withBasePath(basePath, cryptoService: cryptoService);
   if (initialConfig != null) await storage.saveConfig(initialConfig);
   final appState = AppState(
     storageService: storage,
@@ -565,6 +581,144 @@ void main() {
       await tester.pumpWidget(_wrap(appState, const DataSection()));
       await tester.pump();
       expect(find.byType(SettingsTile), findsNWidgets(2));
+    });
+  });
+
+  // Issue #222: with encryption on, plain exports and imported files must not
+  // stay readable in the app's cache, on success and on failure.
+  group('DataSection – cache cleanup (issue #222)', () {
+    late Directory tmpDir;
+    late Directory cacheDir;
+    late AppState appState;
+    late PathProviderPlatform originalPathProvider;
+    late String importPath;
+    String? sharedPath;
+    bool sharedFileExisted = false;
+    bool shareThrows = false;
+
+    setUp(() async {
+      tmpDir = Directory.systemTemp.createTempSync('citta_settings_test_');
+      cacheDir = Directory('${tmpDir.path}/cache')..createSync();
+      Directory('${tmpDir.path}/data').createSync();
+      originalPathProvider = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = _FakePathProviderPlatform(cacheDir.path);
+      appState = await _makeAndInit(
+        '${tmpDir.path}/data',
+        cryptoService: CryptoService(
+          argon2Parallelism: 1,
+          argon2MemoryKiB: 8,
+          argon2Iterations: 1,
+        ),
+      );
+      await appState.storageService
+          .enableEncryption(password: 'pw-for-cache-test');
+
+      // A plain export picked through file_picker, which copies it to
+      // <cache>/file_picker/<millis>/ on Android.
+      final picked = File('${cacheDir.path}/file_picker/1700000000000/b.json');
+      await picked.parent.create(recursive: true);
+      await picked.writeAsString(await appState.storageService.exportAllData());
+      importPath = picked.path;
+
+      sharedPath = null;
+      sharedFileExisted = false;
+      shareThrows = false;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(_shareChannel, (call) async {
+        final paths = (call.arguments as Map)['paths'] as List;
+        sharedPath = paths.single as String;
+        sharedFileExisted = File(sharedPath!).existsSync();
+        if (shareThrows) {
+          throw PlatformException(code: 'boom', message: 'share failed');
+        }
+        return 'dev.fluttercommunity.plus/share/unavailable';
+      });
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(_shareChannel, null);
+      PathProviderPlatform.instance = originalPathProvider;
+      tmpDir.deleteSync(recursive: true);
+    });
+
+    List<String> exportFilesInCache() => cacheDir
+        .listSync(recursive: true)
+        .whereType<File>()
+        .map((f) => f.path)
+        .where((p) => p.contains('citta_export_'))
+        .toList();
+
+    // Lets real I/O started by a tap finish, then rebuilds.
+    Future<void> settle(WidgetTester tester, bool Function() done) async {
+      for (var i = 0; i < 100 && !done(); i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump();
+      }
+      await tester.pump();
+    }
+
+    Future<void> exportPlain(WidgetTester tester) async {
+      await tester.pumpWidget(_wrap(appState, const DataSection()));
+      await tester.pump();
+      await tester.tap(find.text('Export Data'));
+      await settle(tester,
+          () => find.byKey(const Key('exportChoosePlainButton')).evaluate().isNotEmpty);
+      await tester.tap(find.byKey(const Key('exportChoosePlainButton')));
+    }
+
+    testWidgets('a shared plain export leaves no copy in the cache',
+        (tester) async {
+      await exportPlain(tester);
+      await settle(tester,
+          () => sharedPath != null && exportFilesInCache().isEmpty);
+
+      expect(sharedPath, isNotNull);
+      expect(sharedFileExisted, isTrue,
+          reason: 'the file must still exist while it is being shared');
+      expect(exportFilesInCache(), isEmpty);
+    });
+
+    testWidgets('a failed share still removes the export file',
+        (tester) async {
+      shareThrows = true;
+      await exportPlain(tester);
+      await settle(tester,
+          () => find.textContaining('Export failed').evaluate().isNotEmpty);
+
+      expect(sharedPath, isNotNull);
+      expect(find.textContaining('Export failed'), findsOneWidget);
+      await settle(tester, () => exportFilesInCache().isEmpty);
+      expect(exportFilesInCache(), isEmpty);
+    });
+
+    Future<void> pickImport(WidgetTester tester) async {
+      FilePicker.platform = _FakeFilePicker(importPath);
+      await tester.pumpWidget(_wrap(appState, const DataSection()));
+      await tester.pump();
+      await tester.tap(find.text('Import Data'));
+      await settle(tester, () => find.text('Merge').evaluate().isNotEmpty);
+    }
+
+    testWidgets('an imported file is removed from the cache after import',
+        (tester) async {
+      await pickImport(tester);
+      await tester.tap(find.text('Merge'));
+      await settle(tester,
+          () => find.text('Data imported successfully').evaluate().isNotEmpty);
+
+      expect(find.text('Data imported successfully'), findsOneWidget);
+      expect(File(importPath).existsSync(), isFalse);
+    });
+
+    testWidgets('a picked file is removed from the cache when the import is '
+        'cancelled', (tester) async {
+      await pickImport(tester);
+      expect(File(importPath).existsSync(), isFalse);
+      await tester.tap(find.text('Cancel'));
+      await tester.pump();
+      expect(File(importPath).existsSync(), isFalse);
     });
   });
 
