@@ -13,7 +13,8 @@ class TimerDisplay extends StatelessWidget {
 
   const TimerDisplay({super.key, required this.timerService});
 
-  static const _extent = 240.0;
+  /// The width and height of the timer.
+  static const extent = 240.0;
 
   /// In a decorated theme the ring is a little smaller, which leaves more
   /// room for the decoration around it.
@@ -40,7 +41,7 @@ class TimerDisplay extends StatelessWidget {
       BuildContext context, TimerService timerService, OrnamentStyle style) {
     if (!_fitsOrnamentedRing(context, timerService)) return null;
     return OrnamentRingTarget(
-      extent: _extent,
+      extent: extent,
       // The edge of the ring itself: 8px dots, or a 5px line.
       radius: _ornamentedRadius + (style == OrnamentStyle.rangoli ? 4 : 2.5),
       // Short of the pause and stop buttons, 40px below.
@@ -60,7 +61,7 @@ class TimerDisplay extends StatelessWidget {
     final ringExtent =
         ornament != null && _fitsOrnamentedRing(context, timerService)
             ? _ornamentedRadius * 2
-            : _extent;
+            : extent;
     final ringWidth = ornament == null ? 4.0 : 5.0;
 
     return Column(
@@ -68,8 +69,8 @@ class TimerDisplay extends StatelessWidget {
       children: [
         // Circular progress (for countdown only)
         SizedBox(
-          width: _extent,
-          height: _extent,
+          width: extent,
+          height: extent,
           child: Stack(
             alignment: Alignment.center,
             children: [

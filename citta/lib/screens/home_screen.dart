@@ -48,6 +48,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   static const _startButtonGap = 16.0;
   static const _quoteGap = 16.0;
 
+  /// The gap between the timer and its controls.
+  static const _controlsGap = 40.0;
+
+  /// The body height the timer, the gap and the controls need one above the
+  /// other. A shorter body, such as a phone in landscape, puts the controls
+  /// beside the timer instead (issue #221).
+  static const _stackedSessionHeight =
+      TimerDisplay.extent + _controlsGap + TimerControls.buttonSize;
+
+  /// The body width the timer and the controls need side by side.
+  static const _sideBySideSessionWidth =
+      TimerDisplay.extent + _controlsGap + TimerControls.buttonSize;
+
   late TimerService _timerService;
   // Kept for dispose(), where the context can no longer be read.
   late final AudioService _audioService;
@@ -399,7 +412,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: Padding(
                 padding: ornamentPadding(ornament, horizontal: _bodyPadding),
                 child: start ??
-                    Column(
+                    _sideBySideIfShort(Column(
                       children: [
                         // Quote card (hidden during session), aligned to the bottom
                         // of the top flex section. SingleChildScrollView clips the
@@ -412,7 +425,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         if (isSessionActive ||
                             _timerService.state == TimerState.completed) ...[
                           TimerDisplay(timerService: _timerService),
-                          const SizedBox(height: 40),
+                          const SizedBox(height: _controlsGap),
                           TimerControls(
                             timerService: _timerService,
                             onPause: _pauseSession,
@@ -444,12 +457,51 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         ],
                         const Spacer(),
                       ],
-                    ),
+                    )),
               ),
             );
           },
         ),
       ),
+    );
+  }
+
+  /// [stacked], or during a session in a body too short for it (such as a
+  /// phone in landscape) but wide enough, the timer with its controls beside
+  /// it.
+  Widget _sideBySideIfShort(Widget stacked) {
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          _timerService.state != TimerState.idle &&
+                  constraints.maxHeight < _stackedSessionHeight &&
+                  constraints.maxWidth >= _sideBySideSessionWidth
+              ? _buildSideBySideSession()
+              : stacked,
+    );
+  }
+
+  /// A session in a short body: the timer, shrunk to the height there is if
+  /// need be, with the controls stacked beside it. The decoration around the
+  /// timer is left out, as it is drawn for a timer below the quote area.
+  Widget _buildSideBySideSession() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: TimerDisplay(timerService: _timerService),
+          ),
+        ),
+        const SizedBox(width: _controlsGap),
+        TimerControls(
+          timerService: _timerService,
+          onPause: _pauseSession,
+          onResume: _resumeSession,
+          onStop: _stopSession,
+          direction: Axis.vertical,
+        ),
+      ],
     );
   }
 

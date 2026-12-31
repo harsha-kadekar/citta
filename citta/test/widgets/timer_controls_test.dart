@@ -121,4 +121,64 @@ void main() {
       expect(stopIcon.color, isNot(AppColors.error));
     });
   });
+
+  group('TimerControls — direction', () {
+    Rect circle(WidgetTester tester, IconData icon) => tester.getRect(find
+        .ancestor(of: find.byIcon(icon), matching: find.byType(Container))
+        .first);
+
+    Future<void> pump(WidgetTester tester, TimerService timerService,
+        {Axis? direction}) {
+      return tester.pumpWidget(_app(
+        AppTheme.lightTheme(),
+        Center(
+          child: direction == null
+              ? TimerControls(
+                  timerService: timerService,
+                  onPause: () {},
+                  onResume: () {},
+                  onStop: () {},
+                )
+              : TimerControls(
+                  timerService: timerService,
+                  onPause: () {},
+                  onResume: () {},
+                  onStop: () {},
+                  direction: direction,
+                ),
+        ),
+      ));
+    }
+
+    testWidgets('lays the buttons out in a row by default', (tester) async {
+      final timerService = TimerService(ticker: _FakeTicker())..start();
+      await pump(tester, timerService);
+      final pause = circle(tester, Icons.pause_rounded);
+      final stop = circle(tester, Icons.stop_rounded);
+      expect(pause.center.dy, stop.center.dy);
+      expect(stop.left - pause.right, 32);
+    });
+
+    testWidgets('stacks the buttons when vertical, while running',
+        (tester) async {
+      final timerService = TimerService(ticker: _FakeTicker())..start();
+      await pump(tester, timerService, direction: Axis.vertical);
+      final pause = circle(tester, Icons.pause_rounded);
+      final stop = circle(tester, Icons.stop_rounded);
+      expect(pause.center.dx, stop.center.dx);
+      expect(stop.top - pause.bottom, 32);
+    });
+
+    testWidgets('stacks the buttons when vertical, while paused',
+        (tester) async {
+      final timerService = TimerService(ticker: _FakeTicker())
+        ..start()
+        ..pause();
+      await pump(tester, timerService, direction: Axis.vertical);
+      final resume = circle(tester, Icons.play_arrow_rounded);
+      final stop = circle(tester, Icons.stop_rounded);
+      expect(resume.center.dx, stop.center.dx);
+      expect(stop.top - resume.bottom, 32);
+    });
+  });
 }
