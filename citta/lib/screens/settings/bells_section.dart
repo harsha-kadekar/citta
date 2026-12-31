@@ -40,8 +40,13 @@ String bellDisplayName(AudioSource bellId, AppLocalizations l10n) {
 class BellsSection extends StatelessWidget {
   const BellsSection({super.key});
 
+  // Re-checks whether a custom file still exists each time the section is
+  // shown again (issue #241).
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RebuildWhenShown(builder: _buildContent);
+
+  Widget _buildContent(BuildContext context) {
     final appState = context.watch<AppState>();
     final config = appState.config;
     final l10n = AppLocalizations.of(context)!;
