@@ -82,6 +82,7 @@
   "settingsIntervalBell": "ಅಂತರದ ಗಂಟೆ",
   "settingsBellNone": "ಒವ್ವುಲಾ ಇಜ್ಜಿ",
   "settingsBellCustomFile": "ಸ್ವಂತ ಫೈಲ್",
+  "settingsAudioFileMissing": "ಫೈಲ್ ತಿಕ್ಕುಜಿ",
   "bellSoundBellMeditation": "ಧ್ಯಾನದ ಗಂಟೆ",
   "bellSoundBrightTibetanBell": "ಪೊರ್ಲುದ ಟಿಬೆಟಿಯನ್ ಗಂಟೆ",
   "bellSoundFlatTibetanSingingBowl": "ಸಪಾಟ್ ಟಿಬೆಟಿಯನ್ ಪದ ಪಾಡುನ ಬಟ್ಟಲ್",

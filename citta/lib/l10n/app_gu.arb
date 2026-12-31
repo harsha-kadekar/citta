@@ -82,6 +82,7 @@
   "settingsIntervalBell": "અંતરાલ ઘંટડી",
   "settingsBellNone": "કોઈ નહીં",
   "settingsBellCustomFile": "પોતાની ફાઇલ",
+  "settingsAudioFileMissing": "ફાઇલ મળતી નથી",
   "bellSoundBellMeditation": "ધ્યાન ઘંટડી",
   "bellSoundBrightTibetanBell": "તેજસ્વી તિબેટીયન ઘંટડી",
   "bellSoundFlatTibetanSingingBowl": "ચપટું તિબેટીયન ગાયન પાત્ર",

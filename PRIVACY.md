@@ -78,8 +78,10 @@ Import reads only the file you pick with your device's file picker.
 ## Files you choose
 
 If you select your own audio file for a bell or background music, Citta reads
-it from your device through the system file picker to play it. The file is not
-uploaded or shared.
+it from your device through the system file picker and keeps a copy in its own
+app storage, so the sound keeps working after the app's cache is cleared. The
+copy is deleted when you choose a different sound, and it is left out of
+Android system backups. The file is not uploaded or shared.
 
 ## Android system backup
 

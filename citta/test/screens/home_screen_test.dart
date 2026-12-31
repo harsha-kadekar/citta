@@ -163,6 +163,7 @@ Future<AppState> _makeAndInit(
   String basePath, {
   ConfigModel? initialConfig,
   AudioPlayerBase? musicPlayer,
+  AudioPlayerBase? bellPlayer,
 }) async {
   final storage = StorageService.withBasePath(basePath);
   if (initialConfig != null) {
@@ -172,7 +173,7 @@ Future<AppState> _makeAndInit(
     storageService: storage,
     quoteService: QuoteService(storage),
     audioService: AudioService.withPlayers(
-      bellPlayer: _FakeAudioPlayer(),
+      bellPlayer: bellPlayer ?? _FakeAudioPlayer(),
       musicPlayer: musicPlayer ?? _FakeAudioPlayer(),
       sessionFactory: () async => _FakeAudioSession(),
     ),
@@ -831,6 +832,51 @@ void main() {
             reason: "must follow the dark theme's colorScheme.onPrimary");
       },
     );
+  });
+
+  group('HomeScreen – missing custom bell file (issue #220)', () {
+    late Directory tmpDir;
+    late AppState appState;
+    late String markerPath;
+    late FakeAudioPlayer bell;
+
+    setUp(() async {
+      tmpDir = Directory.systemTemp.createTempSync('citta_home_test_');
+      bell = FakeAudioPlayer();
+      appState = await _makeAndInit(
+        tmpDir.path,
+        initialConfig: ConfigModel(
+          countdownDuration: 5,
+          bellStart: AudioSource.custom('${tmpDir.path}/custom_audio/gone.mp3'),
+        ),
+        bellPlayer: bell,
+      );
+      markerPath = '${tmpDir.path}/in_progress_session.json';
+    });
+
+    tearDown(() => tmpDir.deleteSync(recursive: true));
+
+    testWidgets('the session start plays the default start bell instead',
+        (tester) async {
+      await tester.pumpWidget(_testApp(appState));
+      await tester.pump();
+      bell.calls.clear();
+
+      await tester.tap(find.text('Begin'));
+      await tester.pump();
+      await _expectMarkerWritten(tester, markerPath);
+
+      expect(bell.calls, contains('setAsset:assets/sounds/bright-tibetan-bell.mp3'));
+      expect(bell.calls.where((c) => c.startsWith('setFilePath:')), isEmpty);
+      expect(appState.config.bellStart.path,
+          '${tmpDir.path}/custom_audio/gone.mp3',
+          reason: 'the saved config is not changed');
+
+      await tester.tap(find.byIcon(Icons.stop_rounded));
+      await tester.pump();
+      await _expectMarkerCleared(tester, markerPath);
+      await tester.pump(const Duration(seconds: 4));
+    });
   });
 
   group('HomeScreen – background music follows the session (issue #185)', () {

@@ -252,6 +252,9 @@ class AppLocalizationsBn extends AppLocalizations {
   String get settingsBellCustomFile => 'নিজস্ব ফাইল';
 
   @override
+  String get settingsAudioFileMissing => 'ফাইল পাওয়া যাচ্ছে না';
+
+  @override
   String get bellSoundBellMeditation => 'ধ্যানের ঘণ্টা';
 
   @override

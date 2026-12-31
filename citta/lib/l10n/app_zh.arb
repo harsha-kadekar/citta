@@ -82,6 +82,7 @@
   "settingsIntervalBell": "间隔铃",
   "settingsBellNone": "无",
   "settingsBellCustomFile": "自定义文件",
+  "settingsAudioFileMissing": "找不到文件",
   "bellSoundBellMeditation": "冥想铃",
   "bellSoundBrightTibetanBell": "明亮藏铃",
   "bellSoundFlatTibetanSingingBowl": "扁平藏式颂钵",

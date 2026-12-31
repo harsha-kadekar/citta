@@ -82,6 +82,7 @@
   "settingsIntervalBell": "Sino de intervalo",
   "settingsBellNone": "Nenhum",
   "settingsBellCustomFile": "Arquivo personalizado",
+  "settingsAudioFileMissing": "Arquivo ausente",
   "bellSoundBellMeditation": "Sino de meditação",
   "bellSoundBrightTibetanBell": "Sino tibetano brilhante",
   "bellSoundFlatTibetanSingingBowl": "Taça tibetana plana",

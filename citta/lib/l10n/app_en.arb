@@ -268,6 +268,11 @@
     "description": "Shown as the selected bell when the user picked their own audio file from the device"
   },
 
+  "settingsAudioFileMissing": "File missing",
+  "@settingsAudioFileMissing": {
+    "description": "Shown instead of the selected bell or background music when the audio file the user picked from the device no longer exists"
+  },
+
   "bellSoundBellMeditation": "Bell Meditation",
   "@bellSoundBellMeditation": {
     "description": "Display name of a bundled bell sound in the bell picker"

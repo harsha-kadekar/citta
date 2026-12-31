@@ -82,6 +82,7 @@
   "settingsIntervalBell": "বিরতির ঘণ্টা",
   "settingsBellNone": "কোনোটি নয়",
   "settingsBellCustomFile": "নিজস্ব ফাইল",
+  "settingsAudioFileMissing": "ফাইল পাওয়া যাচ্ছে না",
   "bellSoundBellMeditation": "ধ্যানের ঘণ্টা",
   "bellSoundBrightTibetanBell": "উজ্জ্বল তিব্বতি ঘণ্টা",
   "bellSoundFlatTibetanSingingBowl": "চ্যাপ্টা তিব্বতি গায়ন বাটি",

@@ -82,6 +82,7 @@
   "settingsIntervalBell": "פעמון אינטרוול",
   "settingsBellNone": "ללא",
   "settingsBellCustomFile": "קובץ מותאם אישית",
+  "settingsAudioFileMissing": "הקובץ חסר",
   "bellSoundBellMeditation": "פעמון מדיטציה",
   "bellSoundBrightTibetanBell": "פעמון טיבטי בהיר",
   "bellSoundFlatTibetanSingingBowl": "קערה טיבטית מזמרת שטוחה",

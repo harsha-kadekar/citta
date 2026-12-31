@@ -252,6 +252,9 @@ class AppLocalizationsMai extends AppLocalizations {
   String get settingsBellCustomFile => 'अपन फाइल';
 
   @override
+  String get settingsAudioFileMissing => 'फाइल नहि भेटल';
+
+  @override
   String get bellSoundBellMeditation => 'ध्यान घंटी';
 
   @override

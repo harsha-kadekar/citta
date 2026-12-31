@@ -82,6 +82,7 @@
   "settingsIntervalBell": "جرس الفاصل",
   "settingsBellNone": "بدون",
   "settingsBellCustomFile": "ملف مخصص",
+  "settingsAudioFileMissing": "الملف مفقود",
   "bellSoundBellMeditation": "جرس التأمل",
   "bellSoundBrightTibetanBell": "جرس تبتي ساطع",
   "bellSoundFlatTibetanSingingBowl": "وعاء غناء تبتي مسطح",

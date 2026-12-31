@@ -254,6 +254,9 @@ class AppLocalizationsTa extends AppLocalizations {
   String get settingsBellCustomFile => 'சொந்தக் கோப்பு';
 
   @override
+  String get settingsAudioFileMissing => 'கோப்பு காணவில்லை';
+
+  @override
   String get bellSoundBellMeditation => 'தியான மணி';
 
   @override

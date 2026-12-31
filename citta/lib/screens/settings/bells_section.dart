@@ -4,6 +4,8 @@ import 'package:citta/l10n/app_localizations.dart';
 import '../../providers/app_state.dart';
 import '../../services/audio_service.dart';
 import '../../models/audio_source.dart';
+import '../../models/config_model.dart';
+import '../../services/custom_audio_store.dart';
 import 'audio_picker.dart';
 import 'settings_widgets.dart';
 
@@ -31,6 +33,7 @@ String bellDisplayName(AudioSource bellId, AppLocalizations l10n) {
   if (bellId.isBundled) {
     return localizedBellSoundName(l10n, bellId.bundledName!);
   }
+  if (isCustomAudioMissing(bellId)) return l10n.settingsAudioFileMissing;
   return l10n.settingsBellCustomFile;
 }
 
@@ -52,13 +55,15 @@ class BellsSection extends StatelessWidget {
               ? null
               : IconButton(
                   icon: const Icon(Icons.play_circle_outline, size: 20),
-                  onPressed: () =>
-                      appState.audioService.previewSound(config.bellStart),
+                  onPressed: () => appState.audioService.previewSound(
+                      config.bellStart,
+                      fallback: ConfigModel.defaultBellStart),
                 ),
           onTap: () => _showBellPicker(
               context, appState, l10n.settingsStartBell, config.bellStart,
               (val) {
-            appState.mutateConfig((current) => current.copyWith(bellStart: val));
+            appState.mutateAudioConfig(
+                (current) => current.copyWith(bellStart: val));
           }, l10n),
         ),
         SettingsTile(
@@ -68,12 +73,14 @@ class BellsSection extends StatelessWidget {
               ? null
               : IconButton(
                   icon: const Icon(Icons.play_circle_outline, size: 20),
-                  onPressed: () =>
-                      appState.audioService.previewSound(config.bellEnd),
+                  onPressed: () => appState.audioService.previewSound(
+                      config.bellEnd,
+                      fallback: ConfigModel.defaultBellEnd),
                 ),
           onTap: () => _showBellPicker(
               context, appState, l10n.settingsEndBell, config.bellEnd, (val) {
-            appState.mutateConfig((current) => current.copyWith(bellEnd: val));
+            appState.mutateAudioConfig(
+                (current) => current.copyWith(bellEnd: val));
           }, l10n),
         ),
         SwitchListTile(
@@ -101,15 +108,17 @@ class BellsSection extends StatelessWidget {
                 ? null
                 : IconButton(
                     icon: const Icon(Icons.play_circle_outline, size: 20),
-                    onPressed: () =>
-                        appState.audioService.previewSound(config.bellInterval),
+                    onPressed: () => appState.audioService.previewSound(
+                        config.bellInterval,
+                        fallback: ConfigModel.defaultBellInterval),
                   ),
             onTap: () => _showBellPicker(
                 context,
                 appState,
                 l10n.settingsIntervalSound,
                 config.bellInterval, (val) {
-              appState.mutateConfig((current) => current.copyWith(bellInterval: val));
+              appState.mutateAudioConfig(
+                  (current) => current.copyWith(bellInterval: val));
             }, l10n),
           ),
         ],
@@ -181,7 +190,8 @@ class BellsSection extends StatelessWidget {
           SimpleDialogOption(
             onPressed: () async {
               Navigator.pop(context);
-              final selection = await pickCustomAudioSelection();
+              final selection =
+                  await pickCustomAudioSelection(appState.customAudioStore);
               if (selection != null) onSelect(selection);
             },
             child: Row(

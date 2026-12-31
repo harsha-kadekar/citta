@@ -252,6 +252,9 @@ class AppLocalizationsPa extends AppLocalizations {
   String get settingsBellCustomFile => 'ਆਪਣੀ ਫ਼ਾਈਲ';
 
   @override
+  String get settingsAudioFileMissing => 'ਫ਼ਾਈਲ ਨਹੀਂ ਮਿਲੀ';
+
+  @override
   String get bellSoundBellMeditation => 'ਧਿਆਨ ਘੰਟੀ';
 
   @override

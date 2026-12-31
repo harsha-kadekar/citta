@@ -254,6 +254,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get settingsBellCustomFile => 'اپنی فائل';
 
   @override
+  String get settingsAudioFileMissing => 'فائل نہیں ملی';
+
+  @override
   String get bellSoundBellMeditation => 'مراقبے کی گھنٹی';
 
   @override

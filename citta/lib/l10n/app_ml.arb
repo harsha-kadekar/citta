@@ -82,6 +82,7 @@
   "settingsIntervalBell": "ഇടവേള മണി",
   "settingsBellNone": "ഒന്നുമില്ല",
   "settingsBellCustomFile": "സ്വന്തം ഫയൽ",
+  "settingsAudioFileMissing": "ഫയൽ കാണുന്നില്ല",
   "bellSoundBellMeditation": "ധ്യാന മണി",
   "bellSoundBrightTibetanBell": "തിളക്കമുള്ള ടിബറ്റൻ മണി",
   "bellSoundFlatTibetanSingingBowl": "പരന്ന ടിബറ്റൻ പാടുന്ന പാത്രം",

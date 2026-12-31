@@ -253,6 +253,9 @@ class AppLocalizationsSa extends AppLocalizations {
   String get settingsBellCustomFile => 'स्वकीया सञ्चिका';
 
   @override
+  String get settingsAudioFileMissing => 'सञ्चिका न लभ्यते';
+
+  @override
   String get bellSoundBellMeditation => 'ध्यानघण्टा';
 
   @override

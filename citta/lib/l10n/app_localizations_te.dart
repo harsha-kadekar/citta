@@ -253,6 +253,9 @@ class AppLocalizationsTe extends AppLocalizations {
   String get settingsBellCustomFile => 'సొంత ఫైల్';
 
   @override
+  String get settingsAudioFileMissing => 'ఫైల్ కనిపించడం లేదు';
+
+  @override
   String get bellSoundBellMeditation => 'ధ్యాన గంట';
 
   @override

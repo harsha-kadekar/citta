@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:citta/l10n/app_localizations.dart';
 import '../../providers/app_state.dart';
+import '../../services/custom_audio_store.dart';
 import 'audio_picker.dart';
 import 'settings_widgets.dart';
 
@@ -18,9 +19,12 @@ class BgMusicSection extends StatelessWidget {
       children: [
         SettingsTile(
           title: l10n.settingsMusicFile,
-          subtitle: config.backgroundMusic != null
-              ? l10n.settingsMusicSelected
-              : l10n.settingsMusicNone,
+          subtitle: switch (config.backgroundMusic) {
+            null => l10n.settingsMusicNone,
+            final music when isCustomAudioMissing(music) =>
+              l10n.settingsAudioFileMissing,
+            _ => l10n.settingsMusicSelected,
+          },
           onTap: () => _pickBackgroundMusic(context, appState),
         ),
         if (config.backgroundMusic != null)
@@ -29,7 +33,7 @@ class BgMusicSection extends StatelessWidget {
                 Icon(Icons.clear, color: Theme.of(context).colorScheme.error),
             title: Text(l10n.settingsRemoveMusic),
             onTap: () {
-              appState.mutateConfig(
+              appState.mutateAudioConfig(
                   (current) => current.copyWith(backgroundMusic: null));
             },
           ),
@@ -39,9 +43,10 @@ class BgMusicSection extends StatelessWidget {
 
   Future<void> _pickBackgroundMusic(
       BuildContext context, AppState appState) async {
-    final selection = await pickCustomAudioSelection();
+    final selection =
+        await pickCustomAudioSelection(appState.customAudioStore);
     if (selection != null) {
-      appState.mutateConfig(
+      appState.mutateAudioConfig(
           (current) => current.copyWith(backgroundMusic: selection));
     }
   }

@@ -82,6 +82,7 @@
   "settingsIntervalBell": "ਅੰਤਰਾਲ ਘੰਟੀ",
   "settingsBellNone": "ਕੋਈ ਨਹੀਂ",
   "settingsBellCustomFile": "ਆਪਣੀ ਫ਼ਾਈਲ",
+  "settingsAudioFileMissing": "ਫ਼ਾਈਲ ਨਹੀਂ ਮਿਲੀ",
   "bellSoundBellMeditation": "ਧਿਆਨ ਘੰਟੀ",
   "bellSoundBrightTibetanBell": "ਚਮਕਦਾਰ ਤਿੱਬਤੀ ਘੰਟੀ",
   "bellSoundFlatTibetanSingingBowl": "ਚਪਟਾ ਤਿੱਬਤੀ ਗਾਇਨ ਕਟੋਰਾ",

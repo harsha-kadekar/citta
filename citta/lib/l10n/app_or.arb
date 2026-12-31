@@ -82,6 +82,7 @@
   "settingsIntervalBell": "ବିରତି ଘଣ୍ଟି",
   "settingsBellNone": "କିଛି ନାହିଁ",
   "settingsBellCustomFile": "ନିଜ ଫାଇଲ",
+  "settingsAudioFileMissing": "ଫାଇଲ ମିଳୁନାହିଁ",
   "bellSoundBellMeditation": "ଧ୍ୟାନ ଘଣ୍ଟି",
   "bellSoundBrightTibetanBell": "ଉଜ୍ଜ୍ୱଳ ତିବ୍ବତୀ ଘଣ୍ଟି",
   "bellSoundFlatTibetanSingingBowl": "ଚେପ୍ଟା ତିବ୍ବତୀ ଗାୟନ ପାତ୍ର",

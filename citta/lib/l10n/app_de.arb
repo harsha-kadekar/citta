@@ -82,6 +82,7 @@
   "settingsIntervalBell": "Intervallglocke",
   "settingsBellNone": "Keine",
   "settingsBellCustomFile": "Eigene Datei",
+  "settingsAudioFileMissing": "Datei fehlt",
   "bellSoundBellMeditation": "Meditationsglocke",
   "bellSoundBrightTibetanBell": "Helle tibetische Glocke",
   "bellSoundFlatTibetanSingingBowl": "Flache tibetische Klangschale",

@@ -82,6 +82,7 @@
   "settingsIntervalBell": "मध्यांतर बेल",
   "settingsBellNone": "काहीही नाही",
   "settingsBellCustomFile": "स्वतःची फाइल",
+  "settingsAudioFileMissing": "फाइल सापडत नाही",
   "bellSoundBellMeditation": "ध्यान घंटा",
   "bellSoundBrightTibetanBell": "तेजस्वी तिबेटी घंटा",
   "bellSoundFlatTibetanSingingBowl": "चपटा तिबेटी गायन वाडगा",

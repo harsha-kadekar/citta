@@ -82,6 +82,7 @@
   "settingsIntervalBell": "Campana de intervalo",
   "settingsBellNone": "Ninguna",
   "settingsBellCustomFile": "Archivo personalizado",
+  "settingsAudioFileMissing": "Falta el archivo",
   "bellSoundBellMeditation": "Campana de meditación",
   "bellSoundBrightTibetanBell": "Campana tibetana brillante",
   "bellSoundFlatTibetanSingingBowl": "Cuenco tibetano plano",

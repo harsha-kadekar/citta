@@ -253,6 +253,9 @@ class AppLocalizationsKok extends AppLocalizations {
   String get settingsBellCustomFile => 'आपली फायल';
 
   @override
+  String get settingsAudioFileMissing => 'फायल मेळना';
+
+  @override
   String get bellSoundBellMeditation => 'ध्यान घांट';
 
   @override

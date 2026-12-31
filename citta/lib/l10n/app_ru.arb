@@ -82,6 +82,7 @@
   "settingsIntervalBell": "Интервальный колокол",
   "settingsBellNone": "Нет",
   "settingsBellCustomFile": "Свой файл",
+  "settingsAudioFileMissing": "Файл не найден",
   "bellSoundBellMeditation": "Колокол для медитации",
   "bellSoundBrightTibetanBell": "Звонкий тибетский колокол",
   "bellSoundFlatTibetanSingingBowl": "Плоская тибетская поющая чаша",

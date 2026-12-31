@@ -82,6 +82,7 @@
   "settingsIntervalBell": "وقفے کی گھنٹی",
   "settingsBellNone": "کوئی نہیں",
   "settingsBellCustomFile": "اپنی فائل",
+  "settingsAudioFileMissing": "فائل نہیں ملی",
   "bellSoundBellMeditation": "مراقبے کی گھنٹی",
   "bellSoundBrightTibetanBell": "روشن تبتی گھنٹی",
   "bellSoundFlatTibetanSingingBowl": "چپٹا تبتی گانے والا پیالہ",

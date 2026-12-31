@@ -82,6 +82,7 @@
   "settingsIntervalBell": "இடைவெளி மணி",
   "settingsBellNone": "இல்லை",
   "settingsBellCustomFile": "சொந்தக் கோப்பு",
+  "settingsAudioFileMissing": "கோப்பு காணவில்லை",
   "bellSoundBellMeditation": "தியான மணி",
   "bellSoundBrightTibetanBell": "ஒளிரும் திபெத்திய மணி",
   "bellSoundFlatTibetanSingingBowl": "தட்டையான திபெத்திய பாடும் கிண்ணம்",

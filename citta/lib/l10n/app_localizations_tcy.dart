@@ -254,6 +254,9 @@ class AppLocalizationsTcy extends AppLocalizations {
   String get settingsBellCustomFile => 'ಸ್ವಂತ ಫೈಲ್';
 
   @override
+  String get settingsAudioFileMissing => 'ಫೈಲ್ ತಿಕ್ಕುಜಿ';
+
+  @override
   String get bellSoundBellMeditation => 'ಧ್ಯಾನದ ಗಂಟೆ';
 
   @override

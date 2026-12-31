@@ -82,6 +82,7 @@
   "settingsIntervalBell": "अन्तरालघण्टा",
   "settingsBellNone": "नास्ति",
   "settingsBellCustomFile": "स्वकीया सञ्चिका",
+  "settingsAudioFileMissing": "सञ्चिका न लभ्यते",
   "bellSoundBellMeditation": "ध्यानघण्टा",
   "bellSoundBrightTibetanBell": "उज्ज्वला तिब्बतीयघण्टा",
   "bellSoundFlatTibetanSingingBowl": "समतला तिब्बतीयगानपात्री",
