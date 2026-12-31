@@ -97,8 +97,9 @@ void main() {
     test('initializes the quote service with the loaded config\'s quote sources',
         () async {
       await storage.saveConfig(ConfigModel(quoteSources: ['ramayana']));
-      final quoteService =
-          QuoteService(storage, bundle: FakeQuotesBundle.allDefaultSources());
+      var now = DateTime(2026, 3, 1, 9);
+      final quoteService = QuoteService(storage,
+          bundle: FakeQuotesBundle.allDefaultSources(), clock: () => now);
       const bootstrapper =
           AppBootstrapper(sessionRecoveryService: SessionRecoveryService());
 
@@ -110,8 +111,9 @@ void main() {
 
       expect(quoteService.enabledSources, ['ramayana']);
       expect(quoteService.todayQuote?.source, 'ramayana');
-      for (var i = 0; i < 20; i++) {
-        quoteService.refreshQuote();
+      for (var day = 2; day < 22; day++) {
+        now = DateTime(2026, 3, day, 9);
+        quoteService.updateForToday();
         expect(quoteService.todayQuote?.source, 'ramayana');
       }
     });

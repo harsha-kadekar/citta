@@ -114,6 +114,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // must poll the marker file (see _waitForMarker in home_screen_test.dart)
       // rather than relying on tester.pump(), which can't drive real I/O.
       unawaited(_saveInProgressMarker());
+    } else if (state == AppLifecycleState.resumed) {
+      // The daily verse follows the local date (issue #224).
+      context.read<AppState>().refreshDailyQuote();
     }
   }
 

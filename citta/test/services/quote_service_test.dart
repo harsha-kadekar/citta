@@ -56,12 +56,22 @@ QuoteModel _makeQuote(String id, {String source = 'personal'}) => QuoteModel(
       userAdded: true,
     );
 
-/// Collects the source of every quote selected across [picks] refreshes,
-/// including the initial selection.
-Set<String> _selectedSources(QuoteService service, {int picks = 60}) {
+/// A settable clock for QuoteService's `clock:` parameter (issue #224).
+class _FakeClock {
+  DateTime now = DateTime(2026, 3, 1, 9);
+  DateTime call() => now;
+}
+
+/// Collects the source of every quote selected across [picks] consecutive
+/// days (moving [clock] forward one day at a time), including the initial
+/// selection.
+Set<String> _selectedSources(QuoteService service, _FakeClock clock,
+    {int picks = 60}) {
   final sources = <String>{service.todayQuote!.source};
-  for (var i = 0; i < picks; i++) {
-    service.refreshQuote();
+  final start = clock.now;
+  for (var i = 1; i <= picks; i++) {
+    clock.now = DateTime(start.year, start.month, start.day + i, start.hour);
+    service.updateForToday();
     sources.add(service.todayQuote!.source);
   }
   return sources;
@@ -77,10 +87,12 @@ List<QuoteModel> _makeQuotes(int count) =>
 void main() {
   late FakeStorageService storage;
   late QuoteService service;
+  late _FakeClock clock;
 
   setUp(() {
     storage = FakeStorageService();
-    service = QuoteService(storage);
+    clock = _FakeClock();
+    service = QuoteService(storage, clock: clock.call);
   });
 
   // -------------------------------------------------------------------------
@@ -141,80 +153,164 @@ void main() {
   });
 
   // -------------------------------------------------------------------------
-  // refreshQuote() and recent history
+  // One quote per local calendar day (issue #224)
   // -------------------------------------------------------------------------
 
-  group('refreshQuote() and recent history', () {
-    test('10. refreshQuote() changes todayQuote when pool has multiple quotes',
-        () async {
-      // With 20 quotes the probability of picking the same one 50 times in a
-      // row is astronomically small, so this is effectively deterministic.
-      storage.seedQuotes(_makeQuotes(20));
+  group('daily quote (issue #224)', () {
+    test('the same day gives the same quote across restarts', () async {
+      storage.seedQuotes(_makeQuotes(30));
       await service.initialize();
       final first = service.todayQuote!.id;
 
-      String? different;
-      for (var i = 0; i < 50; i++) {
-        service.refreshQuote();
-        if (service.todayQuote!.id != first) {
-          different = service.todayQuote!.id;
-          break;
-        }
+      for (final hour in [0, 8, 13, 23]) {
+        clock.now = DateTime(2026, 3, 1, hour, 59);
+        final restarted = QuoteService(storage, clock: clock.call);
+        await restarted.initialize();
+        expect(restarted.todayQuote!.id, first,
+            reason: 'a restart at $hour:59 on the same day must show the '
+                'same quote');
       }
-
-      expect(different, isNotNull,
-          reason: 'Expected at least one refresh to pick a different quote');
     });
 
-    test('11. avoids recently shown quotes when candidates are available',
+    test('the quote changes from day to day and spreads over the pool',
         () async {
-      // With 5 quotes, 5 refreshes should spread across all of them since each
-      // pick is excluded from the next selection.
-      storage.seedQuotes(_makeQuotes(5));
-      await service.initialize();
-
-      final seenIds = <String>{service.todayQuote!.id};
-      for (var i = 0; i < 4; i++) {
-        service.refreshQuote();
-        seenIds.add(service.todayQuote!.id);
+      storage.seedQuotes(_makeQuotes(69));
+      final counts = <String, int>{};
+      var changes = 0;
+      String? previous;
+      for (var day = 0; day < 365; day++) {
+        clock.now = DateTime(2026, 1, 1 + day, 9);
+        final restarted = QuoteService(storage, clock: clock.call);
+        await restarted.initialize();
+        final id = restarted.todayQuote!.id;
+        counts[id] = (counts[id] ?? 0) + 1;
+        if (previous != null && id != previous) changes++;
+        previous = id;
       }
 
-      expect(seenIds.length, greaterThan(1));
+      expect(counts.length, greaterThanOrEqualTo(40),
+          reason: 'a year of days should show most of the pool');
+      expect(counts.values.reduce((a, b) => a > b ? a : b),
+          lessThanOrEqualTo(15),
+          reason: 'no quote should dominate the year');
+      expect(changes, greaterThan(300));
     });
 
-    test('12. falls back to full pool when all quotes are in recent history',
+    test('the pick depends only on the local calendar date', () {
+      // US DST starts on 2026-03-08 and ends on 2026-11-01: the day key must
+      // not drift with 23- or 25-hour days or with the time of day.
+      for (final day in [
+        DateTime(2026, 3, 7), DateTime(2026, 3, 8), DateTime(2026, 3, 9),
+        DateTime(2026, 11, 1), DateTime(2026, 11, 2),
+      ]) {
+        expect(QuoteService.calendarDay(day),
+            DateTime.utc(day.year, day.month, day.day));
+        expect(
+            QuoteService.calendarDay(
+                DateTime(day.year, day.month, day.day, 23, 59, 59)),
+            DateTime.utc(day.year, day.month, day.day));
+      }
+    });
+
+    test('dailyScore is stable and differs between days and ids', () {
+      final d1 = DateTime.utc(2026, 3, 1);
+      final d2 = DateTime.utc(2026, 3, 2);
+      expect(QuoteService.dailyScore(d1, 'a'), QuoteService.dailyScore(d1, 'a'));
+      expect(QuoteService.dailyScore(d1, 'a'),
+          isNot(QuoteService.dailyScore(d2, 'a')));
+      expect(QuoteService.dailyScore(d1, 'a'),
+          isNot(QuoteService.dailyScore(d1, 'b')));
+    });
+
+    test('adding a quote that does not win today keeps today\'s quote',
         () async {
-      // Only 2 quotes — both enter recent history quickly, so the service must
-      // fall back to the full pool and still return a non-null quote.
-      storage.seedQuotes(_makeQuotes(2));
+      storage.seedQuotes(_makeQuotes(10));
       await service.initialize();
+      final shown = service.todayQuote!;
+      final today = QuoteService.calendarDay(clock.now);
+      final loserId = List.generate(100, (i) => 'new$i').firstWhere((id) =>
+          QuoteService.dailyScore(today, id) >
+          QuoteService.dailyScore(today, shown.id));
 
-      for (var i = 0; i < 15; i++) {
-        service.refreshQuote();
-        expect(service.todayQuote, isNotNull);
-      }
+      await service.addUserQuote(_makeQuote(loserId));
+
+      expect(service.todayQuote, shown);
     });
 
-    test('13. recent history is capped at 10 entries', () async {
-      // With 11 quotes and a history cap of 10, after 11 selections the oldest
-      // entry is evicted and becomes eligible again — meaning IDs must repeat
-      // within any 30-pick window.
-      storage.seedQuotes(_makeQuotes(11));
+    test('adding a quote that wins today shows it, as a restart would',
+        () async {
+      storage.seedQuotes(_makeQuotes(10));
+      await service.initialize();
+      final shown = service.todayQuote!;
+      final today = QuoteService.calendarDay(clock.now);
+      final winnerId = List.generate(1000, (i) => 'new$i').firstWhere((id) =>
+          QuoteService.dailyScore(today, id) <
+          QuoteService.dailyScore(today, shown.id));
+
+      await service.addUserQuote(_makeQuote(winnerId));
+
+      expect(service.todayQuote!.id, winnerId);
+      final restarted = QuoteService(storage, clock: clock.call);
+      await restarted.initialize();
+      expect(restarted.todayQuote!.id, winnerId);
+    });
+
+    test('removing today\'s quote shows what a restart would show', () async {
+      storage.seedQuotes(_makeQuotes(10));
+      await service.initialize();
+      final shown = service.todayQuote!.id;
+
+      await service.removeUserQuote(shown);
+
+      final restarted = QuoteService(storage, clock: clock.call);
+      await restarted.initialize();
+      expect(service.todayQuote!.id, isNot(shown));
+      expect(service.todayQuote!.id, restarted.todayQuote!.id);
+    });
+
+    test('updateForToday keeps the quote on the same day', () async {
+      storage.seedQuotes(_makeQuotes(20));
+      await service.initialize();
+      final shown = service.todayQuote;
+
+      clock.now = DateTime(2026, 3, 1, 23, 59);
+
+      expect(service.updateForToday(), isFalse);
+      expect(service.todayQuote, same(shown));
+    });
+
+    test('updateForToday picks the next day\'s quote after midnight',
+        () async {
+      storage.seedQuotes(_makeQuotes(20));
       await service.initialize();
 
-      final ids = <String>[];
-      for (var i = 0; i < 30; i++) {
-        service.refreshQuote();
-        ids.add(service.todayQuote!.id);
+      // Find a following day whose quote differs from today's.
+      var day = 2;
+      String nextId;
+      while (true) {
+        clock.now = DateTime(2026, 3, day, 0, 1);
+        final fresh = QuoteService(storage, clock: clock.call);
+        await fresh.initialize();
+        nextId = fresh.todayQuote!.id;
+        if (nextId != service.todayQuote!.id) break;
+        day++;
       }
 
-      // If the cap were absent, all 11 IDs would eventually be exhausted and
-      // the same quote would repeat only from the fallback. With the cap,
-      // repeats are guaranteed well within 30 picks.
-      expect(ids.toSet().length, lessThan(ids.length));
+      expect(service.updateForToday(), isTrue);
+      expect(service.todayQuote!.id, nextId);
+    });
+
+    test('a single eligible quote is shown every day', () async {
+      storage.seedQuotes([_makeQuote('only')]);
+      await service.initialize();
+
+      for (var i = 0; i < 5; i++) {
+        clock.now = DateTime(2026, 3, 2 + i, 9);
+        service.updateForToday();
+        expect(service.todayQuote!.id, 'only');
+      }
     });
   });
-
 
   // -------------------------------------------------------------------------
   // Source filtering (issue #139)
@@ -224,8 +320,8 @@ void main() {
     late QuoteService bundledService;
 
     setUp(() {
-      bundledService =
-          QuoteService(storage, bundle: FakeQuotesBundle.allDefaultSources());
+      bundledService = QuoteService(storage,
+          bundle: FakeQuotesBundle.allDefaultSources(), clock: clock.call);
     });
 
     test('with the default sources, quotes from every bundled source are eligible',
@@ -233,7 +329,7 @@ void main() {
       await bundledService.initialize();
 
       expect(bundledService.eligibleQuotes.length, defaultSourcesPool().length);
-      expect(_selectedSources(bundledService, picks: 200),
+      expect(_selectedSources(bundledService, clock, picks: 200),
           ConfigModel.defaultQuoteSources.toSet());
     });
 
@@ -243,7 +339,7 @@ void main() {
 
       expect(bundledService.eligibleQuotes.map((q) => q.source).toSet(),
           {'ramayana', 'yoga_sutras'});
-      expect(_selectedSources(bundledService), {'ramayana', 'yoga_sutras'});
+      expect(_selectedSources(bundledService, clock), {'ramayana', 'yoga_sutras'});
     });
 
     test('user-added quotes are always eligible, whatever their source',
@@ -255,7 +351,7 @@ void main() {
       expect(bundledService.eligibleQuotes.map((q) => q.id),
           containsAll(['mine', 'ramayana-0', 'ramayana-1']));
       expect(bundledService.eligibleQuotes.length, 3);
-      expect(_selectedSources(bundledService), {'ramayana', 'personal'});
+      expect(_selectedSources(bundledService, clock), {'ramayana', 'personal'});
     });
 
     test('user-added quotes stay eligible when no sources are enabled',
@@ -265,7 +361,7 @@ void main() {
       await bundledService.initialize(enabledSources: []);
 
       expect(bundledService.eligibleQuotes.map((q) => q.id), ['mine']);
-      expect(_selectedSources(bundledService), {'personal'});
+      expect(_selectedSources(bundledService, clock), {'personal'});
     });
 
     test('falls back to all quotes when the filter leaves nothing', () async {
@@ -291,17 +387,29 @@ void main() {
 
       expect(bundledService.enabledSources, ['mahabharata']);
       expect(bundledService.todayQuote!.source, 'mahabharata');
-      expect(_selectedSources(bundledService), {'mahabharata'});
+      expect(_selectedSources(bundledService, clock), {'mahabharata'});
     });
 
-    test('setEnabledSources keeps the current quote when it is still eligible',
-        () async {
+    test('setEnabledSources keeps the current quote when narrowing the filter '
+        'leaves it eligible', () async {
+      await bundledService.initialize();
+      final current = bundledService.todayQuote!;
+
+      bundledService.setEnabledSources([current.source]);
+
+      expect(bundledService.todayQuote, current);
+    });
+
+    test('setEnabledSources widening the filter shows what a restart with '
+        'that filter would show', () async {
       await bundledService.initialize(enabledSources: ['ramayana']);
-      final current = bundledService.todayQuote;
 
       bundledService.setEnabledSources(['ramayana', 'mahabharata']);
 
-      expect(bundledService.todayQuote, same(current));
+      final restarted = QuoteService(storage,
+          bundle: FakeQuotesBundle.allDefaultSources(), clock: clock.call);
+      await restarted.initialize(enabledSources: ['ramayana', 'mahabharata']);
+      expect(bundledService.todayQuote, restarted.todayQuote);
     });
 
     test('reloadUserQuotes reselects when the shown user quote was removed',
@@ -318,40 +426,17 @@ void main() {
               'longer exists after a reload');
     });
 
-    test('reloadUserQuotes keeps the current quote when it is still eligible',
+    test('reloadUserQuotes shows what a restart with the new quotes would show',
         () async {
       await bundledService.initialize(enabledSources: ['ramayana']);
-      final current = bundledService.todayQuote;
 
       storage.seedQuotes([_makeQuote('new', source: 'personal')]);
       await bundledService.reloadUserQuotes();
 
-      expect(bundledService.todayQuote, same(current));
-    });
-
-    test('refresh never repeats the shown quote once a small pool is exhausted',
-        () async {
-      // Two eligible quotes and a 10-entry history: after two picks every
-      // candidate is "recent", which used to fall back to the whole pool
-      // (current quote included) and repeat half the time.
-      await bundledService.initialize(enabledSources: ['ramayana']);
-
-      for (var i = 0; i < 50; i++) {
-        final before = bundledService.todayQuote!.id;
-        bundledService.refreshQuote();
-        expect(bundledService.todayQuote!.id, isNot(before),
-            reason: 'refresh #$i must show a different quote');
-      }
-    });
-
-    test('a single eligible quote is still shown on every refresh', () async {
-      storage.seedQuotes([_makeQuote('only')]);
-      await service.initialize();
-
-      for (var i = 0; i < 5; i++) {
-        service.refreshQuote();
-        expect(service.todayQuote!.id, 'only');
-      }
+      final restarted = QuoteService(storage,
+          bundle: FakeQuotesBundle.allDefaultSources(), clock: clock.call);
+      await restarted.initialize(enabledSources: ['ramayana']);
+      expect(bundledService.todayQuote, restarted.todayQuote);
     });
 
     test('removing the shown user quote picks another quote', () async {

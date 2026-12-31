@@ -260,6 +260,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Moves [QuoteService.todayQuote] to the current day's quote if the day
+  /// changed since it was picked (e.g. on resume after midnight, issue
+  /// #224), notifying listeners only when the quote changed.
+  void refreshDailyQuote() {
+    if (quoteService.updateForToday()) notifyListeners();
+  }
+
   // --- Sessions ---
 
   Future<void> addSession(SessionModel session) async {
