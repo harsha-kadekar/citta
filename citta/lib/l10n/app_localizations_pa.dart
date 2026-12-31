@@ -353,7 +353,7 @@ class AppLocalizationsPa extends AppLocalizations {
 
   @override
   String get settingsExportDesc =>
-      'ਆਪਣੇ ਸੈਸ਼ਨ ਅਤੇ ਸੈਟਿੰਗਾਂ JSON ਵਜੋਂ ਸਾਂਝੀਆਂ ਕਰੋ';
+      'ਆਪਣੇ ਸੈਸ਼ਨ ਅਤੇ ਸੈਟਿੰਗਾਂ JSON ਵਜੋਂ ਸੰਭਾਲੋ ਜਾਂ ਸਾਂਝੀਆਂ ਕਰੋ';
 
   @override
   String get settingsImport => 'ਡੇਟਾ ਆਯਾਤ';
@@ -394,6 +394,19 @@ class AppLocalizationsPa extends AppLocalizations {
 
   @override
   String get settingsExportChooseEncrypted => 'ਐਨਕ੍ਰਿਪਟਡ';
+
+  @override
+  String get settingsExportDestMsg =>
+      'ਐਕਸਪੋਰਟ ਨੂੰ ਇਸ ਡਿਵਾਈਸ ਦੀ ਕਿਸੇ ਫ਼ਾਈਲ ਵਿੱਚ ਸੰਭਾਲਣਾ ਹੈ, ਜਾਂ ਕਿਸੇ ਹੋਰ ਐਪ ਨਾਲ ਸਾਂਝਾ ਕਰਨਾ ਹੈ?';
+
+  @override
+  String get settingsExportSaveToFile => 'ਫ਼ਾਈਲ ਵਿੱਚ ਸੰਭਾਲੋ';
+
+  @override
+  String get settingsExportShare => 'ਸਾਂਝਾ ਕਰੋ';
+
+  @override
+  String get settingsExportSaved => 'ਐਕਸਪੋਰਟ ਸੰਭਾਲਿਆ ਗਿਆ';
 
   @override
   String get settingsImportEncryptedTitle => 'ਐਨਕ੍ਰਿਪਟਡ ਨਿਰਯਾਤ';

@@ -354,7 +354,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get settingsExportDesc =>
-      'আপোনাৰ অধিৱেশন আৰু ছেটিংছ JSON হিচাপে শ্বেয়াৰ কৰক';
+      'আপোনাৰ অধিৱেশন আৰু ছেটিংছ JSON হিচাপে সংৰক্ষণ বা শ্বেয়াৰ কৰক';
 
   @override
   String get settingsImport => 'ডেটা আমদানি';
@@ -395,6 +395,19 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get settingsExportChooseEncrypted => 'এনক্ৰিপ্টেড';
+
+  @override
+  String get settingsExportDestMsg =>
+      'এক্সপ\'ৰ্টটো এই ডিভাইচৰ এটা ফাইলত সংৰক্ষণ কৰিব নে আন এটা এপৰ সৈতে শ্বেয়াৰ কৰিব?';
+
+  @override
+  String get settingsExportSaveToFile => 'ফাইলত সংৰক্ষণ কৰক';
+
+  @override
+  String get settingsExportShare => 'শ্বেয়াৰ কৰক';
+
+  @override
+  String get settingsExportSaved => 'এক্সপ\'ৰ্ট সংৰক্ষিত হ\'ল';
 
   @override
   String get settingsImportEncryptedTitle => 'এনক্ৰিপ্টেড এক্সপ\'ৰ্ট';

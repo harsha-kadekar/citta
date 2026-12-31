@@ -2994,6 +2994,43 @@ void main() {
         await freshDir.delete(recursive: true);
       }
     });
+
+    // Issue #223: "Save to file" hands the export straight to the system
+    // save dialog, so it must be built without writing to the cache.
+    test('prepareExport returns the plain export and its file name without '
+        'writing a file', () async {
+      final export = await service.prepareExport();
+      expect(service.isEncryptedExport(export.content), false);
+      final json = jsonDecode(export.content) as Map<String, dynamic>;
+      expect(json['version'], 1);
+      expect(export.fileName,
+          matches(RegExp(r'^citta_export_\d{4}-\d{2}-\d{2}\.json$')));
+      expect(exportTempDir.listSync(), isEmpty);
+    });
+
+    test('prepareExport(encrypted: true) returns a bundle that decrypts, '
+        'named _encrypted.json', () async {
+      final encService = StorageService.withBasePath(tempDir.path,
+          cryptoService: _testCryptoService());
+      await encService.enableEncryption(password: 'correct horse battery staple');
+      await encService.saveSessions([_makeSession(id: 's1')]);
+
+      final export = await encService.prepareExport(encrypted: true);
+      expect(encService.isEncryptedExport(export.content), true);
+      expect(
+          await encService.decryptExportContent(
+              export.content, 'correct horse battery staple'),
+          isNotNull);
+      expect(export.fileName,
+          matches(RegExp(r'^citta_export_\d{4}-\d{2}-\d{2}_encrypted\.json$')));
+      expect(exportTempDir.listSync(), isEmpty);
+    });
+
+    test('writeExportFile writes the file prepareExport names', () async {
+      final path = await service.writeExportFile();
+      final export = await service.prepareExport();
+      expect(path.split('/').last, export.fileName);
+    });
   });
 
   // Issue #222: with encryption on, plain exports and imported files must not

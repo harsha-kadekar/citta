@@ -355,7 +355,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get settingsExportDesc =>
-      'ನಿಮ್ಮ ಸೆಷನ್‌ಗಳು ಮತ್ತು ಕಾನ್ಫಿಗ್ JSON ಆಗಿ ಹಂಚಿ';
+      'ನಿಮ್ಮ ಸೆಷನ್‌ಗಳು ಮತ್ತು ಕಾನ್ಫಿಗ್ JSON ಆಗಿ ಉಳಿಸಿ ಅಥವಾ ಹಂಚಿ';
 
   @override
   String get settingsImport => 'ದತ್ತಾಂಶ ಆಮದು';
@@ -396,6 +396,19 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get settingsExportChooseEncrypted => 'ಎನ್‌ಕ್ರಿಪ್ಟೆಡ್';
+
+  @override
+  String get settingsExportDestMsg =>
+      'ರಫ್ತನ್ನು ಈ ಸಾಧನದ ಫೈಲ್‌ನಲ್ಲಿ ಉಳಿಸಬೇಕೇ, ಅಥವಾ ಬೇರೆ ಆ್ಯಪ್‌ನೊಂದಿಗೆ ಹಂಚಬೇಕೇ?';
+
+  @override
+  String get settingsExportSaveToFile => 'ಫೈಲ್‌ಗೆ ಉಳಿಸಿ';
+
+  @override
+  String get settingsExportShare => 'ಹಂಚಿ';
+
+  @override
+  String get settingsExportSaved => 'ರಫ್ತು ಉಳಿಸಲಾಗಿದೆ';
 
   @override
   String get settingsImportEncryptedTitle => 'ಎನ್‌ಕ್ರಿಪ್ಟೆಡ್ ರಫ್ತು';

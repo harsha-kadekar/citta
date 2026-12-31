@@ -1469,21 +1469,31 @@ class StorageService {
     return true;
   }
 
-  /// Returns the path to the export file written to a temp directory. Set
-  /// [encrypted] to write the encrypted envelope from [exportEncryptedData]
-  /// instead of the plain payload from [exportAllData] (default,
-  /// unchanged).
-  Future<String> writeExportFile({bool encrypted = false}) async {
+  /// Builds the export without writing it anywhere: the file name
+  /// (`citta_export_YYYY-MM-DD[_encrypted].json`) and its content. Set
+  /// [encrypted] for the encrypted envelope from [exportEncryptedData]
+  /// instead of the plain payload from [exportAllData]. "Save to file"
+  /// hands this straight to the system save dialog, so nothing lands in
+  /// the cache (issue #223).
+  Future<({String fileName, String content})> prepareExport(
+      {bool encrypted = false}) async {
     final content =
         encrypted ? await exportEncryptedData() : await exportAllData();
     final now = DateTime.now();
     final datePart =
         '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     final fileName =
-        'citta_export_$datePart${encrypted ? '_encrypted' : ''}.json';
+        '$_exportFilePrefix$datePart${encrypted ? '_encrypted' : ''}.json';
+    return (fileName: fileName, content: content);
+  }
+
+  /// Returns the path to the export file written to a temp directory, for
+  /// sharing. Same name and content as [prepareExport].
+  Future<String> writeExportFile({bool encrypted = false}) async {
+    final export = await prepareExport(encrypted: encrypted);
     final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/$fileName');
-    await file.writeAsString(content);
+    final file = File('${dir.path}/${export.fileName}');
+    await file.writeAsString(export.content);
     return file.path;
   }
 

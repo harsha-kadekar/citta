@@ -369,7 +369,7 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get settingsExportDesc =>
-      'તમારા સત્રો અને સેટિંગ્સ JSON તરીકે શેર કરો';
+      'તમારા સત્રો અને સેટિંગ્સ JSON તરીકે સાચવો અથવા શેર કરો';
 
   @override
   String get settingsImport => 'ડેટા આયાત';
@@ -410,6 +410,19 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get settingsExportChooseEncrypted => 'એન્ક્રિપ્ટેડ';
+
+  @override
+  String get settingsExportDestMsg =>
+      'એક્સપોર્ટને આ ઉપકરણ પરની ફાઇલમાં સાચવવું છે, કે બીજી ઍપ સાથે શેર કરવું છે?';
+
+  @override
+  String get settingsExportSaveToFile => 'ફાઇલમાં સાચવો';
+
+  @override
+  String get settingsExportShare => 'શેર કરો';
+
+  @override
+  String get settingsExportSaved => 'એક્સપોર્ટ સચવાયું';
 
   @override
   String get settingsImportEncryptedTitle => 'એન્ક્રિપ્ટેડ નિકાસ';

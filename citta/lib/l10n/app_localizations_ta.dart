@@ -355,7 +355,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get settingsExport => 'தரவை ஏற்றுமதி';
 
   @override
-  String get settingsExportDesc => 'உங்கள் அமர்வுகளை JSON ஆக பகிர்';
+  String get settingsExportDesc => 'உங்கள் அமர்வுகளை JSON ஆக சேமி அல்லது பகிர்';
 
   @override
   String get settingsImport => 'தரவை இறக்குமதி';
@@ -397,6 +397,19 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get settingsExportChooseEncrypted => 'குறியாக்கப்பட்டது';
+
+  @override
+  String get settingsExportDestMsg =>
+      'ஏற்றுமதியை இந்தச் சாதனத்தில் ஒரு கோப்பில் சேமிக்கவா, அல்லது வேறொரு செயலியுடன் பகிரவா?';
+
+  @override
+  String get settingsExportSaveToFile => 'கோப்பில் சேமி';
+
+  @override
+  String get settingsExportShare => 'பகிர்';
+
+  @override
+  String get settingsExportSaved => 'ஏற்றுமதி சேமிக்கப்பட்டது';
 
   @override
   String get settingsImportEncryptedTitle => 'குறியாக்கப்பட்ட ஏற்றுமதி';

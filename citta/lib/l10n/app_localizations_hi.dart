@@ -354,7 +354,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get settingsExportDesc =>
-      'अपने सत्र और कॉन्फ़िग JSON के रूप में साझा करें';
+      'अपने सत्र और कॉन्फ़िग JSON के रूप में सहेजें या साझा करें';
 
   @override
   String get settingsImport => 'डेटा आयात';
@@ -395,6 +395,19 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get settingsExportChooseEncrypted => 'एन्क्रिप्टेड';
+
+  @override
+  String get settingsExportDestMsg =>
+      'एक्सपोर्ट को इस डिवाइस पर किसी फ़ाइल में सहेजें, या किसी दूसरे ऐप के साथ साझा करें?';
+
+  @override
+  String get settingsExportSaveToFile => 'फ़ाइल में सहेजें';
+
+  @override
+  String get settingsExportShare => 'साझा करें';
+
+  @override
+  String get settingsExportSaved => 'एक्सपोर्ट सहेजा गया';
 
   @override
   String get settingsImportEncryptedTitle => 'एन्क्रिप्टेड निर्यात';

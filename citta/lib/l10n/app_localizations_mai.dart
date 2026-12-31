@@ -352,7 +352,8 @@ class AppLocalizationsMai extends AppLocalizations {
   String get settingsExport => 'डेटा निर्यात';
 
   @override
-  String get settingsExportDesc => 'अपन सेशन आ सेटिंग्स JSON रूपमे साझा करू';
+  String get settingsExportDesc =>
+      'अपन सेशन आ सेटिंग्स JSON रूपमे सहेजू वा साझा करू';
 
   @override
   String get settingsImport => 'डेटा आयात';
@@ -393,6 +394,19 @@ class AppLocalizationsMai extends AppLocalizations {
 
   @override
   String get settingsExportChooseEncrypted => 'एन्क्रिप्टेड';
+
+  @override
+  String get settingsExportDestMsg =>
+      'एक्सपोर्टकेँ एहि डिवाइसक कोनो फाइलमे सहेजू, वा कोनो आन ऐपक संग साझा करू?';
+
+  @override
+  String get settingsExportSaveToFile => 'फाइलमे सहेजू';
+
+  @override
+  String get settingsExportShare => 'साझा करू';
+
+  @override
+  String get settingsExportSaved => 'एक्सपोर्ट सहेजल गेल';
 
   @override
   String get settingsImportEncryptedTitle => 'एन्क्रिप्टेड निर्यात';

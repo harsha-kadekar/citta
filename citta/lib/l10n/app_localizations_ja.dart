@@ -345,7 +345,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsExport => 'データをエクスポート';
 
   @override
-  String get settingsExportDesc => 'セッションと設定をJSONで共有';
+  String get settingsExportDesc => 'セッションと設定をJSONで保存または共有';
 
   @override
   String get settingsImport => 'データをインポート';
@@ -384,6 +384,19 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsExportChooseEncrypted => '暗号化';
+
+  @override
+  String get settingsExportDestMsg =>
+      'エクスポートをこの端末のファイルに保存しますか？それとも他のアプリで共有しますか？';
+
+  @override
+  String get settingsExportSaveToFile => 'ファイルに保存';
+
+  @override
+  String get settingsExportShare => '共有';
+
+  @override
+  String get settingsExportSaved => 'エクスポートを保存しました';
 
   @override
   String get settingsImportEncryptedTitle => '暗号化されたエクスポート';

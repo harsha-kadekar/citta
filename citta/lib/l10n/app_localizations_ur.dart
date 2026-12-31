@@ -355,7 +355,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get settingsExportDesc =>
-      'اپنے سیشنز اور ترتیبات JSON کے طور پر شیئر کریں';
+      'اپنے سیشنز اور ترتیبات JSON کے طور پر محفوظ یا شیئر کریں';
 
   @override
   String get settingsImport => 'ڈیٹا درآمد کریں';
@@ -396,6 +396,19 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get settingsExportChooseEncrypted => 'خفیہ کردہ';
+
+  @override
+  String get settingsExportDestMsg =>
+      'ایکسپورٹ کو اس ڈیوائس پر کسی فائل میں محفوظ کریں، یا کسی دوسری ایپ کے ساتھ شیئر کریں؟';
+
+  @override
+  String get settingsExportSaveToFile => 'فائل میں محفوظ کریں';
+
+  @override
+  String get settingsExportShare => 'شیئر کریں';
+
+  @override
+  String get settingsExportSaved => 'ایکسپورٹ محفوظ ہو گیا';
 
   @override
   String get settingsImportEncryptedTitle => 'خفیہ کردہ ایکسپورٹ';

@@ -344,7 +344,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsExport => '导出数据';
 
   @override
-  String get settingsExportDesc => '以 JSON 格式分享您的会话和配置';
+  String get settingsExportDesc => '以 JSON 格式保存或分享您的会话和配置';
 
   @override
   String get settingsImport => '导入数据';
@@ -383,6 +383,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsExportChooseEncrypted => '加密';
+
+  @override
+  String get settingsExportDestMsg => '将导出保存到本设备上的文件，还是分享给其他应用？';
+
+  @override
+  String get settingsExportSaveToFile => '保存到文件';
+
+  @override
+  String get settingsExportShare => '分享';
+
+  @override
+  String get settingsExportSaved => '导出已保存';
 
   @override
   String get settingsImportEncryptedTitle => '加密导出';

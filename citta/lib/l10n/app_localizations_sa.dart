@@ -353,7 +353,7 @@ class AppLocalizationsSa extends AppLocalizations {
   String get settingsExport => 'दत्तांशः निर्यातयतु';
 
   @override
-  String get settingsExportDesc => 'सत्राणि JSON रूपेण प्रेषयतु';
+  String get settingsExportDesc => 'सत्राणि JSON रूपेण रक्षतु प्रेषयतु वा';
 
   @override
   String get settingsImport => 'दत्तांशः आयातयतु';
@@ -394,6 +394,19 @@ class AppLocalizationsSa extends AppLocalizations {
 
   @override
   String get settingsExportChooseEncrypted => 'गुप्तीकृतम्';
+
+  @override
+  String get settingsExportDestMsg =>
+      'निर्यातम् अस्मिन् यन्त्रे सञ्चिकायां रक्षतु, उत अन्येन अनुप्रयोगेण प्रेषयतु?';
+
+  @override
+  String get settingsExportSaveToFile => 'सञ्चिकायां रक्षतु';
+
+  @override
+  String get settingsExportShare => 'प्रेषयतु';
+
+  @override
+  String get settingsExportSaved => 'निर्यातं रक्षितम्';
 
   @override
   String get settingsImportEncryptedTitle => 'गुप्तीकृतः निर्यातः';

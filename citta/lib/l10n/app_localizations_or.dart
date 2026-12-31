@@ -354,7 +354,7 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get settingsExportDesc =>
-      'ଆପଣଙ୍କ ସେସନ ଓ ସେଟିଂସ JSON ଭାବରେ ସେୟାର କରନ୍ତୁ';
+      'ଆପଣଙ୍କ ସେସନ ଓ ସେଟିଂସ JSON ଭାବରେ ସେଭ କରନ୍ତୁ କିମ୍ବା ସେୟାର କରନ୍ତୁ';
 
   @override
   String get settingsImport => 'ଡାଟା ଆମଦାନି';
@@ -395,6 +395,19 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get settingsExportChooseEncrypted => 'ଏନକ୍ରିପ୍ଟେଡ୍';
+
+  @override
+  String get settingsExportDestMsg =>
+      'ଏକ୍ସପୋର୍ଟକୁ ଏହି ଡିଭାଇସର ଏକ ଫାଇଲରେ ସେଭ କରିବେ, ନା ଅନ୍ୟ ଏକ ଆପ ସହ ସେୟାର କରିବେ?';
+
+  @override
+  String get settingsExportSaveToFile => 'ଫାଇଲରେ ସେଭ କରନ୍ତୁ';
+
+  @override
+  String get settingsExportShare => 'ସେୟାର କରନ୍ତୁ';
+
+  @override
+  String get settingsExportSaved => 'ଏକ୍ସପୋର୍ଟ ସେଭ ହେଲା';
 
   @override
   String get settingsImportEncryptedTitle => 'ଏନକ୍ରିପ୍ଟେଡ୍ ରପ୍ତାନି';
