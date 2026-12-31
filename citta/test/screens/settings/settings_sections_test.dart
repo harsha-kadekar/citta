@@ -150,6 +150,55 @@ Widget _wrap(AppState appState, Widget child) =>
       ),
     );
 
+// Like `_wrap`, but puts [child] in the first tab of an IndexedStack, the way
+// MainShell keeps the Settings tab alive, with buttons to switch tabs.
+Widget _tabsWrap(AppState appState, Widget child) =>
+    ChangeNotifierProvider<AppState>.value(
+      value: appState,
+      child: MaterialApp(
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: _TabsHarness(child: child),
+      ),
+    );
+
+class _TabsHarness extends StatefulWidget {
+  const _TabsHarness({required this.child});
+  final Widget child;
+
+  @override
+  State<_TabsHarness> createState() => _TabsHarnessState();
+}
+
+class _TabsHarnessState extends State<_TabsHarness> {
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: IndexedStack(
+          index: _index,
+          children: [
+            ListView(children: [widget.child]),
+            const Text('Other tab'),
+          ],
+        ),
+        bottomNavigationBar: Row(
+          children: [
+            TextButton(
+                onPressed: () => setState(() => _index = 0),
+                child: const Text('Go to section tab')),
+            TextButton(
+                onPressed: () => setState(() => _index = 1),
+                child: const Text('Go to other tab')),
+          ],
+        ),
+      );
+}
+
 // Like `_wrap`, but forces [locale] and uses the same localization delegates
 // as the real app (main.dart), so every supported locale resolves.
 Widget _localeWrap(AppState appState, Widget child, Locale locale) =>
@@ -721,6 +770,107 @@ void main() {
 
       expect(appState.config.bellEnd, const AudioSource.bundled('ghanta'));
       expect(File(stored.path!).existsSync(), isFalse);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // A custom file deleted while the app runs (issue #241)
+  // ---------------------------------------------------------------------------
+
+  group('custom file deleted after the section was built (issue #241)', () {
+    late Directory tmpDir;
+    late AppState appState;
+    late File bell;
+    late File music;
+
+    setUp(() async {
+      tmpDir = Directory.systemTemp.createTempSync('citta_settings_test_');
+      bell = File('${tmpDir.path}/custom_audio/bell.mp3')
+        ..createSync(recursive: true);
+      music = File('${tmpDir.path}/custom_audio/music.mp3')
+        ..createSync(recursive: true);
+      appState = await _makeAndInit(tmpDir.path,
+          initialConfig: ConfigModel(
+              bellStart: AudioSource.custom(bell.path),
+              backgroundMusic: AudioSource.custom(music.path)));
+    });
+    tearDown(() => tmpDir.deleteSync(recursive: true));
+
+    Future<void> switchTabAwayAndBack(WidgetTester tester) async {
+      await tester.tap(find.text('Go to other tab'));
+      await tester.pump();
+      await tester.tap(find.text('Go to section tab'));
+      await tester.pump();
+    }
+
+    Future<void> backgroundAndResume(WidgetTester tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+    }
+
+    testWidgets('bell: shows "File missing" after a tab switch',
+        (tester) async {
+      await tester.pumpWidget(_tabsWrap(appState, const BellsSection()));
+      await tester.pump();
+      expect(find.text('Custom file'), findsOneWidget);
+
+      bell.deleteSync();
+      await switchTabAwayAndBack(tester);
+
+      expect(find.text('File missing'), findsOneWidget);
+      expect(find.text('Custom file'), findsNothing);
+    });
+
+    testWidgets('music: shows "File missing" after a tab switch',
+        (tester) async {
+      await tester.pumpWidget(_tabsWrap(appState, const BgMusicSection()));
+      await tester.pump();
+      expect(find.text('Selected'), findsOneWidget);
+
+      music.deleteSync();
+      await switchTabAwayAndBack(tester);
+
+      expect(find.text('File missing'), findsOneWidget);
+      expect(find.text('Selected'), findsNothing);
+    });
+
+    testWidgets('bell and music: show "File missing" after the app resumes',
+        (tester) async {
+      await tester.pumpWidget(_tabsWrap(
+          appState,
+          const Column(children: [BellsSection(), BgMusicSection()])));
+      await tester.pump();
+      expect(find.text('Custom file'), findsOneWidget);
+      expect(find.text('Selected'), findsOneWidget);
+
+      bell.deleteSync();
+      music.deleteSync();
+      await backgroundAndResume(tester);
+
+      expect(find.text('File missing'), findsNWidgets(2));
+      expect(find.text('Custom file'), findsNothing);
+      expect(find.text('Selected'), findsNothing);
+    });
+
+    testWidgets('files still there: labels stay after tab switch and resume',
+        (tester) async {
+      await tester.pumpWidget(_tabsWrap(
+          appState,
+          const Column(children: [BellsSection(), BgMusicSection()])));
+      await tester.pump();
+
+      await switchTabAwayAndBack(tester);
+      await backgroundAndResume(tester);
+
+      expect(find.text('Custom file'), findsOneWidget);
+      expect(find.text('Selected'), findsOneWidget);
+      expect(find.text('File missing'), findsNothing);
     });
   });
 

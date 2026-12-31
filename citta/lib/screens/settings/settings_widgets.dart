@@ -48,3 +48,44 @@ class SettingsTile extends StatelessWidget {
     );
   }
 }
+
+/// Rebuilds [builder] each time its screen is shown again: when its tab in
+/// MainShell's `IndexedStack` becomes visible, and when the app comes back to
+/// the foreground (issue #241).
+///
+/// Settings sections are const widgets kept alive by the `IndexedStack`, so
+/// they rebuild only when `AppState` changes. Anything a section reads from
+/// outside `AppState`, such as whether a custom audio file still exists,
+/// would otherwise go stale until the app restarts.
+class RebuildWhenShown extends StatefulWidget {
+  const RebuildWhenShown({super.key, required this.builder});
+
+  final WidgetBuilder builder;
+
+  @override
+  State<RebuildWhenShown> createState() => _RebuildWhenShownState();
+}
+
+class _RebuildWhenShownState extends State<RebuildWhenShown> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: () => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Registers a dependency on the enclosing IndexedStack's visibility, so
+    // this rebuilds when the tab is shown again.
+    Visibility.of(context);
+    return widget.builder(context);
+  }
+}
