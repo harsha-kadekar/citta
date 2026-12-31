@@ -5,6 +5,7 @@ Citta ist ein persönlicher Dhyana-Tracker (Meditation). Die App arbeitet lokal 
 • Start-, End- und optionale Intervallglocken, mit 11 mitgelieferten Glockenklängen oder einer eigenen Audiodatei
 • Optionale Hintergrundmusik aus einer eigenen Audiodatei
 • Wird die App mitten in einer Sitzung geschlossen, wird die gesessene Zeit trotzdem in Ihrem Verlauf gespeichert
+• Wenn Sie den Bildschirm ausschalten, pausiert der Timer, bis Sie ihn fortsetzen. Dass eine Sitzung bei gesperrtem Bildschirm weiterläuft, ist für eine künftige Version geplant
 
 <b>Reflektieren</b>
 • Schreiben Sie nach jeder Sitzung Notizen, mit Markdown-Formatierung und Tags
