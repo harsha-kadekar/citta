@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import 'package:citta/l10n/app_localizations.dart';
 import 'package:citta/models/audio_source.dart';
 import 'package:citta/models/config_model.dart';
+import 'package:citta/models/quote_model.dart';
 import 'package:citta/models/timer_mode.dart';
 import 'package:citta/providers/app_state.dart';
 import 'package:citta/models/session_model.dart';
@@ -22,6 +23,7 @@ import 'package:citta/services/quote_service.dart';
 import 'package:citta/services/stats_service.dart';
 import 'package:citta/services/storage_service.dart';
 import 'package:citta/theme/app_theme.dart';
+import 'package:citta/widgets/quote_card.dart';
 
 import '../support/fake_audio_player.dart';
 
@@ -1560,5 +1562,82 @@ void main() {
         await tester.pump(const Duration(seconds: 4));
       },
     );
+  });
+
+  group('HomeScreen – daily quote follows the date (issue #224)', () {
+    late Directory tmpDir;
+    late AppState appState;
+    late DateTime now;
+    var notified = 0;
+
+    setUp(() async {
+      tmpDir = Directory.systemTemp.createTempSync('citta_home_quote_test_');
+      now = DateTime(2026, 3, 1, 22);
+      final storage = StorageService.withBasePath(tmpDir.path);
+      await storage.saveUserQuotes([
+        for (var i = 0; i < 20; i++)
+          QuoteModel(
+            id: 'q$i',
+            source: 'personal',
+            reference: '',
+            originalText: 'text $i',
+            translation: 'translation $i',
+            userAdded: true,
+          ),
+      ]);
+      appState = AppState(
+        storageService: storage,
+        quoteService: QuoteService(storage, clock: () => now),
+        audioService: AudioService.withPlayers(
+          bellPlayer: _FakeAudioPlayer(),
+          musicPlayer: _FakeAudioPlayer(),
+          sessionFactory: () async => _FakeAudioSession(),
+        ),
+        statsService: const StatsService(),
+      );
+      await appState.initialize();
+      notified = 0;
+      appState.addListener(() => notified++);
+    });
+
+    tearDown(() => tmpDir.deleteSync(recursive: true));
+
+    QuoteModel? shownQuote(WidgetTester tester) =>
+        tester.widget<QuoteCard>(find.byType(QuoteCard)).quote;
+
+    testWidgets('resuming on the same day keeps the quote', (tester) async {
+      await tester.pumpWidget(_testApp(appState));
+      await tester.pump();
+      final before = shownQuote(tester);
+
+      now = DateTime(2026, 3, 1, 23, 59);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+
+      expect(shownQuote(tester), before);
+      expect(notified, 0, reason: 'nothing changed, so no rebuild is needed');
+    });
+
+    testWidgets('resuming after midnight shows the new day\'s quote',
+        (tester) async {
+      await tester.pumpWidget(_testApp(appState));
+      await tester.pump();
+      final before = shownQuote(tester)!;
+
+      // Move to the first following day whose quote differs.
+      var day = 2;
+      do {
+        now = DateTime(2026, 3, day++, 7);
+      } while (appState.quoteService.pickFor(now)?.id == before.id);
+      final expected = appState.quoteService.pickFor(now);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+
+      expect(shownQuote(tester), expected);
+      expect(notified, greaterThan(0));
+    });
   });
 }
