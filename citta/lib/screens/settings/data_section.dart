@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
@@ -45,9 +44,17 @@ class DataSection extends StatelessWidget {
         encrypted = choice;
       }
 
+      // The startup sweep may still be running (issue #222).
+      await appState.storageService.waitForCacheSweep();
       final path =
           await appState.storageService.writeExportFile(encrypted: encrypted);
-      await Share.shareXFiles([XFile(path)], subject: 'Citta Data Export');
+      try {
+        await Share.shareXFiles([XFile(path)], subject: 'Citta Data Export');
+      } finally {
+        // share_plus has already copied the file into its own share folder,
+        // so ours can go now, on success or failure (issue #222).
+        await appState.storageService.deleteExportFile(path);
+      }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -98,7 +105,9 @@ class DataSection extends StatelessWidget {
     );
     if (result == null || result.files.single.path == null) return;
 
-    var content = await File(result.files.single.path!).readAsString();
+    // Deletes file_picker's cache copy straight after reading (issue #222).
+    var content = await appState.storageService
+        .readImportFile(result.files.single.path!);
 
     if (!context.mounted) return;
 

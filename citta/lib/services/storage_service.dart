@@ -1486,6 +1486,170 @@ class StorageService {
     await file.writeAsString(content);
     return file.path;
   }
+
+  // --- Cache cleanup (issue #222) ---
+  //
+  // With encryption on, a plain export or an imported file left in the
+  // app's cache would stay readable there. These helpers remove the copies
+  // the app itself (or a plugin on its behalf) puts in the cache.
+
+  static const _exportFilePrefix = 'citta_export_';
+
+  /// How long [sweepExportCacheFiles] leaves share_plus's copy of a shared
+  /// export alone. Android can kill Citta while the share target (Drive, a
+  /// mail draft) still holds a content URI to that copy; a cold start in
+  /// that window must not delete it from under the target.
+  @visibleForTesting
+  static const sharedCopyMinAge = Duration(hours: 1);
+
+  /// Files modified less than this long before [sweepExportCacheFiles]
+  /// started are kept: the sweep runs unawaited at startup, and an export
+  /// or import the user starts meanwhile must not lose its file. The slack
+  /// also covers file systems that store modification times in whole
+  /// seconds.
+  static const _sweepStartSlack = Duration(seconds: 2);
+
+  /// Deletes the file [writeExportFile] returned, once it has been handed
+  /// off. Best-effort: never throws, and only deletes a file inside the
+  /// temporary directory, so it can't remove anything else.
+  Future<void> deleteExportFile(String path) async {
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final file = File(await _canonical(path));
+      if (!_isInside(file.path, await _canonical(tempDir.path))) return;
+      if (await file.exists()) await file.delete();
+    } catch (e) {
+      debugPrint('StorageService: could not delete export file: $e');
+    }
+  }
+
+  /// Reads the file the user picked for an import. On Android, file_picker
+  /// copies it to `<cache>/file_picker/<millis>/`; that copy is deleted
+  /// whether the read succeeds or fails, and the `<millis>` folder too once
+  /// empty. A path anywhere else (for example the user's own backup, as
+  /// returned on desktop) is never touched.
+  Future<String> readImportFile(String path) async {
+    try {
+      return await File(path).readAsString();
+    } finally {
+      await _deletePickedCacheFile(path);
+    }
+  }
+
+  Future<void> _deletePickedCacheFile(String path) async {
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final pickerDir =
+          await _canonical('${tempDir.path}${Platform.pathSeparator}file_picker');
+      final file = File(await _canonical(path));
+      if (!_isInside(file.path, pickerDir)) return;
+      if (await file.exists()) await file.delete();
+      final parent = file.parent;
+      if (parent.path != pickerDir && await parent.list().isEmpty) {
+        await parent.delete();
+      }
+    } catch (e) {
+      debugPrint('StorageService: could not delete picked import file: $e');
+    }
+  }
+
+  /// Removes export and import copies left in the cache: our own
+  /// `citta_export_*.json` files, share_plus's copy of the last shared
+  /// export (`<cache>/share_plus/`, which share_plus itself only clears at
+  /// the next share), and picked `.json` files under `<cache>/file_picker/`
+  /// (plus their folders once empty). A share_plus copy younger than
+  /// [sharedCopyMinAge] is kept, since the share target may still be
+  /// reading it, and so is any file written since the sweep started (see
+  /// [_sweepStartSlack]). Other files — such as a custom bell under
+  /// `file_picker/` — are left alone. Meant for app start. Best-effort:
+  /// never throws.
+  Future<void> sweepExportCacheFiles() =>
+      _cacheSweep = _sweepExportCacheFiles();
+
+  /// Completes once the last [sweepExportCacheFiles] call is done (at once
+  /// if none ran). Await it before [writeExportFile]: an export reuses the
+  /// per-day file name, so a sweep still running could otherwise delete a
+  /// stale file of that name just after the new export overwrote it.
+  Future<void> waitForCacheSweep() => _cacheSweep;
+
+  Future<void> _cacheSweep = Future.value();
+
+  Future<void> _sweepExportCacheFiles() async {
+    try {
+      final start = DateTime.now();
+      final freshCutoff = start.subtract(_sweepStartSlack);
+      final sharedCutoff = start.subtract(sharedCopyMinAge);
+      final tempDir = await getTemporaryDirectory();
+      final sep = Platform.pathSeparator;
+      for (final (dir, isShareCopy) in [
+        (tempDir, false),
+        (Directory('${tempDir.path}${sep}share_plus'), true),
+      ]) {
+        if (!await dir.exists()) continue;
+        await for (final entity in dir.list()) {
+          final name = entity.uri.pathSegments.last;
+          if (entity is! File ||
+              !name.startsWith(_exportFilePrefix) ||
+              !name.endsWith('.json')) {
+            continue;
+          }
+          await _deleteIfNotAfter(
+              entity, isShareCopy ? sharedCutoff : freshCutoff);
+        }
+      }
+
+      final pickerDir = Directory('${tempDir.path}${sep}file_picker');
+      if (!await pickerDir.exists()) return;
+      await for (final sub in pickerDir.list()) {
+        if (sub is! Directory) continue;
+        try {
+          var deletedAny = false;
+          await for (final entity in sub.list()) {
+            if (entity is File &&
+                entity.path.toLowerCase().endsWith('.json') &&
+                await _deleteIfNotAfter(entity, freshCutoff)) {
+              deletedAny = true;
+            }
+          }
+          // Only a folder this sweep emptied: one file_picker has just made
+          // may not hold its file yet (it uses a new folder per pick).
+          if (deletedAny && await sub.list().isEmpty) await sub.delete();
+        } catch (_) {}
+      }
+    } catch (e) {
+      debugPrint('StorageService: cache sweep failed: $e');
+    }
+  }
+
+  /// Deletes [file] unless it was modified after [cutoff], and returns
+  /// whether it did. Never throws.
+  static Future<bool> _deleteIfNotAfter(File file, DateTime cutoff) async {
+    try {
+      if ((await file.lastModified()).isAfter(cutoff)) return false;
+      await file.delete();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<String> _canonical(String path) async {
+    try {
+      return await File(path).resolveSymbolicLinks();
+    } catch (_) {
+      try {
+        return await Directory(path).resolveSymbolicLinks();
+      } catch (_) {
+        return File(path).absolute.path;
+      }
+    }
+  }
+
+  static bool _isInside(String path, String dir) {
+    final sep = Platform.pathSeparator;
+    final prefix = dir.endsWith(sep) ? dir : '$dir$sep';
+    return path.startsWith(prefix);
+  }
 }
 
 /// An in-memory recovery key candidate produced by

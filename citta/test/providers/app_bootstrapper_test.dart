@@ -59,6 +59,20 @@ class _RecordingRecoveryService implements SessionRecoveryService {
   }
 }
 
+class _SweepRecordingStorageService extends StorageService {
+  _SweepRecordingStorageService(super.basePath, {this.throwing = false})
+      : super.withBasePath();
+
+  final bool throwing;
+  int sweepCalls = 0;
+
+  @override
+  Future<void> sweepExportCacheFiles() async {
+    sweepCalls++;
+    if (throwing) throw const FileSystemException('sweep failed');
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -175,6 +189,30 @@ void main() {
       expect(await storage.loadInProgressSession(), isNull,
           reason: 'the fallback cleanup must still clear the stuck marker');
     });
+
+    // Issue #222: export copies and picked import files left in the cache
+    // (share_plus's copy of the last export, older versions' files) are
+    // swept at startup, and a failed sweep never breaks startup.
+    for (final throwing in [false, true]) {
+      test('sweeps export and import files from the cache at startup'
+          '${throwing ? ' (a failing sweep is swallowed)' : ''}', () async {
+        final sweeping =
+            _SweepRecordingStorageService(tmpDir.path, throwing: throwing);
+        await sweeping.saveConfig(ConfigModel(userName: 'harsha'));
+        const bootstrapper =
+            AppBootstrapper(sessionRecoveryService: SessionRecoveryService());
+
+        final result = await bootstrapper.run(
+          storageService: sweeping,
+          quoteService: QuoteService(sweeping,
+              bundle: FakeQuotesBundle.allDefaultSources()),
+          audioService: _fakeAudioService(),
+        );
+
+        expect(sweeping.sweepCalls, 1);
+        expect(result.config.userName, 'harsha');
+      });
+    }
   });
 
   group('master key auto-unlock (issue #50)', () {

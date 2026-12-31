@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../models/config_model.dart';
 import '../models/session_model.dart';
@@ -50,6 +51,12 @@ class AppBootstrapper {
       customAudioStore ?? CustomAudioStore(() => storageService.basePath),
       await storageService.loadConfig(),
     );
+    // Fire-and-forget: clears export/import copies left in the cache
+    // (issue #222) without delaying startup. It runs after the custom audio
+    // move above, and only ever deletes JSON files, so a custom bell still
+    // in cache/file_picker/ is never touched. Never throws on its own; the
+    // catchError is a second guard.
+    unawaited(storageService.sweepExportCacheFiles().catchError((_) {}));
     await storageService.tryUnlockWithCachedKey();
     final needsUnlock =
         await storageService.isEncryptionEnabled && !storageService.isUnlocked;
