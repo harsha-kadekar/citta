@@ -5,6 +5,7 @@ Citta est un outil personnel de suivi du dhyana (méditation). Local et minimali
 • Cloches de début, de fin et d'intervalle facultatives, avec 11 sons de cloche intégrés ou un fichier audio de votre choix
 • Musique de fond facultative à partir de votre propre fichier audio
 • Si l'application est fermée en pleine séance, le temps passé assis est quand même enregistré dans votre historique
+• Éteindre l'écran met le minuteur en pause jusqu'à ce que vous le repreniez. Poursuivre une séance avec l'écran verrouillé est prévu pour une future version
 
 <b>Réflexion</b>
 • Écrivez des notes après chaque séance, avec mise en forme Markdown et étiquettes

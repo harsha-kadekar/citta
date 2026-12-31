@@ -351,6 +351,21 @@ void main() {
           countBefore('languages'), AppLocalizations.supportedLocales.length);
     });
 
+    // Issue #225: turning the screen off pauses a session until the user
+    // resumes it. Remove this test and the bullet (in every locale) once
+    // #179 keeps sessions running with the screen locked.
+    test('full_description.txt says the screen-off pause is planned to go',
+        () {
+      final timer = _readText('full_description.txt')
+          .split('<b>')
+          .firstWhere((s) => s.startsWith('Timer</b>'));
+      expect(
+          timer,
+          contains('• Turning the screen off pauses the timer until you '
+              'resume it. Keeping a session running with the screen locked '
+              'is planned for a future version\n'));
+    });
+
     // Issue #214: Gradle gives an app bundle or universal APK versionCode
     // N * 10 and each ABI's APK N * 10 + its digit. F-Droid and fastlane
     // supply both read changelogs/<versionCode>.txt, so the release's
@@ -567,6 +582,12 @@ void main() {
               RegExp(r'^\s*$', multiLine: true).allMatches(t.trimRight()).length;
           expect(bullets(full), bullets(enFull),
               reason: 'every en-US bullet needs a translated bullet');
+          // Per section too, so a bullet (such as #225's screen-off note)
+          // can't go missing from one section while another gains one.
+          List<int> bulletsBySection(String t) =>
+              t.split('<b>').map(bullets).toList();
+          expect(bulletsBySection(full), bulletsBySection(enFull),
+              reason: 'each section needs as many bullets as in en-US');
           expect(blankLines(full), blankLines(enFull),
               reason: 'the paragraphs must match the en-US listing');
         });

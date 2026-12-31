@@ -5,6 +5,7 @@ Citta é um registro pessoal de dhyana (meditação). É local e minimalista: um
 • Sinos de início, de fim e de intervalo opcionais, com 11 sons de sino incluídos ou um arquivo de áudio seu
 • Música de fundo opcional a partir de um arquivo de áudio seu
 • Se o app for fechado no meio de uma sessão, o tempo que você meditou é salvo no seu histórico mesmo assim
+• Desligar a tela pausa o timer até você retomá-lo. Manter a sessão em andamento com a tela bloqueada está previsto para uma versão futura
 
 <b>Reflita</b>
 • Escreva notas depois de cada sessão, com formatação Markdown e tags

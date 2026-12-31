@@ -5,6 +5,7 @@ Citta è un diario personale di dhyana (meditazione). Funziona in locale ed è m
 • Campane di inizio, di fine e d'intervallo facoltative, con 11 suoni di campana inclusi o un tuo file audio
 • Musica di sottofondo facoltativa da un tuo file audio
 • Se l'app viene chiusa a metà seduta, il tempo in cui hai meditato viene comunque salvato nella cronologia
+• Spegnere lo schermo mette in pausa il timer finché non lo riprendi. Mantenere attiva la seduta con lo schermo bloccato è previsto in una versione futura
 
 <b>Rifletti</b>
 • Scrivi note dopo ogni seduta, con formattazione Markdown e tag
