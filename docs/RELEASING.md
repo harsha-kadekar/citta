@@ -318,5 +318,6 @@ Copy this into the release PR description and tick each item.
 | `v0.3.0` | `0.3.0+4` | First release signed with the release key. |
 | `v0.4.0` | `0.4.0+5` | First release built reproducibly at F-Droid's build paths; first one submitted to F-Droid. |
 | `v0.4.1` | `0.4.1+6` | First release with one APK per ABI (versionCode N*10 + ABI digit). |
+| `v0.4.2` | `0.4.2+7` | Fixes from F-Droid testing of v0.4.1, and Save to file for exports. |
 
 The next release's build number is the last row's `N` + 1.

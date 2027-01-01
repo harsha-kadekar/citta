@@ -1,0 +1,7 @@
+- Save an export straight to a file on your phone, as well as share it
+- A finished session is saved before Session Notes opens, so it is never lost
+- Streaks count correctly across daylight-saving changes
+- Custom bells and music keep working after the app's cache is cleared
+- Exports and imports no longer leave unencrypted copies behind
+- In landscape, the session controls sit beside the timer
+- The daily verse follows your local date
