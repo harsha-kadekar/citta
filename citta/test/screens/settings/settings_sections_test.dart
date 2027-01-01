@@ -427,10 +427,9 @@ void main() {
       await tester.tap(find.byType(ListTile).at(2));
       await tester.pump();
 
-      await tester.runAsync(() async {
-        await tester.tap(find.text('Ocean'));
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      });
+      await tester.runAsync(() => tester.tap(find.text('Ocean')));
+      // Wait for the save itself, not a fixed delay (issue #244).
+      await _waitFor(tester, () => appState.config.colorPalette == 'ocean');
       await tester.pump();
 
       expect(appState.config.colorPalette, 'ocean');
@@ -1025,10 +1024,13 @@ void main() {
       await tester.pump();
       expect(find.byIcon(Icons.clear), findsOneWidget);
 
-      await tester.runAsync(() async {
-        await tester.tap(find.byIcon(Icons.clear));
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      });
+      await tester.runAsync(() => tester.tap(find.byIcon(Icons.clear)));
+      // Wait for the save itself, not a fixed delay (issue #244), then for
+      // the remove's prune: prune calls run one after another, so this one
+      // finishes after it, before tearDown deletes the directory.
+      await _waitFor(tester, () => appState.config.backgroundMusic == null);
+      await tester.runAsync(
+          () => appState.customAudioStore.prune(appState.config));
       await tester.pump();
       expect(appState.config.backgroundMusic, isNull);
     });
